@@ -1,14 +1,1119 @@
+import { useState, useEffect } from "react";
 import Navigation from "@/components/Navigation";
-import PropertiesSection from "@/components/PropertiesSection";
 import Footer from "@/components/Footer";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { toast } from "sonner";
+import { 
+  Search, 
+  Filter, 
+  Map, 
+  Grid3X3, 
+  List, 
+  Heart, 
+  Phone, 
+  MessageCircle, 
+  Share2,
+  ChevronDown,
+  ChevronUp,
+  X,
+  MapPin,
+  Bed,
+  Bath,
+  Square,
+  Star,
+  Eye,
+  Calendar,
+  User,
+  SlidersHorizontal,
+  Loader2
+} from "lucide-react";
+import heroImage1 from "@/assets/hero-property-1.jpg";
+import heroImage2 from "@/assets/hero-property-2.jpg";
+import heroImage3 from "@/assets/hero-property-3.jpg";
+
+// Mock data for properties
+const mockProperties = [
+  {
+    id: 1,
+    images: [heroImage1, heroImage2, heroImage3],
+    title: "Modern 3BR Apartment",
+    location: "Westlands, Nairobi",
+    price: 25000000,
+    priceType: "sale",
+    bedrooms: 3,
+    bathrooms: 2,
+    area: "1,800 sqft",
+    type: "apartment",
+    featured: true,
+    new: false,
+    yearBuilt: 2022,
+    agent: "MiiZA Realtors",
+    views: 1247,
+    saved: false,
+    coordinates: { lat: -1.2921, lng: 36.8219 }
+  },
+  {
+    id: 2,
+    images: [heroImage2, heroImage1, heroImage3],
+    title: "Luxury Villa with Garden",
+    location: "Karen, Nairobi",
+    price: 45000000,
+    priceType: "sale",
+    bedrooms: 4,
+    bathrooms: 3,
+    area: "2,500 sqft",
+    type: "villa",
+    featured: false,
+    new: true,
+    yearBuilt: 2023,
+    agent: "MiiZA Realtors",
+    views: 892,
+    saved: false,
+    coordinates: { lat: -1.3197, lng: 36.6788 }
+  },
+  {
+    id: 3,
+    images: [heroImage3, heroImage1, heroImage2],
+    title: "Executive Office Space",
+    location: "CBD, Nairobi",
+    price: 120000,
+    priceType: "rent",
+    bedrooms: 0,
+    bathrooms: 4,
+    area: "3,200 sqft",
+    type: "office",
+    featured: false,
+    new: false,
+    yearBuilt: 2020,
+    agent: "MiiZA Realtors",
+    views: 567,
+    saved: false,
+    coordinates: { lat: -1.2921, lng: 36.8219 }
+  },
+  {
+    id: 4,
+    images: [heroImage1, heroImage3, heroImage2],
+    title: "Cozy 2BR House",
+    location: "Kilimani, Nairobi",
+    price: 18000000,
+    priceType: "sale",
+    bedrooms: 2,
+    bathrooms: 2,
+    area: "1,200 sqft",
+    type: "house",
+    featured: false,
+    new: false,
+    yearBuilt: 2021,
+    agent: "MiiZA Realtors",
+    views: 445,
+    saved: false,
+    coordinates: { lat: -1.3008, lng: 36.7804 }
+  },
+  {
+    id: 5,
+    images: [heroImage2, heroImage3, heroImage1],
+    title: "Commercial Space for Rent",
+    location: "Westlands, Nairobi",
+    price: 85000,
+    priceType: "rent",
+    bedrooms: 0,
+    bathrooms: 2,
+    area: "2,000 sqft",
+    type: "commercial",
+    featured: true,
+    new: false,
+    yearBuilt: 2019,
+    agent: "MiiZA Realtors",
+    views: 723,
+    saved: false,
+    coordinates: { lat: -1.2921, lng: 36.8219 }
+  },
+  {
+    id: 6,
+    images: [heroImage3, heroImage2, heroImage1],
+    title: "Land for Development",
+    location: "Runda, Nairobi",
+    price: 35000000,
+    priceType: "sale",
+    bedrooms: 0,
+    bathrooms: 0,
+    area: "0.5 acres",
+    type: "land",
+    featured: false,
+    new: true,
+    yearBuilt: null,
+    agent: "MiiZA Realtors",
+    views: 334,
+    saved: false,
+    coordinates: { lat: -1.2000, lng: 36.8000 }
+  },
+  {
+    id: 7,
+    images: [heroImage1, heroImage2, heroImage3],
+    title: "Penthouse with City View",
+    location: "Kileleshwa, Nairobi",
+    price: 55000000,
+    priceType: "sale",
+    bedrooms: 3,
+    bathrooms: 3,
+    area: "2,200 sqft",
+    type: "apartment",
+    featured: true,
+    new: false,
+    yearBuilt: 2023,
+    agent: "MiiZA Realtors",
+    views: 1567,
+    saved: false,
+    coordinates: { lat: -1.3008, lng: 36.7804 }
+  },
+  {
+    id: 8,
+    images: [heroImage2, heroImage1, heroImage3],
+    title: "Family House with Pool",
+    location: "Lavington, Nairobi",
+    price: 38000000,
+    priceType: "sale",
+    bedrooms: 5,
+    bathrooms: 4,
+    area: "3,500 sqft",
+    type: "house",
+    featured: false,
+    new: true,
+    yearBuilt: 2022,
+    agent: "MiiZA Realtors",
+    views: 1123,
+    saved: false,
+    coordinates: { lat: -1.2921, lng: 36.8219 }
+  },
+  {
+    id: 9,
+    images: [heroImage3, heroImage1, heroImage2],
+    title: "Modern Office Complex",
+    location: "Upper Hill, Nairobi",
+    price: 150000,
+    priceType: "rent",
+    bedrooms: 0,
+    bathrooms: 6,
+    area: "4,500 sqft",
+    type: "office",
+    featured: false,
+    new: false,
+    yearBuilt: 2021,
+    agent: "MiiZA Realtors",
+    views: 789,
+    saved: false,
+    coordinates: { lat: -1.2921, lng: 36.8219 }
+  },
+  {
+    id: 10,
+    images: [heroImage1, heroImage3, heroImage2],
+    title: "Studio Apartment",
+    location: "Kilimani, Nairobi",
+    price: 45000,
+    priceType: "rent",
+    bedrooms: 1,
+    bathrooms: 1,
+    area: "800 sqft",
+    type: "apartment",
+    featured: false,
+    new: true,
+    yearBuilt: 2023,
+    agent: "MiiZA Realtors",
+    views: 634,
+    saved: false,
+    coordinates: { lat: -1.3008, lng: 36.7804 }
+  },
+  {
+    id: 11,
+    images: [heroImage2, heroImage3, heroImage1],
+    title: "Retail Space for Lease",
+    location: "CBD, Nairobi",
+    price: 95000,
+    priceType: "rent",
+    bedrooms: 0,
+    bathrooms: 2,
+    area: "1,500 sqft",
+    type: "commercial",
+    featured: true,
+    new: false,
+    yearBuilt: 2020,
+    agent: "MiiZA Realtors",
+    views: 456,
+    saved: false,
+    coordinates: { lat: -1.2921, lng: 36.8219 }
+  },
+  {
+    id: 12,
+    images: [heroImage3, heroImage2, heroImage1],
+    title: "Investment Land Plot",
+    location: "Kiambu, Nairobi",
+    price: 28000000,
+    priceType: "sale",
+    bedrooms: 0,
+    bathrooms: 0,
+    area: "1.2 acres",
+    type: "land",
+    featured: false,
+    new: true,
+    yearBuilt: null,
+    agent: "MiiZA Realtors",
+    views: 278,
+    saved: false,
+    coordinates: { lat: -1.2000, lng: 36.8000 }
+  }
+];
+
+const propertyTypes = [
+  { id: "apartment", label: "Apartment", icon: "🏢" },
+  { id: "house", label: "House", icon: "🏡" },
+  { id: "villa", label: "Villa", icon: "🏰" },
+  { id: "commercial", label: "Commercial", icon: "🏢" },
+  { id: "office", label: "Office", icon: "🏪" },
+  { id: "land", label: "Land", icon: "🏗️" }
+];
+
+const locations = [
+  "Westlands", "Karen", "Kilimani", "CBD", "Runda", "Kileleshwa", 
+  "Lavington", "Muthaiga", "Spring Valley", "Nyari"
+];
+
+const amenities = [
+  "Security", "Parking", "Pool", "Gym", "Garden", "Balcony", 
+  "Pet-friendly", "Air Conditioning", "Furnished", "WiFi"
+];
 
 const PropertiesPage = () => {
+  const [properties, setProperties] = useState(mockProperties);
+  const [filteredProperties, setFilteredProperties] = useState(mockProperties);
+  const [loading, setLoading] = useState(false);
+  const [viewMode, setViewMode] = useState<'grid' | 'list' | 'map'>('grid');
+  const [showFilters, setShowFilters] = useState(false);
+  const [savedProperties, setSavedProperties] = useState<number[]>([]);
+  
+  // Filter states
+  const [filters, setFilters] = useState({
+    search: "",
+    location: [] as string[],
+    propertyType: [] as string[],
+    priceRange: [0, 100000000],
+    bedrooms: [] as number[],
+    bathrooms: [] as number[],
+    amenities: [] as string[],
+    sortBy: "newest"
+  });
+
+  const [currentImageIndex, setCurrentImageIndex] = useState<{[key: number]: number}>({});
+  const [showQuickView, setShowQuickView] = useState<number | null>(null);
+  const [showScheduleModal, setShowScheduleModal] = useState(false);
+  const [showSavedModal, setShowSavedModal] = useState(false);
+  const [showPhotoGallery, setShowPhotoGallery] = useState<number | null>(null);
+  const [galleryImageIndex, setGalleryImageIndex] = useState(0);
+
+  // Handle image carousel
+  const nextImage = (propertyId: number) => {
+    const property = properties.find(p => p.id === propertyId);
+    if (property) {
+      setCurrentImageIndex(prev => ({
+        ...prev,
+        [propertyId]: ((prev[propertyId] || 0) + 1) % property.images.length
+      }));
+    }
+  };
+
+  const prevImage = (propertyId: number) => {
+    const property = properties.find(p => p.id === propertyId);
+    if (property) {
+      setCurrentImageIndex(prev => ({
+        ...prev,
+        [propertyId]: prev[propertyId] === 0 ? property.images.length - 1 : (prev[propertyId] || 0) - 1
+      }));
+    }
+  };
+
+  // Toggle saved property
+  const toggleSaved = (propertyId: number) => {
+    const property = properties.find(p => p.id === propertyId);
+    setSavedProperties(prev => {
+      const isCurrentlySaved = prev.includes(propertyId);
+      if (isCurrentlySaved) {
+        toast.success(`Removed "${property?.title}" from saved properties`);
+        return prev.filter(id => id !== propertyId);
+      } else {
+        toast.success(`Added "${property?.title}" to saved properties`);
+        return [...prev, propertyId];
+      }
+    });
+  };
+
+  // Handle property actions
+  const handleCallAgent = (property: typeof mockProperties[0]) => {
+    toast.success(`Calling agent for "${property.title}"...`);
+    // In a real app, this would initiate a phone call
+    window.open(`tel:+254797227734`, '_self');
+  };
+
+  const handleChatAgent = (property: typeof mockProperties[0]) => {
+    toast.success(`Opening chat for "${property.title}"...`);
+    // In a real app, this would open a chat interface
+    setShowQuickView(property.id);
+  };
+
+  const handleShareProperty = async (property: typeof mockProperties[0]) => {
+    const shareData = {
+      title: property.title,
+      text: `Check out this property: ${property.title} in ${property.location}`,
+      url: window.location.href
+    };
+
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData);
+        toast.success("Property shared successfully!");
+      } else {
+        // Fallback: copy to clipboard
+        await navigator.clipboard.writeText(`${shareData.title} - ${shareData.text} ${shareData.url}`);
+        toast.success("Property link copied to clipboard!");
+      }
+    } catch (error) {
+      console.error('Error sharing:', error);
+      toast.error("Failed to share property");
+    }
+  };
+
+  const handleQuickView = (propertyId: number) => {
+    setShowPhotoGallery(propertyId);
+    setGalleryImageIndex(0);
+    toast.info("Opening photo gallery...");
+  };
+
+  const handleScheduleViewing = () => {
+    setShowScheduleModal(true);
+    toast.info("Opening schedule viewing form...");
+  };
+
+  const handleViewSavedProperties = () => {
+    setShowSavedModal(true);
+    toast.info("Opening saved properties...");
+  };
+
+  const handlePriceRangeQuickSelect = (range: string) => {
+    let newRange: [number, number];
+    switch (range) {
+      case "Under 10M":
+        newRange = [0, 10000000];
+        break;
+      case "10-25M":
+        newRange = [10000000, 25000000];
+        break;
+      case "25-50M":
+        newRange = [25000000, 50000000];
+        break;
+      case "50M+":
+        newRange = [50000000, 100000000];
+        break;
+      default:
+        newRange = [0, 100000000];
+    }
+    setFilters(prev => ({ ...prev, priceRange: newRange }));
+    toast.success(`Price range set to ${range}`);
+  };
+
+  const handleLoadMore = () => {
+    toast.info("Loading more properties...");
+    // In a real app, this would fetch more properties from an API
+    setTimeout(() => {
+      toast.success("More properties loaded!");
+    }, 1000);
+  };
+
+  const handleMobileSearch = () => {
+    toast.info("Opening search...");
+    setShowFilters(true);
+  };
+
+  const handleMobileSaved = () => {
+    handleViewSavedProperties();
+  };
+
+  const handleMobileCall = () => {
+    window.open(`tel:+254797227734`, '_self');
+    toast.success("Calling MiiZA Realtors...");
+  };
+
+  const handleMobileChat = () => {
+    toast.info("Opening chat...");
+    // In a real app, this would open a chat interface
+  };
+
+  // Photo gallery handlers
+  const nextGalleryImage = () => {
+    const property = properties.find(p => p.id === showPhotoGallery);
+    if (property) {
+      setGalleryImageIndex(prev => (prev + 1) % property.images.length);
+    }
+  };
+
+  const prevGalleryImage = () => {
+    const property = properties.find(p => p.id === showPhotoGallery);
+    if (property) {
+      setGalleryImageIndex(prev => prev === 0 ? property.images.length - 1 : prev - 1);
+    }
+  };
+
+  const closePhotoGallery = () => {
+    setShowPhotoGallery(null);
+    setGalleryImageIndex(0);
+  };
+
+  // Apply filters
+  useEffect(() => {
+    setLoading(true);
+    
+    let filtered = properties.filter(property => {
+      // Search filter
+      if (filters.search && !property.title.toLowerCase().includes(filters.search.toLowerCase()) &&
+          !property.location.toLowerCase().includes(filters.search.toLowerCase())) {
+        return false;
+      }
+
+      // Location filter
+      if (filters.location.length > 0 && !filters.location.some(loc => 
+        property.location.toLowerCase().includes(loc.toLowerCase()))) {
+        return false;
+      }
+
+      // Property type filter
+      if (filters.propertyType.length > 0 && !filters.propertyType.includes(property.type)) {
+        return false;
+      }
+
+      // Price range filter
+      if (property.price < filters.priceRange[0] || property.price > filters.priceRange[1]) {
+        return false;
+      }
+
+      // Bedrooms filter
+      if (filters.bedrooms.length > 0 && !filters.bedrooms.includes(property.bedrooms)) {
+        return false;
+      }
+
+      // Bathrooms filter
+      if (filters.bathrooms.length > 0 && !filters.bathrooms.includes(property.bathrooms)) {
+        return false;
+      }
+
+      return true;
+    });
+
+    // Sort properties
+    switch (filters.sortBy) {
+      case "price-low":
+        filtered.sort((a, b) => a.price - b.price);
+        break;
+      case "price-high":
+        filtered.sort((a, b) => b.price - a.price);
+        break;
+      case "most-viewed":
+        filtered.sort((a, b) => b.views - a.views);
+        break;
+      case "featured":
+        filtered.sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0));
+        break;
+      default: // newest
+        filtered.sort((a, b) => b.id - a.id);
+    }
+
+    setTimeout(() => {
+      setFilteredProperties(filtered);
+      setLoading(false);
+    }, 500);
+  }, [filters, properties]);
+
+  const formatPrice = (price: number, type: string) => {
+    if (type === "rent") {
+      return `KSh ${price.toLocaleString()}/month`;
+    }
+    return `KSh ${price.toLocaleString()}`;
+  };
+
+  const PropertyCard = ({ property }: { property: typeof mockProperties[0] }) => {
+    const currentImage = currentImageIndex[property.id] || 0;
+    const isSaved = savedProperties.includes(property.id);
+
+    return (
+      <Card className="group overflow-hidden shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer transform hover:-translate-y-1">
+        <div className="relative overflow-hidden h-64">
+          <img
+            src={property.images[currentImage]}
+            alt={property.title}
+            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+          />
+          
+          {/* Image navigation dots */}
+          {property.images.length > 1 && (
+            <div className="absolute bottom-3 left-1/2 transform -translate-x-1/2 flex gap-1">
+              {property.images.map((_, index) => (
+                <button
+                  key={index}
+                  className={`w-2 h-2 rounded-full transition-all ${
+                    index === currentImage ? "bg-white" : "bg-white/50"
+                  }`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setCurrentImageIndex(prev => ({ ...prev, [property.id]: index }));
+                  }}
+                />
+              ))}
+            </div>
+          )}
+
+          {/* Top badges */}
+          <div className="absolute top-3 left-3 flex gap-2">
+            {property.featured && (
+              <Badge className="bg-yellow-500 text-white">
+                <Star className="w-3 h-3 mr-1" />
+                Featured
+              </Badge>
+            )}
+            {property.new && (
+              <Badge className="bg-green-500 text-white">New</Badge>
+            )}
+          </div>
+
+          {/* Heart icon */}
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              toggleSaved(property.id);
+            }}
+            className="absolute top-3 right-3 p-2 bg-white/90 rounded-full hover:bg-white transition-colors"
+          >
+            <Heart className={`w-4 h-4 ${isSaved ? "fill-red-500 text-red-500" : "text-gray-600"}`} />
+          </button>
+
+          {/* Quick view overlay */}
+          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
+            <Button 
+              variant="secondary" 
+              size="sm"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleQuickView(property.id);
+              }}
+            >
+              <Eye className="w-4 h-4 mr-2" />
+              Quick View
+            </Button>
+          </div>
+        </div>
+
+        <div className="p-4">
+          <div className="flex items-start justify-between mb-2">
+            <div className="flex-1">
+              <h3 className="text-lg font-semibold text-gray-900 mb-1 line-clamp-1">
+                {property.title}
+              </h3>
+              <p className="text-sm text-gray-600 flex items-center">
+                <MapPin className="w-3 h-3 mr-1" />
+                {property.location}
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="text-lg font-bold text-blue-600">
+                {formatPrice(property.price, property.priceType)}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-4 text-sm text-gray-600 mb-3">
+            {property.bedrooms > 0 && (
+              <span className="flex items-center">
+                <Bed className="w-4 h-4 mr-1" />
+                {property.bedrooms} beds
+              </span>
+            )}
+            {property.bathrooms > 0 && (
+              <span className="flex items-center">
+                <Bath className="w-4 h-4 mr-1" />
+                {property.bathrooms} baths
+              </span>
+            )}
+            <span className="flex items-center">
+              <Square className="w-4 h-4 mr-1" />
+              {property.area}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between text-sm text-gray-500 mb-3">
+            <span className="flex items-center">
+              <User className="w-4 h-4 mr-1" />
+              {property.agent}
+            </span>
+            <span className="flex items-center">
+              <Eye className="w-4 h-4 mr-1" />
+              {property.views} views
+            </span>
+          </div>
+
+          <div className="flex gap-2">
+            <Button 
+              size="sm" 
+              className="flex-1"
+              onClick={() => handleCallAgent(property)}
+            >
+              <Phone className="w-4 h-4 mr-2" />
+              Call
+            </Button>
+            <Button 
+              size="sm" 
+              variant="outline" 
+              className="flex-1"
+              onClick={() => handleChatAgent(property)}
+            >
+              <MessageCircle className="w-4 h-4 mr-2" />
+              Chat
+            </Button>
+            <Button 
+              size="sm" 
+              variant="outline"
+              onClick={() => handleShareProperty(property)}
+            >
+              <Share2 className="w-4 h-4" />
+            </Button>
+          </div>
+        </div>
+      </Card>
+    );
+  };
+
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-gray-50">
       <Navigation />
-      <main className="pt-24">
-        <PropertiesSection />
+      
+      {/* Hero Section */}
+      <section className="bg-gradient-to-r from-blue-600 to-blue-800 text-white py-16">
+        <div className="container mx-auto px-4">
+          <div className="text-center mb-8">
+            <h1 className="text-4xl md:text-5xl font-bold mb-4">
+              Find Your Perfect Property
+            </h1>
+            <p className="text-xl text-blue-100 max-w-2xl mx-auto">
+              Discover premium properties across Nairobi with our advanced search and filter system
+            </p>
+          </div>
+
+          {/* Search Bar */}
+          <div className="max-w-4xl mx-auto">
+            <div className="bg-white rounded-lg p-4 shadow-lg">
+              <div className="flex flex-col md:flex-row gap-4">
+                <div className="flex-1">
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                    <Input
+                      placeholder="Search by location, property type, or keywords..."
+                      value={filters.search}
+                      onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value }))}
+                      className="pl-10 h-12"
+                    />
+                  </div>
+                </div>
+                <Button 
+                  onClick={() => setShowFilters(!showFilters)}
+                  variant="outline"
+                  className={`h-12 px-6 transition-colors ${
+                    showFilters || Object.values(filters).some(f => Array.isArray(f) ? f.length > 0 : f !== "" && f !== "newest")
+                      ? "bg-blue-600 text-white border-blue-600 hover:bg-blue-700"
+                      : "hover:bg-blue-50 hover:border-blue-300"
+                  }`}
+                >
+                  <SlidersHorizontal className="w-5 h-5 mr-2" />
+                  Filters
+                  {Object.values(filters).some(f => Array.isArray(f) ? f.length > 0 : f !== "" && f !== "newest") && (
+                    <Badge className="ml-2 bg-white text-blue-600">Active</Badge>
+                  )}
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Filters Section */}
+      {showFilters && (
+        <section className="bg-white border-b shadow-sm">
+          <div className="container mx-auto px-4 py-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              {/* Location Filter */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Location
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  {locations.slice(0, 6).map(location => (
+                    <button
+                      key={location}
+                      onClick={() => {
+                        const newLocations = filters.location.includes(location)
+                          ? filters.location.filter(l => l !== location)
+                          : [...filters.location, location];
+                        setFilters(prev => ({ ...prev, location: newLocations }));
+                      }}
+                      className={`px-3 py-1 rounded-full text-sm transition-colors ${
+                        filters.location.includes(location)
+                          ? "bg-blue-600 text-white"
+                          : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                      }`}
+                    >
+                      {location}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Property Type Filter */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Property Type
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  {propertyTypes.map(type => (
+                    <button
+                      key={type.id}
+                      onClick={() => {
+                        const newTypes = filters.propertyType.includes(type.id)
+                          ? filters.propertyType.filter(t => t !== type.id)
+                          : [...filters.propertyType, type.id];
+                        setFilters(prev => ({ ...prev, propertyType: newTypes }));
+                      }}
+                      className={`p-2 rounded-lg text-sm transition-colors flex items-center ${
+                        filters.propertyType.includes(type.id)
+                          ? "bg-blue-600 text-white"
+                          : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                      }`}
+                    >
+                      <span className="mr-2">{type.icon}</span>
+                      {type.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Price Range */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Price Range
+                </label>
+                <div className="space-y-2">
+                  <div className="flex gap-2">
+                    <Input
+                      type="number"
+                      placeholder="Min"
+                      value={filters.priceRange[0]}
+                      onChange={(e) => setFilters(prev => ({
+                        ...prev,
+                        priceRange: [parseInt(e.target.value) || 0, prev.priceRange[1]]
+                      }))}
+                      className="text-sm"
+                    />
+                    <Input
+                      type="number"
+                      placeholder="Max"
+                      value={filters.priceRange[1]}
+                      onChange={(e) => setFilters(prev => ({
+                        ...prev,
+                        priceRange: [prev.priceRange[0], parseInt(e.target.value) || 100000000]
+                      }))}
+                      className="text-sm"
+                    />
+                  </div>
+                  <div className="flex gap-1">
+                    {["Under 10M", "10-25M", "25-50M", "50M+"].map(range => (
+                      <button
+                        key={range}
+                        onClick={() => handlePriceRangeQuickSelect(range)}
+                        className="px-2 py-1 text-xs bg-gray-100 rounded hover:bg-gray-200 transition-colors"
+                      >
+                        {range}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Sort By */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Sort By
+                </label>
+                <select
+                  value={filters.sortBy}
+                  onChange={(e) => setFilters(prev => ({ ...prev, sortBy: e.target.value }))}
+                  className="w-full p-2 border border-gray-300 rounded-lg text-sm"
+                >
+                  <option value="newest">Newest First</option>
+                  <option value="price-low">Price: Low to High</option>
+                  <option value="price-high">Price: High to Low</option>
+                  <option value="most-viewed">Most Viewed</option>
+                  <option value="featured">Featured First</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Clear Filters */}
+            <div className="mt-4 flex justify-between items-center">
+              <Button
+                variant="outline"
+                onClick={() => setFilters({
+                  search: "",
+                  location: [],
+                  propertyType: [],
+                  priceRange: [0, 100000000],
+                  bedrooms: [],
+                  bathrooms: [],
+                  amenities: [],
+                  sortBy: "newest"
+                })}
+              >
+                <X className="w-4 h-4 mr-2" />
+                Clear All Filters
+              </Button>
+              <span className="text-sm text-gray-600">
+                Showing {filteredProperties.length} of {properties.length} properties
+              </span>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Main Content */}
+      <main className="container mx-auto px-4 py-8">
+        {/* View Controls */}
+        <div className="flex justify-between items-center mb-6">
+          <div className="flex items-center gap-4">
+            <div className="flex bg-white rounded-lg p-1 shadow-sm">
+              <button
+                onClick={() => setViewMode('grid')}
+                className={`p-2 rounded ${viewMode === 'grid' ? 'bg-blue-600 text-white' : 'text-gray-600'}`}
+              >
+                <Grid3X3 className="w-5 h-5" />
+              </button>
+              <button
+                onClick={() => setViewMode('list')}
+                className={`p-2 rounded ${viewMode === 'list' ? 'bg-blue-600 text-white' : 'text-gray-600'}`}
+              >
+                <List className="w-5 h-5" />
+              </button>
+              <button
+                onClick={() => setViewMode('map')}
+                className={`p-2 rounded ${viewMode === 'map' ? 'bg-blue-600 text-white' : 'text-gray-600'}`}
+              >
+                <Map className="w-5 h-5" />
+              </button>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-4">
+            <Button 
+              variant="outline" 
+              size="sm"
+              onClick={handleViewSavedProperties}
+            >
+              <Heart className="w-4 h-4 mr-2" />
+              Saved ({savedProperties.length})
+            </Button>
+            <Button 
+              size="sm"
+              onClick={handleScheduleViewing}
+            >
+              <Calendar className="w-4 h-4 mr-2" />
+              Schedule Viewing
+            </Button>
+          </div>
+        </div>
+
+        {/* Properties Grid */}
+        {loading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[...Array(6)].map((_, i) => (
+              <Card key={i} className="overflow-hidden">
+                <div className="h-64 bg-gray-200 animate-pulse" />
+                <div className="p-4 space-y-3">
+                  <div className="h-4 bg-gray-200 rounded animate-pulse" />
+                  <div className="h-3 bg-gray-200 rounded animate-pulse w-2/3" />
+                  <div className="h-3 bg-gray-200 rounded animate-pulse w-1/2" />
+                </div>
+              </Card>
+            ))}
+          </div>
+        ) : filteredProperties.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredProperties.map(property => (
+              <PropertyCard key={property.id} property={property} />
+            ))}
+          </div>
+        ) : (
+          <div className="text-center py-16">
+            <div className="text-6xl mb-4">🏠</div>
+            <h3 className="text-2xl font-semibold text-gray-900 mb-2">
+              No properties found
+            </h3>
+            <p className="text-gray-600 mb-6">
+              Try adjusting your filters or search terms
+            </p>
+            <Button
+              onClick={() => setFilters({
+                search: "",
+                location: [],
+                propertyType: [],
+                priceRange: [0, 100000000],
+                bedrooms: [],
+                bathrooms: [],
+                amenities: [],
+                sortBy: "newest"
+              })}
+            >
+              Clear All Filters
+            </Button>
+          </div>
+        )}
+
+        {/* Load More Button */}
+        {filteredProperties.length > 0 && (
+          <div className="text-center mt-12">
+            <Button 
+              variant="outline" 
+              size="lg"
+              onClick={handleLoadMore}
+            >
+              <Loader2 className="w-5 h-5 mr-2" />
+              Load More Properties
+            </Button>
+          </div>
+        )}
       </main>
+
+      {/* Sticky Quick Actions (Mobile) */}
+      <div className="fixed bottom-0 left-0 right-0 bg-white border-t shadow-lg p-4 md:hidden">
+        <div className="flex gap-2">
+          <Button 
+            size="sm" 
+            className="flex-1"
+            onClick={handleMobileSearch}
+          >
+            <Search className="w-4 h-4 mr-2" />
+            Search
+          </Button>
+          <Button 
+            size="sm" 
+            variant="outline" 
+            className="flex-1"
+            onClick={handleMobileSaved}
+          >
+            <Heart className="w-4 h-4 mr-2" />
+            Saved
+          </Button>
+          <Button 
+            size="sm" 
+            variant="outline" 
+            className="flex-1"
+            onClick={handleMobileCall}
+          >
+            <Phone className="w-4 h-4 mr-2" />
+            Call
+          </Button>
+          <Button 
+            size="sm" 
+            variant="outline" 
+            className="flex-1"
+            onClick={handleMobileChat}
+          >
+            <MessageCircle className="w-4 h-4 mr-2" />
+            Chat
+          </Button>
+        </div>
+      </div>
+
+      {/* Photo Gallery Modal */}
+      {showPhotoGallery && (
+        <div className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4">
+          <div className="relative max-w-4xl max-h-full w-full">
+            {/* Close button */}
+            <button
+              onClick={closePhotoGallery}
+              className="absolute top-4 right-4 z-10 bg-white/20 hover:bg-white/30 text-white p-2 rounded-full transition-colors"
+            >
+              <X className="w-6 h-6" />
+            </button>
+
+            {/* Navigation arrows */}
+            {properties.find(p => p.id === showPhotoGallery)?.images.length > 1 && (
+              <>
+                <button
+                  onClick={prevGalleryImage}
+                  className="absolute left-4 top-1/2 -translate-y-1/2 z-10 bg-white/20 hover:bg-white/30 text-white p-3 rounded-full transition-colors"
+                >
+                  <ChevronLeft className="w-6 h-6" />
+                </button>
+                <button
+                  onClick={nextGalleryImage}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 z-10 bg-white/20 hover:bg-white/30 text-white p-3 rounded-full transition-colors"
+                >
+                  <ChevronRight className="w-6 h-6" />
+                </button>
+              </>
+            )}
+
+            {/* Main image */}
+            <div className="relative">
+              <img
+                src={properties.find(p => p.id === showPhotoGallery)?.images[galleryImageIndex]}
+                alt={`Property ${showPhotoGallery} - Image ${galleryImageIndex + 1}`}
+                className="w-full h-auto max-h-[80vh] object-contain rounded-lg"
+              />
+              
+              {/* Image counter */}
+              <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-black/50 text-white px-3 py-1 rounded-full text-sm">
+                {galleryImageIndex + 1} / {properties.find(p => p.id === showPhotoGallery)?.images.length}
+              </div>
+            </div>
+
+            {/* Thumbnail navigation */}
+            {properties.find(p => p.id === showPhotoGallery)?.images.length > 1 && (
+              <div className="flex gap-2 mt-4 justify-center overflow-x-auto">
+                {properties.find(p => p.id === showPhotoGallery)?.images.map((image, index) => (
+                  <button
+                    key={index}
+                    onClick={() => setGalleryImageIndex(index)}
+                    className={`flex-shrink-0 w-16 h-16 rounded-lg overflow-hidden border-2 transition-all ${
+                      index === galleryImageIndex ? "border-white" : "border-transparent opacity-60 hover:opacity-80"
+                    }`}
+                  >
+                    <img
+                      src={image}
+                      alt={`Thumbnail ${index + 1}`}
+                      className="w-full h-full object-cover"
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Property info */}
+            <div className="mt-4 text-center text-white">
+              <h3 className="text-xl font-semibold">
+                {properties.find(p => p.id === showPhotoGallery)?.title}
+              </h3>
+              <p className="text-gray-300">
+                {properties.find(p => p.id === showPhotoGallery)?.location}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
       <Footer />
     </div>
   );
