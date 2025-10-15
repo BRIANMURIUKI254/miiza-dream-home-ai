@@ -45,15 +45,15 @@ const HeroSection = () => {
 
       <div className="relative z-10 h-full flex items-center justify-center">
         <div className="container mx-auto px-6 text-center text-primary-foreground">
-          <h1 className="text-5xl md:text-7xl font-bold mb-6 animate-fade-in">
+          <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-4 animate-fade-in">
             Find Your New Home<br />Today With Us
           </h1>
-          <p className="text-xl md:text-2xl mb-8 max-w-3xl mx-auto animate-slide-up opacity-90">
+          <p className="text-lg md:text-xl mb-6 max-w-2xl mx-auto animate-slide-up opacity-90">
             Finding the home, commercial, or office you'll love to rent or buy just got easier
           </p>
           <Button
             size="lg"
-            className="bg-accent text-accent-foreground hover:bg-accent/90 font-semibold text-lg px-8 py-6 shadow-accent animate-scale-in"
+            className="bg-accent text-accent-foreground hover:bg-accent/90 font-semibold text-base px-6 py-4 shadow-accent animate-scale-in"
             onClick={() => document.getElementById("properties")?.scrollIntoView({ behavior: "smooth" })}
           >
             Explore Properties
@@ -65,13 +65,13 @@ const HeroSection = () => {
         onClick={prevSlide}
         className="absolute left-4 top-1/2 -translate-y-1/2 z-20 bg-background/20 hover:bg-background/40 backdrop-blur-sm p-3 rounded-full transition-all"
       >
-        <ChevronLeft className="h-6 w-6 text-primary-foreground" />
+        <ChevronLeft className="h-5 w-5 text-primary-foreground" />
       </button>
       <button
         onClick={nextSlide}
         className="absolute right-4 top-1/2 -translate-y-1/2 z-20 bg-background/20 hover:bg-background/40 backdrop-blur-sm p-3 rounded-full transition-all"
       >
-        <ChevronRight className="h-6 w-6 text-primary-foreground" />
+        <ChevronRight className="h-5 w-5 text-primary-foreground" />
       </button>
 
       <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-20 flex gap-2">

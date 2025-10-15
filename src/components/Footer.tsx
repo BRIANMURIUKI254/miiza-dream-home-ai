@@ -58,15 +58,19 @@ const Footer = () => {
             <ul className="space-y-3">
               <li className="flex items-start gap-3">
                 <MapPin className="h-5 w-5 mt-1 flex-shrink-0" />
-                <span className="opacity-90">123 Real Estate Ave, City, State 12345</span>
-              </li>
-              <li className="flex items-center gap-3">
-                <Phone className="h-5 w-5 flex-shrink-0" />
-                <span className="opacity-90">+1 (555) 123-4567</span>
+                <span className="opacity-90">Nairobi - Kenya</span>
               </li>
               <li className="flex items-center gap-3">
                 <Mail className="h-5 w-5 flex-shrink-0" />
-                <span className="opacity-90">info@miizarealtors.com</span>
+                <a href="mailto:info@miizarealtors.com" className="opacity-90 hover:opacity-100 hover:text-accent transition-colors">
+                  info@miizarealtors.com
+                </a>
+              </li>
+              <li className="flex items-center gap-3">
+                <Phone className="h-5 w-5 flex-shrink-0" />
+                <a href="tel:+254797227734" className="opacity-90 hover:opacity-100 hover:text-accent transition-colors">
+                  +254-797-227-734
+                </a>
               </li>
             </ul>
           </div>

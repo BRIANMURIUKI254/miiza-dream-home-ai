@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Send } from "lucide-react";
+import { Send, Phone, Mail, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -22,88 +22,143 @@ const ContactForm = () => {
   };
 
   return (
-    <section id="contact" className="py-20 bg-background">
+    <section id="contact" className="py-20 bg-muted/50">
       <div className="container mx-auto px-6">
-        <div className="max-w-2xl mx-auto">
-          <div className="text-center mb-12">
-            <h2 className="text-4xl md:text-5xl font-bold mb-4 text-foreground">
-              Real Estate Inquiry
-            </h2>
-            <p className="text-xl text-muted-foreground">
-              Get in touch with our expert team
-            </p>
+        <div className="max-w-4xl mx-auto bg-card rounded-2xl shadow-lg overflow-hidden">
+          <div className="grid md:grid-cols-2">
+            <div className="bg-primary text-primary-foreground p-8 md:p-12">
+              <h2 className="text-3xl font-bold mb-4">Let's Find Your Perfect Space</h2>
+              <p className="text-primary-foreground/90 mb-8">
+                We're here to help you find your ideal property. Whether you're looking to rent, buy, 
+                or just have questions, our team is ready to assist you.
+              </p>
+              
+              <div className="space-y-6">
+                <div className="flex items-start space-x-4">
+                  <div className="bg-accent/20 p-2 rounded-lg">
+                    <Phone className="h-5 w-5 text-accent" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold">Call Us</h3>
+                    <a href="tel:+254797227734" className="text-primary-foreground/80 hover:text-white transition-colors">
+                      +254-797-227-734
+                    </a>
+                  </div>
+                </div>
+
+                <div className="flex items-start space-x-4">
+                  <div className="bg-accent/20 p-2 rounded-lg">
+                    <Mail className="h-5 w-5 text-accent" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold">Email Us</h3>
+                    <a href="mailto:info@miizarealtors.com" className="text-primary-foreground/80 hover:text-white transition-colors">
+                      info@miizarealtors.com
+                    </a>
+                  </div>
+                </div>
+
+                <div className="flex items-start space-x-4">
+                  <div className="bg-accent/20 p-2 rounded-lg">
+                    <MapPin className="h-5 w-5 text-accent" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold">Location</h3>
+                    <p className="text-primary-foreground/80">Nairobi - Kenya</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="p-8 md:p-12">
+              <div className="mb-8">
+                <h2 className="text-2xl font-bold text-foreground mb-2">Get In Touch</h2>
+                <p className="text-muted-foreground">We'll get back to you within 24 hours</p>
+              </div>
+
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-1">
+                    <Label htmlFor="name" className="text-sm font-medium">Full Name</Label>
+                    <Input
+                      id="name"
+                      placeholder="John Doe"
+                      value={formData.name}
+                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                      required
+                      className="bg-background/50"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label htmlFor="email" className="text-sm font-medium">Email</Label>
+                    <Input
+                      id="email"
+                      type="email"
+                      placeholder="john@example.com"
+                      value={formData.email}
+                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                      required
+                      className="bg-background/50"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <Label htmlFor="phone" className="text-sm font-medium">Phone Number</Label>
+                  <Input
+                    id="phone"
+                    type="tel"
+                    placeholder="+254 700 000 000"
+                    value={formData.phone}
+                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                    required
+                    className="bg-background/50"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <Label htmlFor="propertyType" className="text-sm font-medium">I'm interested in</Label>
+                  <select
+                    id="propertyType"
+                    value={formData.propertyType}
+                    onChange={(e) => setFormData({ ...formData, propertyType: e.target.value })}
+                    className="flex h-10 w-full rounded-md border border-input bg-background/50 px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    required
+                  >
+                    <option value="">Select property type</option>
+                    <option value="residential-rent">Residential - Rent</option>
+                    <option value="residential-buy">Residential - Buy</option>
+                    <option value="commercial-rent">Commercial - Rent</option>
+                    <option value="commercial-buy">Commercial - Buy</option>
+                    <option value="office-space">Office Space</option>
+                    <option value="other">Other</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1">
+                  <Label htmlFor="message" className="text-sm font-medium">How can we help you?</Label>
+                  <Textarea
+                    id="message"
+                    placeholder="Tell us about your requirements, preferred locations, budget, and any specific needs..."
+                    rows={4}
+                    value={formData.message}
+                    onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+                    required
+                    className="bg-background/50"
+                  />
+                </div>
+
+                <Button
+                  type="submit"
+                  className="w-full bg-accent hover:bg-accent/90 mt-2"
+                >
+                  <Send className="mr-2 h-4 w-4" />
+                  Send Message
+                </Button>
+              </form>
+            </div>
           </div>
-
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="space-y-2">
-              <Label htmlFor="name">Full Name</Label>
-              <Input
-                id="name"
-                placeholder="John Doe"
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                required
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="email">Email Address</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="john@example.com"
-                value={formData.email}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                required
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="phone">Phone Number</Label>
-              <Input
-                id="phone"
-                type="tel"
-                placeholder="+1 (555) 000-0000"
-                value={formData.phone}
-                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                required
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="propertyType">Property Interest</Label>
-              <Input
-                id="propertyType"
-                placeholder="Residential / Commercial / Office"
-                value={formData.propertyType}
-                onChange={(e) =>
-                  setFormData({ ...formData, propertyType: e.target.value })
-                }
-                required
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="message">Message</Label>
-              <Textarea
-                id="message"
-                placeholder="Tell us about your requirements..."
-                rows={5}
-                value={formData.message}
-                onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                required
-              />
-            </div>
-
-            <Button
-              type="submit"
-              size="lg"
-              className="w-full bg-accent text-accent-foreground hover:bg-accent/90 font-semibold shadow-accent"
-            >
-              <Send className="mr-2 h-4 w-4" />
-              Send Inquiry
-            </Button>
-          </form>
         </div>
       </div>
     </section>
