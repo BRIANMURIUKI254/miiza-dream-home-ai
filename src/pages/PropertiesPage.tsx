@@ -328,6 +328,120 @@ const mockProperties = [
     views: 967,
     saved: false,
     coordinates: { lat: -1.3008, lng: 36.7804 }
+  },
+  {
+    id: 16,
+    images: [heroImage1, heroImage2, heroImage3],
+    title: "Mayfair Luxury Apartment",
+    location: "London, United Kingdom",
+    price: 2500000,
+    priceType: "sale",
+    bedrooms: 3,
+    bathrooms: 2,
+    area: "1,500 sqft",
+    type: "apartment",
+    featured: true,
+    new: false,
+    yearBuilt: 2020,
+    agent: "MiiZA International",
+    views: 2156,
+    saved: false,
+    coordinates: { lat: 51.5074, lng: -0.1278 }
+  },
+  {
+    id: 17,
+    images: [heroImage2, heroImage3, heroImage1],
+    title: "Dubai Marina Penthouse",
+    location: "Dubai, UAE",
+    price: 4500000,
+    priceType: "sale",
+    bedrooms: 4,
+    bathrooms: 3,
+    area: "3,200 sqft",
+    type: "apartment",
+    featured: true,
+    new: true,
+    yearBuilt: 2023,
+    agent: "MiiZA International",
+    views: 3421,
+    saved: false,
+    coordinates: { lat: 25.0769, lng: 55.1310 }
+  },
+  {
+    id: 18,
+    images: [heroImage3, heroImage1, heroImage2],
+    title: "Manhattan Skyline Suite",
+    location: "New York, USA",
+    price: 3200000,
+    priceType: "sale",
+    bedrooms: 2,
+    bathrooms: 2,
+    area: "1,200 sqft",
+    type: "apartment",
+    featured: false,
+    new: false,
+    yearBuilt: 2019,
+    agent: "MiiZA International",
+    views: 1890,
+    saved: false,
+    coordinates: { lat: 40.7128, lng: -74.0060 }
+  },
+  {
+    id: 19,
+    images: [heroImage1, heroImage3, heroImage2],
+    title: "Cape Town Waterfront Villa",
+    location: "Cape Town, South Africa",
+    price: 1800000,
+    priceType: "sale",
+    bedrooms: 4,
+    bathrooms: 3,
+    area: "2,800 sqft",
+    type: "villa",
+    featured: true,
+    new: false,
+    yearBuilt: 2021,
+    agent: "MiiZA International",
+    views: 1678,
+    saved: false,
+    coordinates: { lat: -33.9249, lng: 18.4241 }
+  },
+  {
+    id: 20,
+    images: [heroImage2, heroImage1, heroImage3],
+    title: "Lagos Island Penthouse",
+    location: "Lagos, Nigeria",
+    price: 850000,
+    priceType: "sale",
+    bedrooms: 3,
+    bathrooms: 2,
+    area: "2,100 sqft",
+    type: "apartment",
+    featured: false,
+    new: true,
+    yearBuilt: 2022,
+    agent: "MiiZA International",
+    views: 1234,
+    saved: false,
+    coordinates: { lat: 6.5244, lng: 3.3792 }
+  },
+  {
+    id: 21,
+    images: [heroImage3, heroImage2, heroImage1],
+    title: "Cairo Nile View Apartment",
+    location: "Cairo, Egypt",
+    price: 450000,
+    priceType: "sale",
+    bedrooms: 2,
+    bathrooms: 2,
+    area: "1,400 sqft",
+    type: "apartment",
+    featured: false,
+    new: false,
+    yearBuilt: 2020,
+    agent: "MiiZA International",
+    views: 987,
+    saved: false,
+    coordinates: { lat: 30.0444, lng: 31.2357 }
   }
 ];
 
@@ -342,7 +456,8 @@ const propertyTypes = [
 ];
 
 const countries = [
-  "Kenya", "Uganda", "Tanzania", "Rwanda", "Ethiopia", "Somalia", "South Sudan", "Burundi"
+  "Kenya", "Uganda", "Tanzania", "Rwanda", "Ethiopia", "Somalia", "South Sudan", "Burundi",
+  "United Kingdom", "UAE", "USA", "South Africa", "Nigeria", "Egypt"
 ];
 
 const regions = [
@@ -350,12 +465,14 @@ const regions = [
 ];
 
 const cities = [
-  "Nairobi", "Thika", "Kiambu", "Machakos", "Kajiado", "Murang'a", "Nakuru", "Mombasa", "Kisumu", "Eldoret"
+  "Nairobi", "Thika", "Kiambu", "Machakos", "Kajiado", "Murang'a", "Nakuru", "Mombasa", "Kisumu", "Eldoret",
+  "London", "Dubai", "New York", "Cape Town", "Lagos", "Cairo"
 ];
 
 const locations = [
   "Westlands", "Karen", "Kilimani", "CBD", "Runda", "Kileleshwa", 
-  "Lavington", "Muthaiga", "Spring Valley", "Nyari"
+  "Lavington", "Muthaiga", "Spring Valley", "Nyari",
+  "Mayfair", "Marina", "Manhattan", "Waterfront", "Island", "Nile View"
 ];
 
 const amenities = [
@@ -669,8 +786,8 @@ const PropertiesPage = () => {
     const isSaved = savedProperties.includes(property.id);
 
     return (
-      <Card className="group overflow-hidden shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer transform hover:-translate-y-1">
-        <div className="relative overflow-hidden h-64">
+      <Card className="group overflow-hidden shadow-md hover:shadow-lg transition-all duration-300 cursor-pointer transform hover:-translate-y-1 rounded-lg">
+        <div className="relative overflow-hidden h-32 sm:h-36">
           <img
             src={property.images[currentImage]}
             alt={property.title}
@@ -735,79 +852,37 @@ const PropertiesPage = () => {
           </div>
         </div>
 
-        <div className="p-4">
-          <div className="flex items-start justify-between mb-2">
-            <div className="flex-1">
-              <h3 className="text-lg font-semibold text-gray-900 mb-1 line-clamp-1">
-                {property.title}
-              </h3>
-              <p className="text-sm text-gray-600 flex items-center">
-                <MapPin className="w-3 h-3 mr-1" />
-                {property.location}
-              </p>
-            </div>
-            <div className="text-right">
-              <p className="text-lg font-bold text-blue-600">
-                {formatPrice(property.price, property.priceType)}
-              </p>
-            </div>
+        <div className="p-3">
+          <div className="mb-2">
+            <h3 className="text-sm font-semibold text-gray-900 mb-1 line-clamp-1">
+              {property.title}
+            </h3>
+            <p className="text-xs text-gray-500 mb-1 capitalize">
+              {property.type}
+            </p>
+            <p className="text-xs text-gray-600 flex items-center">
+              <MapPin className="w-3 h-3 mr-1" />
+              {property.location}
+            </p>
           </div>
 
-          <div className="flex items-center gap-4 text-sm text-gray-600 mb-3">
+          <div className="flex items-center gap-3 text-xs text-gray-600 mb-2">
             {property.bedrooms > 0 && (
               <span className="flex items-center">
-                <Bed className="w-4 h-4 mr-1" />
+                <Bed className="w-3 h-3 mr-1" />
                 {property.bedrooms} beds
               </span>
             )}
-            {property.bathrooms > 0 && (
-              <span className="flex items-center">
-                <Bath className="w-4 h-4 mr-1" />
-                {property.bathrooms} baths
-              </span>
-            )}
             <span className="flex items-center">
-              <Square className="w-4 h-4 mr-1" />
+              <Square className="w-3 h-3 mr-1" />
               {property.area}
             </span>
           </div>
 
-          <div className="flex items-center justify-between text-sm text-gray-500 mb-3">
-            <span className="flex items-center">
-              <User className="w-4 h-4 mr-1" />
-              {property.agent}
+          <div className="flex items-center justify-between pt-2 border-t border-gray-100">
+            <span className="text-sm font-bold text-blue-600">
+              {formatPrice(property.price, property.priceType)}
             </span>
-            <span className="flex items-center">
-              <Eye className="w-4 h-4 mr-1" />
-              {property.views} views
-            </span>
-          </div>
-
-          <div className="flex gap-2">
-            <Button 
-              size="sm" 
-              className="flex-1"
-              onClick={() => handleCallAgent(property)}
-            >
-              <Phone className="w-4 h-4 mr-2" />
-              Call
-            </Button>
-            <Button 
-              size="sm" 
-              variant="outline" 
-              className="flex-1"
-              onClick={() => handleChatAgent(property)}
-            >
-              <MessageCircle className="w-4 h-4 mr-2" />
-              Chat
-            </Button>
-            <Button 
-              size="sm" 
-              variant="outline"
-              onClick={() => handleShareProperty(property)}
-            >
-              <Share2 className="w-4 h-4" />
-            </Button>
           </div>
         </div>
       </Card>
@@ -1141,20 +1216,20 @@ const PropertiesPage = () => {
 
         {/* Properties Grid */}
         {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[...Array(6)].map((_, i) => (
-              <Card key={i} className="overflow-hidden">
-                <div className="h-64 bg-gray-200 animate-pulse" />
-                <div className="p-4 space-y-3">
-                  <div className="h-4 bg-gray-200 rounded animate-pulse" />
-                  <div className="h-3 bg-gray-200 rounded animate-pulse w-2/3" />
-                  <div className="h-3 bg-gray-200 rounded animate-pulse w-1/2" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 max-w-7xl mx-auto">
+            {[...Array(8)].map((_, i) => (
+              <Card key={i} className="overflow-hidden rounded-lg">
+                <div className="h-32 sm:h-36 bg-gray-200 animate-pulse" />
+                <div className="p-3 space-y-2">
+                  <div className="h-3 bg-gray-200 rounded animate-pulse" />
+                  <div className="h-2 bg-gray-200 rounded animate-pulse w-1/2" />
+                  <div className="h-2 bg-gray-200 rounded animate-pulse w-2/3" />
                 </div>
               </Card>
             ))}
           </div>
         ) : filteredProperties.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 max-w-7xl mx-auto">
             {filteredProperties.map(property => (
               <PropertyCard key={property.id} property={property} />
             ))}

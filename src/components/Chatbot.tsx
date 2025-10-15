@@ -559,45 +559,45 @@ const Chatbot = () => {
 
                   {/* Property Cards */}
                   {message.propertyCards && (
-                    <div className="space-y-3 mt-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 mt-3">
                       {message.propertyCards.map((prop) => (
-                        <Card key={prop.id} className="p-3 bg-white hover:shadow-md transition-shadow">
-                          <div className="flex justify-between items-start mb-2">
-                            <h4 className="font-semibold text-sm">{prop.title}</h4>
-                            <span className="text-blue-600 font-bold text-sm">{prop.price}</span>
+                        <Card key={prop.id} className="group overflow-hidden shadow-md hover:shadow-lg transition-all duration-300 cursor-pointer transform hover:-translate-y-1 rounded-lg">
+                          <div className="relative overflow-hidden h-24 sm:h-28">
+                            <div className="w-full h-full bg-gradient-to-br from-blue-100 to-blue-200 flex items-center justify-center">
+                              <Home className="h-6 w-6 text-blue-600" />
+                            </div>
                           </div>
-                          <div className="flex items-center gap-3 text-xs text-gray-600 mb-2">
-                            {prop.beds > 0 && (
-                              <span className="flex items-center gap-1">
-                                <Bed className="h-3 w-3" /> {prop.beds}
+                          
+                          <div className="p-2">
+                            <div className="mb-2">
+                              <h4 className="text-xs font-semibold text-gray-900 mb-1 line-clamp-1 group-hover:text-blue-600 transition-colors">
+                                {prop.title}
+                              </h4>
+                              <p className="text-xs text-gray-500 mb-1 capitalize">
+                                {prop.type}
+                              </p>
+                              <p className="text-xs text-gray-600 flex items-center">
+                                <MapPin className="h-2 w-2 mr-1 flex-shrink-0" />
+                                {prop.location}
+                              </p>
+                            </div>
+                            
+                            <div className="flex items-center gap-2 text-xs text-gray-600 mb-2">
+                              {prop.beds > 0 && (
+                                <span className="flex items-center">
+                                  <Bed className="h-2 w-2 mr-1" />
+                                  {prop.beds} beds
+                                </span>
+                              )}
+                              <span className="flex items-center">
+                                <Ruler className="h-2 w-2 mr-1" />
+                                {prop.sqft} sqft
                               </span>
-                            )}
-                            <span className="flex items-center gap-1">
-                              <Bath className="h-3 w-3" /> {prop.baths}
-                            </span>
-                            <span className="flex items-center gap-1">
-                              <Ruler className="h-3 w-3" /> {prop.sqft} sqft
-                            </span>
-                          </div>
-                          <p className="text-xs text-gray-500 flex items-center gap-1 mb-2">
-                            <MapPin className="h-3 w-3" /> {prop.location}
-                          </p>
-                          <div className="flex gap-2">
-                            <Button 
-                              size="sm" 
-                              className="flex-1 bg-blue-600 hover:bg-blue-700 h-8 text-xs"
-                              onClick={() => handleQuickReply('Schedule viewing')}
-                            >
-                              <Calendar className="h-3 w-3 mr-1" />
-                              Book Viewing
-                            </Button>
-                            <Button 
-                              size="sm" 
-                              variant="outline" 
-                              className="h-8 text-xs"
-                            >
-                              Details
-                            </Button>
+                            </div>
+                            
+                            <div className="flex items-center justify-between pt-1 border-t border-gray-100">
+                              <span className="text-xs font-bold text-blue-600">{prop.price}</span>
+                            </div>
                           </div>
                         </Card>
                       ))}
