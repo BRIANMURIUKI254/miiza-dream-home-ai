@@ -841,7 +841,7 @@ const PropertiesPage = () => {
                       placeholder="Search by location, property type, or keywords..."
                       value={filters.search}
                       onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value }))}
-                      className="pl-10 h-12"
+                      className="pl-10 h-12 text-black"
                     />
                   </div>
                 </div>
