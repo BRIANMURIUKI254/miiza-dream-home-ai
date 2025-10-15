@@ -44,16 +44,17 @@ const HeroSection = () => {
       ))}
 
       <div className="relative z-10 h-full flex items-center justify-center">
-        <div className="container mx-auto px-6 text-center text-primary-foreground">
-          <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-4 animate-fade-in">
-            Find Your New Home<br />Today With Us
+        <div className="container mx-auto px-4 sm:px-6 text-center text-primary-foreground">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold mb-4 sm:mb-6 animate-fade-in leading-tight">
+            Find Your New Home<br className="hidden sm:block" />
+            <span className="sm:hidden"> </span>Today With Us
           </h1>
-          <p className="text-lg md:text-xl mb-6 max-w-2xl mx-auto animate-slide-up opacity-90">
+          <p className="text-base sm:text-lg md:text-xl lg:text-2xl mb-6 sm:mb-8 max-w-2xl mx-auto animate-slide-up opacity-90 leading-relaxed">
             Finding the home, commercial, or office you'll love to rent or buy just got easier
           </p>
           <Button
             size="lg"
-            className="bg-accent text-accent-foreground hover:bg-accent/90 font-semibold text-base px-6 py-4 shadow-accent animate-scale-in"
+            className="bg-accent text-accent-foreground hover:bg-accent/90 font-semibold text-sm sm:text-base px-4 sm:px-6 py-3 sm:py-4 shadow-accent animate-scale-in w-full sm:w-auto"
             onClick={() => document.getElementById("properties")?.scrollIntoView({ behavior: "smooth" })}
           >
             Explore Properties
@@ -63,25 +64,25 @@ const HeroSection = () => {
 
       <button
         onClick={prevSlide}
-        className="absolute left-4 top-1/2 -translate-y-1/2 z-20 bg-background/20 hover:bg-background/40 backdrop-blur-sm p-3 rounded-full transition-all"
+        className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-20 bg-background/20 hover:bg-background/40 backdrop-blur-sm p-2 sm:p-3 rounded-full transition-all"
       >
-        <ChevronLeft className="h-5 w-5 text-primary-foreground" />
+        <ChevronLeft className="h-4 w-4 sm:h-5 sm:w-5 text-primary-foreground" />
       </button>
       <button
         onClick={nextSlide}
-        className="absolute right-4 top-1/2 -translate-y-1/2 z-20 bg-background/20 hover:bg-background/40 backdrop-blur-sm p-3 rounded-full transition-all"
+        className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-20 bg-background/20 hover:bg-background/40 backdrop-blur-sm p-2 sm:p-3 rounded-full transition-all"
       >
-        <ChevronRight className="h-5 w-5 text-primary-foreground" />
+        <ChevronRight className="h-4 w-4 sm:h-5 sm:w-5 text-primary-foreground" />
       </button>
 
-      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-20 flex gap-2">
+      <div className="absolute bottom-4 sm:bottom-8 left-1/2 -translate-x-1/2 z-20 flex gap-2">
         {heroImages.map((_, index) => (
           <button
             key={index}
             onClick={() => setCurrentSlide(index)}
             className={`h-2 rounded-full transition-all ${
               index === currentSlide
-                ? "w-8 bg-accent"
+                ? "w-6 sm:w-8 bg-accent"
                 : "w-2 bg-primary-foreground/50"
             }`}
           />

@@ -22,62 +22,62 @@ const ContactForm = () => {
   };
 
   return (
-    <section id="contact" className="py-20 bg-muted/50">
-      <div className="container mx-auto px-6">
+    <section id="contact" className="py-12 sm:py-16 lg:py-20 bg-muted/50">
+      <div className="container mx-auto px-4 sm:px-6">
         <div className="max-w-4xl mx-auto bg-card rounded-2xl shadow-lg overflow-hidden">
-          <div className="grid md:grid-cols-2">
-            <div className="bg-primary text-primary-foreground p-8 md:p-12">
-              <h2 className="text-3xl font-bold mb-4">Let's Find Your Perfect Space</h2>
-              <p className="text-primary-foreground/90 mb-8">
+          <div className="grid lg:grid-cols-2">
+            <div className="bg-primary text-primary-foreground p-6 sm:p-8 lg:p-12">
+              <h2 className="text-2xl sm:text-3xl font-bold mb-4">Let's Find Your Perfect Space</h2>
+              <p className="text-primary-foreground/90 mb-6 sm:mb-8 text-sm sm:text-base leading-relaxed">
                 We're here to help you find your ideal property. Whether you're looking to rent, buy, 
                 or just have questions, our team is ready to assist you.
               </p>
               
-              <div className="space-y-6">
-                <div className="flex items-start space-x-4">
-                  <div className="bg-accent/20 p-2 rounded-lg">
-                    <Phone className="h-5 w-5 text-accent" />
+              <div className="space-y-4 sm:space-y-6">
+                <div className="flex items-start space-x-3 sm:space-x-4">
+                  <div className="bg-accent/20 p-2 rounded-lg flex-shrink-0">
+                    <Phone className="h-4 w-4 sm:h-5 sm:w-5 text-accent" />
                   </div>
                   <div>
-                    <h3 className="font-semibold">Call Us</h3>
-                    <a href="tel:+254797227734" className="text-primary-foreground/80 hover:text-white transition-colors">
+                    <h3 className="font-semibold text-sm sm:text-base">Call Us</h3>
+                    <a href="tel:+254797227734" className="text-primary-foreground/80 hover:text-white transition-colors text-sm sm:text-base">
                       +254-797-227-734
                     </a>
                   </div>
                 </div>
 
-                <div className="flex items-start space-x-4">
-                  <div className="bg-accent/20 p-2 rounded-lg">
-                    <Mail className="h-5 w-5 text-accent" />
+                <div className="flex items-start space-x-3 sm:space-x-4">
+                  <div className="bg-accent/20 p-2 rounded-lg flex-shrink-0">
+                    <Mail className="h-4 w-4 sm:h-5 sm:w-5 text-accent" />
                   </div>
                   <div>
-                    <h3 className="font-semibold">Email Us</h3>
-                    <a href="mailto:info@miizarealtors.com" className="text-primary-foreground/80 hover:text-white transition-colors">
+                    <h3 className="font-semibold text-sm sm:text-base">Email Us</h3>
+                    <a href="mailto:info@miizarealtors.com" className="text-primary-foreground/80 hover:text-white transition-colors text-sm sm:text-base break-all">
                       info@miizarealtors.com
                     </a>
                   </div>
                 </div>
 
-                <div className="flex items-start space-x-4">
-                  <div className="bg-accent/20 p-2 rounded-lg">
-                    <MapPin className="h-5 w-5 text-accent" />
+                <div className="flex items-start space-x-3 sm:space-x-4">
+                  <div className="bg-accent/20 p-2 rounded-lg flex-shrink-0">
+                    <MapPin className="h-4 w-4 sm:h-5 sm:w-5 text-accent" />
                   </div>
                   <div>
-                    <h3 className="font-semibold">Location</h3>
-                    <p className="text-primary-foreground/80">Nairobi - Kenya</p>
+                    <h3 className="font-semibold text-sm sm:text-base">Location</h3>
+                    <p className="text-primary-foreground/80 text-sm sm:text-base">Nairobi - Kenya</p>
                   </div>
                 </div>
               </div>
             </div>
 
-            <div className="p-8 md:p-12">
-              <div className="mb-8">
-                <h2 className="text-2xl font-bold text-foreground mb-2">Get In Touch</h2>
-                <p className="text-muted-foreground">We'll get back to you within 24 hours</p>
+            <div className="p-6 sm:p-8 lg:p-12">
+              <div className="mb-6 sm:mb-8">
+                <h2 className="text-xl sm:text-2xl font-bold text-foreground mb-2">Get In Touch</h2>
+                <p className="text-muted-foreground text-sm sm:text-base">We'll get back to you within 24 hours</p>
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1">
                     <Label htmlFor="name" className="text-sm font-medium">Full Name</Label>
                     <Input
