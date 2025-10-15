@@ -132,6 +132,7 @@ const ContactForm = () => {
                     <option value="commercial-rent">Commercial - Rent</option>
                     <option value="commercial-buy">Commercial - Buy</option>
                     <option value="office-space">Office Space</option>
+                    <option value="airbnb">Airbnb</option>
                     <option value="other">Other</option>
                   </select>
                 </div>

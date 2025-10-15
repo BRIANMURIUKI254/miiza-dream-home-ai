@@ -18,6 +18,8 @@ import {
   Share2,
   ChevronDown,
   ChevronUp,
+  ChevronLeft,
+  ChevronRight,
   X,
   MapPin,
   Bed,
@@ -28,7 +30,13 @@ import {
   Calendar,
   User,
   SlidersHorizontal,
-  Loader2
+  Loader2,
+  Building2,
+  Home,
+  Castle,
+  Store,
+  Landmark,
+  Hotel
 } from "lucide-react";
 import heroImage1 from "@/assets/hero-property-1.jpg";
 import heroImage2 from "@/assets/hero-property-2.jpg";
@@ -263,16 +271,86 @@ const mockProperties = [
     views: 278,
     saved: false,
     coordinates: { lat: -1.2000, lng: 36.8000 }
+  },
+  {
+    id: 13,
+    images: [heroImage1, heroImage3, heroImage2],
+    title: "Luxury Airbnb Villa",
+    location: "Karen, Nairobi",
+    price: 15000,
+    priceType: "rent",
+    bedrooms: 4,
+    bathrooms: 3,
+    area: "3,000 sqft",
+    type: "airbnb",
+    featured: true,
+    new: false,
+    yearBuilt: 2022,
+    agent: "MiiZA Realtors",
+    views: 2156,
+    saved: false,
+    coordinates: { lat: -1.3197, lng: 36.6788 }
+  },
+  {
+    id: 14,
+    images: [heroImage2, heroImage1, heroImage3],
+    title: "Modern Airbnb Apartment",
+    location: "Westlands, Nairobi",
+    price: 8500,
+    priceType: "rent",
+    bedrooms: 2,
+    bathrooms: 2,
+    area: "1,200 sqft",
+    type: "airbnb",
+    featured: false,
+    new: true,
+    yearBuilt: 2023,
+    agent: "MiiZA Realtors",
+    views: 1834,
+    saved: false,
+    coordinates: { lat: -1.2921, lng: 36.8219 }
+  },
+  {
+    id: 15,
+    images: [heroImage3, heroImage1, heroImage2],
+    title: "Cozy Airbnb Studio",
+    location: "Kilimani, Nairobi",
+    price: 4500,
+    priceType: "rent",
+    bedrooms: 1,
+    bathrooms: 1,
+    area: "600 sqft",
+    type: "airbnb",
+    featured: false,
+    new: false,
+    yearBuilt: 2021,
+    agent: "MiiZA Realtors",
+    views: 967,
+    saved: false,
+    coordinates: { lat: -1.3008, lng: 36.7804 }
   }
 ];
 
 const propertyTypes = [
-  { id: "apartment", label: "Apartment", icon: "🏢" },
-  { id: "house", label: "House", icon: "🏡" },
-  { id: "villa", label: "Villa", icon: "🏰" },
-  { id: "commercial", label: "Commercial", icon: "🏢" },
-  { id: "office", label: "Office", icon: "🏪" },
-  { id: "land", label: "Land", icon: "🏗️" }
+  { id: "apartment", label: "Apartment", icon: Building2 },
+  { id: "house", label: "House", icon: Home },
+  { id: "villa", label: "Villa", icon: Castle },
+  { id: "commercial", label: "Commercial", icon: Building2 },
+  { id: "office", label: "Office", icon: Store },
+  { id: "land", label: "Land", icon: Landmark },
+  { id: "airbnb", label: "Airbnb", icon: Hotel }
+];
+
+const countries = [
+  "Kenya", "Uganda", "Tanzania", "Rwanda", "Ethiopia", "Somalia", "South Sudan", "Burundi"
+];
+
+const regions = [
+  "Nairobi", "Central", "Coast", "Eastern", "North Eastern", "Nyanza", "Rift Valley", "Western"
+];
+
+const cities = [
+  "Nairobi", "Thika", "Kiambu", "Machakos", "Kajiado", "Murang'a", "Nakuru", "Mombasa", "Kisumu", "Eldoret"
 ];
 
 const locations = [
@@ -296,7 +374,9 @@ const PropertiesPage = () => {
   // Filter states
   const [filters, setFilters] = useState({
     search: "",
-    location: [] as string[],
+    country: [] as string[],
+    region: [] as string[],
+    city: [] as string[],
     propertyType: [] as string[],
     priceRange: [0, 100000000],
     bedrooms: [] as number[],
@@ -309,6 +389,14 @@ const PropertiesPage = () => {
   const [showQuickView, setShowQuickView] = useState<number | null>(null);
   const [showScheduleModal, setShowScheduleModal] = useState(false);
   const [showSavedModal, setShowSavedModal] = useState(false);
+  const [scheduleForm, setScheduleForm] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    preferredDate: "",
+    preferredTime: "",
+    message: ""
+  });
   const [showPhotoGallery, setShowPhotoGallery] = useState<number | null>(null);
   const [galleryImageIndex, setGalleryImageIndex] = useState(0);
 
@@ -391,7 +479,32 @@ const PropertiesPage = () => {
 
   const handleScheduleViewing = () => {
     setShowScheduleModal(true);
-    toast.info("Opening schedule viewing form...");
+  };
+
+  const handleScheduleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    toast.success("Viewing scheduled successfully! We'll contact you soon to confirm.");
+    setShowScheduleModal(false);
+    setScheduleForm({
+      name: "",
+      email: "",
+      phone: "",
+      preferredDate: "",
+      preferredTime: "",
+      message: ""
+    });
+  };
+
+  const closeScheduleModal = () => {
+    setShowScheduleModal(false);
+    setScheduleForm({
+      name: "",
+      email: "",
+      phone: "",
+      preferredDate: "",
+      preferredTime: "",
+      message: ""
+    });
   };
 
   const handleViewSavedProperties = () => {
@@ -479,9 +592,21 @@ const PropertiesPage = () => {
         return false;
       }
 
-      // Location filter
-      if (filters.location.length > 0 && !filters.location.some(loc => 
-        property.location.toLowerCase().includes(loc.toLowerCase()))) {
+      // Country filter
+      if (filters.country.length > 0 && !filters.country.some(country => 
+        property.location.toLowerCase().includes(country.toLowerCase()))) {
+        return false;
+      }
+
+      // Region filter
+      if (filters.region.length > 0 && !filters.region.some(region => 
+        property.location.toLowerCase().includes(region.toLowerCase()))) {
+        return false;
+      }
+
+      // City filter
+      if (filters.city.length > 0 && !filters.city.some(city => 
+        property.location.toLowerCase().includes(city.toLowerCase()))) {
         return false;
       }
 
@@ -745,33 +870,108 @@ const PropertiesPage = () => {
       {showFilters && (
         <section className="bg-white border-b shadow-sm">
           <div className="container mx-auto px-4 py-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              {/* Location Filter */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Location
-                </label>
-                <div className="flex flex-wrap gap-2">
-                  {locations.slice(0, 6).map(location => (
-                    <button
-                      key={location}
-                      onClick={() => {
-                        const newLocations = filters.location.includes(location)
-                          ? filters.location.filter(l => l !== location)
-                          : [...filters.location, location];
-                        setFilters(prev => ({ ...prev, location: newLocations }));
-                      }}
-                      className={`px-3 py-1 rounded-full text-sm transition-colors ${
-                        filters.location.includes(location)
-                          ? "bg-blue-600 text-white"
-                          : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                      }`}
-                    >
-                      {location}
-                    </button>
-                  ))}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+              {/* Country Filter */}
+              <div className="relative">
+                <div className="flex items-center border border-gray-300 rounded-lg bg-white px-3 py-3 hover:border-gray-400 transition-colors">
+                  <MapPin className="h-5 w-5 text-teal-600 mr-3 flex-shrink-0" />
+                  <select
+                    value={filters.country[0] || ""}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      setFilters(prev => ({ 
+                        ...prev, 
+                        country: value ? [value] : [],
+                        region: [], // Reset region when country changes
+                        city: [] // Reset city when country changes
+                      }));
+                    }}
+                    className="flex-1 bg-transparent text-gray-900 text-sm font-medium focus:outline-none cursor-pointer"
+                  >
+                    <option value="">Select Country</option>
+                    {countries.map(country => (
+                      <option key={country} value={country}>
+                        {country}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="h-4 w-4 text-gray-500 flex-shrink-0" />
                 </div>
               </div>
+
+              {/* Region Filter */}
+              <div className="relative">
+                <div className={`flex items-center border rounded-lg bg-white px-3 py-3 transition-colors ${
+                  filters.country.length === 0 
+                    ? "border-gray-200 bg-gray-50" 
+                    : "border-gray-300 hover:border-gray-400"
+                }`}>
+                  <MapPin className={`h-5 w-5 mr-3 flex-shrink-0 ${
+                    filters.country.length === 0 ? "text-gray-400" : "text-teal-600"
+                  }`} />
+                  <select
+                    value={filters.region[0] || ""}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      setFilters(prev => ({ 
+                        ...prev, 
+                        region: value ? [value] : [],
+                        city: [] // Reset city when region changes
+                      }));
+                    }}
+                    className="flex-1 bg-transparent text-gray-900 text-sm font-medium focus:outline-none cursor-pointer"
+                    disabled={filters.country.length === 0}
+                  >
+                    <option value="">Select Region</option>
+                    {regions.map(region => (
+                      <option key={region} value={region}>
+                        {region}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className={`h-4 w-4 flex-shrink-0 ${
+                    filters.country.length === 0 ? "text-gray-400" : "text-gray-500"
+                  }`} />
+                </div>
+              </div>
+
+              {/* City Filter */}
+              <div className="relative">
+                <div className={`flex items-center border rounded-lg bg-white px-3 py-3 transition-colors ${
+                  filters.region.length === 0 
+                    ? "border-gray-200 bg-gray-50" 
+                    : "border-gray-300 hover:border-gray-400"
+                }`}>
+                  <MapPin className={`h-5 w-5 mr-3 flex-shrink-0 ${
+                    filters.region.length === 0 ? "text-gray-400" : "text-teal-600"
+                  }`} />
+                  <select
+                    value={filters.city[0] || ""}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      setFilters(prev => ({ 
+                        ...prev, 
+                        city: value ? [value] : []
+                      }));
+                    }}
+                    className="flex-1 bg-transparent text-gray-900 text-sm font-medium focus:outline-none cursor-pointer"
+                    disabled={filters.region.length === 0}
+                  >
+                    <option value="">Select City</option>
+                    {cities.map(city => (
+                      <option key={city} value={city}>
+                        {city}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className={`h-4 w-4 flex-shrink-0 ${
+                    filters.region.length === 0 ? "text-gray-400" : "text-gray-500"
+                  }`} />
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
 
               {/* Property Type Filter */}
               <div>
@@ -779,25 +979,28 @@ const PropertiesPage = () => {
                   Property Type
                 </label>
                 <div className="grid grid-cols-2 gap-2">
-                  {propertyTypes.map(type => (
-                    <button
-                      key={type.id}
-                      onClick={() => {
-                        const newTypes = filters.propertyType.includes(type.id)
-                          ? filters.propertyType.filter(t => t !== type.id)
-                          : [...filters.propertyType, type.id];
-                        setFilters(prev => ({ ...prev, propertyType: newTypes }));
-                      }}
-                      className={`p-2 rounded-lg text-sm transition-colors flex items-center ${
-                        filters.propertyType.includes(type.id)
-                          ? "bg-blue-600 text-white"
-                          : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                      }`}
-                    >
-                      <span className="mr-2">{type.icon}</span>
-                      {type.label}
-                    </button>
-                  ))}
+                  {propertyTypes.map(type => {
+                    const IconComponent = type.icon;
+                    return (
+                      <button
+                        key={type.id}
+                        onClick={() => {
+                          const newTypes = filters.propertyType.includes(type.id)
+                            ? filters.propertyType.filter(t => t !== type.id)
+                            : [...filters.propertyType, type.id];
+                          setFilters(prev => ({ ...prev, propertyType: newTypes }));
+                        }}
+                        className={`p-2 rounded-lg text-sm transition-colors flex items-center ${
+                          filters.propertyType.includes(type.id)
+                            ? "bg-blue-600 text-white"
+                            : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                        }`}
+                      >
+                        <IconComponent className="w-4 h-4 mr-2" />
+                        {type.label}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -868,7 +1071,9 @@ const PropertiesPage = () => {
                 variant="outline"
                 onClick={() => setFilters({
                   search: "",
-                  location: [],
+                  country: [],
+                  region: [],
+                  city: [],
                   propertyType: [],
                   priceRange: [0, 100000000],
                   bedrooms: [],
@@ -966,7 +1171,9 @@ const PropertiesPage = () => {
             <Button
               onClick={() => setFilters({
                 search: "",
-                location: [],
+                country: [],
+                region: [],
+                city: [],
                 propertyType: [],
                 priceRange: [0, 100000000],
                 bedrooms: [],
@@ -1035,6 +1242,150 @@ const PropertiesPage = () => {
           </Button>
         </div>
       </div>
+
+      {/* Schedule Viewing Modal */}
+      {showScheduleModal && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg max-w-md w-full max-h-[90vh] overflow-y-auto">
+            <div className="p-6">
+              {/* Header */}
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-xl font-semibold text-gray-900">Schedule Property Viewing</h2>
+                <button
+                  onClick={closeScheduleModal}
+                  className="text-gray-400 hover:text-gray-600 transition-colors"
+                >
+                  <X className="w-6 h-6" />
+                </button>
+              </div>
+
+              {/* Form */}
+              <form onSubmit={handleScheduleSubmit} className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Full Name *
+                  </label>
+                  <Input
+                    type="text"
+                    value={scheduleForm.name}
+                    onChange={(e) => setScheduleForm(prev => ({ ...prev, name: e.target.value }))}
+                    placeholder="Enter your full name"
+                    required
+                    className="w-full"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Email Address *
+                  </label>
+                  <Input
+                    type="email"
+                    value={scheduleForm.email}
+                    onChange={(e) => setScheduleForm(prev => ({ ...prev, email: e.target.value }))}
+                    placeholder="Enter your email"
+                    required
+                    className="w-full"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Phone Number *
+                  </label>
+                  <Input
+                    type="tel"
+                    value={scheduleForm.phone}
+                    onChange={(e) => setScheduleForm(prev => ({ ...prev, phone: e.target.value }))}
+                    placeholder="+254 700 000 000"
+                    required
+                    className="w-full"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Preferred Date *
+                    </label>
+                    <Input
+                      type="date"
+                      value={scheduleForm.preferredDate}
+                      onChange={(e) => setScheduleForm(prev => ({ ...prev, preferredDate: e.target.value }))}
+                      required
+                      className="w-full"
+                      min={new Date().toISOString().split('T')[0]}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Preferred Time *
+                    </label>
+                    <select
+                      value={scheduleForm.preferredTime}
+                      onChange={(e) => setScheduleForm(prev => ({ ...prev, preferredTime: e.target.value }))}
+                      required
+                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <option value="">Select time</option>
+                      <option value="09:00">9:00 AM</option>
+                      <option value="10:00">10:00 AM</option>
+                      <option value="11:00">11:00 AM</option>
+                      <option value="12:00">12:00 PM</option>
+                      <option value="14:00">2:00 PM</option>
+                      <option value="15:00">3:00 PM</option>
+                      <option value="16:00">4:00 PM</option>
+                      <option value="17:00">5:00 PM</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Additional Message
+                  </label>
+                  <textarea
+                    value={scheduleForm.message}
+                    onChange={(e) => setScheduleForm(prev => ({ ...prev, message: e.target.value }))}
+                    placeholder="Any specific requirements or questions..."
+                    rows={3}
+                    className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                  />
+                </div>
+
+                {/* Action Buttons */}
+                <div className="flex gap-3 pt-4">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={closeScheduleModal}
+                    className="flex-1"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    className="flex-1 bg-blue-600 hover:bg-blue-700"
+                  >
+                    <Calendar className="w-4 h-4 mr-2" />
+                    Schedule Viewing
+                  </Button>
+                </div>
+              </form>
+
+              {/* Contact Info */}
+              <div className="mt-6 p-4 bg-gray-50 rounded-lg">
+                <h3 className="text-sm font-medium text-gray-900 mb-2">Need immediate assistance?</h3>
+                <div className="text-sm text-gray-600">
+                  <p>Call us: <a href="tel:+254797227734" className="text-blue-600 hover:underline">+254-797-227-734</a></p>
+                  <p>Email: <a href="mailto:info@miizarealtors.com" className="text-blue-600 hover:underline">info@miizarealtors.com</a></p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Photo Gallery Modal */}
       {showPhotoGallery && (
