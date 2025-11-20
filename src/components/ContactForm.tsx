@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { Label } from "@/components/ui/label";
+import { motion } from "framer-motion";
 
 const ContactForm = () => {
   const [formData, setFormData] = useState({
@@ -24,9 +25,21 @@ const ContactForm = () => {
   return (
     <section id="contact" className="py-12 sm:py-16 lg:py-20 bg-muted/50">
       <div className="container mx-auto px-4 sm:px-6">
-        <div className="max-w-4xl mx-auto bg-card rounded-2xl shadow-lg overflow-hidden">
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.6 }}
+          className="max-w-4xl mx-auto bg-card rounded-2xl shadow-lg overflow-hidden"
+        >
           <div className="grid lg:grid-cols-2">
-            <div className="bg-primary text-primary-foreground p-6 sm:p-8 lg:p-12">
+            <motion.div
+              initial={{ opacity: 0, x: -20 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.6, delay: 0.2 }}
+              className="bg-primary text-primary-foreground p-6 sm:p-8 lg:p-12"
+            >
               <h2 className="text-2xl sm:text-3xl font-bold mb-4">Let's Find Your Perfect Space</h2>
               <p className="text-primary-foreground/90 mb-6 sm:mb-8 text-sm sm:text-base leading-relaxed">
                 We're here to help you find your ideal property. Whether you're looking to rent, buy, 
@@ -68,9 +81,15 @@ const ContactForm = () => {
                   </div>
                 </div>
               </div>
-            </div>
+            </motion.div>
 
-            <div className="p-6 sm:p-8 lg:p-12">
+            <motion.div
+              initial={{ opacity: 0, x: 20 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.6, delay: 0.3 }}
+              className="p-6 sm:p-8 lg:p-12"
+            >
               <div className="mb-6 sm:mb-8">
                 <h2 className="text-xl sm:text-2xl font-bold text-foreground mb-2">Get In Touch</h2>
                 <p className="text-muted-foreground text-sm sm:text-base">We'll get back to you within 24 hours</p>
@@ -158,9 +177,9 @@ const ContactForm = () => {
                   Send Message
                 </Button>
               </form>
-            </div>
+            </motion.div>
           </div>
-        </div>
+        </motion.div>
       </div>
     </section>
   );

@@ -1,5 +1,6 @@
 import { Home, Bed, Users, Square } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { motion } from "framer-motion";
 
 interface PropertyCardProps {
   image: string;
@@ -27,14 +28,23 @@ const PropertyCard = ({
   guests,
 }: PropertyCardProps) => {
   return (
-    <Card className="group overflow-hidden shadow-md hover:shadow-lg transition-all duration-300 cursor-pointer transform hover:-translate-y-1 rounded-lg">
-      <div className="relative overflow-hidden h-32 sm:h-36">
-        <img
-          src={image}
-          alt={title}
-          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-        />
-      </div>
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-50px" }}
+      transition={{ duration: 0.5 }}
+      whileHover={{ y: -8 }}
+    >
+      <Card className="group overflow-hidden shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer rounded-lg h-full">
+        <div className="relative overflow-hidden h-32 sm:h-36">
+          <motion.img
+            src={image}
+            alt={title}
+            className="w-full h-full object-cover"
+            whileHover={{ scale: 1.1 }}
+            transition={{ duration: 0.3 }}
+          />
+        </div>
       
       <div className="p-3">
         <div className="mb-2">
@@ -66,10 +76,16 @@ const PropertyCard = ({
         </div>
         
         <div className="flex items-center justify-between pt-2 border-t border-gray-100">
-          <span className="text-sm font-bold text-blue-600">{price}</span>
+          <motion.span
+            className="text-sm font-bold text-blue-600"
+            whileHover={{ scale: 1.05 }}
+          >
+            {price}
+          </motion.span>
         </div>
       </div>
     </Card>
+    </motion.div>
   );
 };
 

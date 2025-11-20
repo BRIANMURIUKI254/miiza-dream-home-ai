@@ -1,4 +1,5 @@
 import PropertyCard from "./PropertyCard";
+import { motion } from "framer-motion";
 import heroImage1 from "@/assets/hero-property-1.jpg";
 import heroImage2 from "@/assets/hero-property-2.jpg";
 import heroImage3 from "@/assets/hero-property-3.jpg";
@@ -163,23 +164,45 @@ const properties = [
 ];
 
 const PropertiesSection = () => {
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.1,
+      },
+    },
+  };
+
   return (
     <section id="properties" className="py-12 sm:py-16 lg:py-20 bg-secondary">
       <div className="container mx-auto px-4 sm:px-6">
-        <div className="text-center mb-12 sm:mb-16 animate-fade-in">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.6 }}
+          className="text-center mb-12 sm:mb-16"
+        >
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-4 sm:mb-6 text-foreground">
             Featured Properties
           </h2>
           <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto">
             Discover our handpicked selection of premium properties
           </p>
-        </div>
+        </motion.div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 max-w-7xl mx-auto">
+        <motion.div
+          variants={containerVariants}
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, margin: "-100px" }}
+          className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 max-w-7xl mx-auto"
+        >
           {properties.map((property) => (
             <PropertyCard key={property.id} {...property} />
           ))}
-        </div>
+        </motion.div>
       </div>
     </section>
   );
