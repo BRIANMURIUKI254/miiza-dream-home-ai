@@ -16,12 +16,14 @@ const TestimonialsSection = () => {
     try {
       setLoading(true);
       const data = await testimonialsApi.getAll();
+      console.log('Testimonials fetched:', data);
       setTestimonials(data);
       if (data.length > 0) {
         setCurrent(0);
       }
     } catch (error) {
       console.error('Error fetching testimonials:', error);
+      setTestimonials([]); // Ensure testimonials is set to empty array on error
     } finally {
       setLoading(false);
     }
@@ -134,20 +136,10 @@ const TestimonialsSection = () => {
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.4 }}
-                    className="text-lg md:text-xl text-center mb-6 text-foreground leading-relaxed"
+                    className="text-lg md:text-xl text-center text-foreground leading-relaxed"
                   >
                     "{testimonials[current].content}"
                   </motion.p>
-                  
-                  {/* Rating */}
-                  <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ delay: 0.5 }}
-                    className="text-accent font-semibold"
-                  >
-                    {testimonials[current].rating}/5
-                  </motion.div>
                 </div>
               </Card>
             </motion.div>

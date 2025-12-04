@@ -9,6 +9,7 @@ export interface Property {
   title: string;
   property_type: string;
   status: string;
+  development_type?: string;
   city: string;
   location: string;
   bedrooms: number;
@@ -102,23 +103,33 @@ async function fetchAPI<T>(
   };
 
   try {
+    console.log(`[API] Making request to: ${url}`);
+    console.log(`[API] Request config:`, { method: config.method || 'GET', headers: config.headers });
     const response = await fetch(url, config);
+    console.log(`[API] Response status: ${response.status} ${response.statusText}`);
+    console.log(`[API] Response headers:`, Object.fromEntries(response.headers.entries()));
     
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({
         error: `HTTP error! status: ${response.status}`,
       }));
+      console.error(`[API] Request failed:`, errorData);
       throw new Error(errorData.error || errorData.detail || `HTTP error! status: ${response.status}`);
     }
 
     // Handle empty responses
     const contentType = response.headers.get('content-type');
+    console.log(`[API] Response content-type: ${contentType}`);
     if (contentType && contentType.includes('application/json')) {
-      return await response.json();
+      const data = await response.json();
+      console.log(`[API] Response data:`, data);
+      return data;
     }
     
+    console.warn(`[API] Non-JSON response, returning empty object`);
     return {} as T;
   } catch (error) {
+    console.error(`[API] Request error for ${url}:`, error);
     if (error instanceof Error) {
       throw error;
     }
@@ -180,11 +191,14 @@ export const propertiesApi = {
    * Get featured properties
    */
   getFeatured: async (limit?: number): Promise<Property[]> => {
+    // Use query parameter approach - more reliable and matches backend filtering
+    // Pass as boolean true, which will be converted to string "true" by getAll
     const params: Record<string, any> = { featured: true };
     if (limit) {
       params.limit = limit;
     }
-    return propertiesApi.getAll(params);
+    const properties = await propertiesApi.getAll(params);
+    return properties;
   },
 
   /**
@@ -439,31 +453,6 @@ export const testimonialsApi = {
    */
   getAll: async (): Promise<Testimonial[]> => {
     return fetchAPI<Testimonial[]>(`/dashboard/testimonials/public/`);
-  },
-};
-
-/**
- * Hero Image interface
- */
-export interface HeroImage {
-  id: number;
-  image: string;
-  alt_text?: string;
-  order: number;
-  is_active: boolean;
-  created_at: string;
-  updated_at: string;
-}
-
-/**
- * Hero Images API
- */
-export const heroImagesApi = {
-  /**
-   * Get all active hero images
-   */
-  getAll: async (): Promise<HeroImage[]> => {
-    return fetchAPI<HeroImage[]>(`/properties/hero-images/`);
   },
 };
 

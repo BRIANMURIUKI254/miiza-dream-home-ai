@@ -5,8 +5,8 @@ from django.db.models import Q
 from django.http import HttpResponse
 from django.views.decorators.cache import cache_control
 import requests
-from .models import Property, HeroImage
-from .serializers import PropertySerializer, PropertyListSerializer, HeroImageSerializer
+from .models import Property
+from .serializers import PropertySerializer, PropertyListSerializer
 
 
 class PropertyViewSet(viewsets.ModelViewSet):
@@ -211,17 +211,3 @@ def proxy_image(request, image_path):
         return HttpResponse(f'Error loading image: {str(e)}', status=500)
     except Exception as e:
         return HttpResponse(f'Error: {str(e)}', status=500)
-
-
-class HeroImageViewSet(viewsets.ReadOnlyModelViewSet):
-    """
-    ViewSet for hero section images.
-    Only allows GET requests (read-only) for public access.
-    """
-    queryset = HeroImage.objects.filter(is_active=True)
-    serializer_class = HeroImageSerializer
-    permission_classes = []  # Public access
-    
-    def get_queryset(self):
-        """Return only active hero images, ordered by display order"""
-        return HeroImage.objects.filter(is_active=True).order_by('order', 'created_at')

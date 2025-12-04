@@ -10,7 +10,7 @@ from django.http import JsonResponse
 from django.db.models import Count, Sum, Avg, Min, Max, Q
 from django.utils import timezone
 from datetime import timedelta
-from properties.models import Property, PropertyImage, HeroImage
+from properties.models import Property, PropertyImage
 from contacts.models import Contact, ViewingRequest
 from accounts.models import User, Agent
 from pages.models import Page, Article
@@ -60,10 +60,10 @@ def dashboard_login(request):
             status=401
         )
     
-    # Allow access if user is staff/superuser OR is an agent
-    if not (user.is_staff or user.is_superuser or user.is_agent):
+    # Allow access if user is superuser (for admin dashboard) OR is an agent (for agent dashboard)
+    if not (user.is_superuser or user.is_agent):
         return JsonResponse(
-            {'error': 'You do not have permission to access the dashboard'},
+            {'error': 'You do not have permission to access the dashboard. Admin dashboard requires superuser privileges.'},
             status=403
         )
     
@@ -100,10 +100,10 @@ def dashboard_logout(request):
 @permission_classes([IsAuthenticated])
 def get_current_user(request):
     """Get current authenticated user"""
-    # Allow access if user is staff/superuser OR is an agent
-    if not (request.user.is_staff or request.user.is_superuser or request.user.is_agent):
+    # Allow access if user is superuser (for admin dashboard) OR is an agent (for agent dashboard)
+    if not (request.user.is_superuser or request.user.is_agent):
         return Response(
-            {'error': 'You do not have permission to access the dashboard'},
+            {'error': 'You do not have permission to access the dashboard. Admin dashboard requires superuser privileges.'},
             status=status.HTTP_403_FORBIDDEN
         )
     
@@ -125,8 +125,8 @@ def get_current_user(request):
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def dashboard_stats(request):
-    """Get overall dashboard statistics - accessible by staff and agents"""
-    if not (request.user.is_staff or request.user.is_superuser or request.user.is_agent):
+    """Get overall dashboard statistics - accessible by superusers and agents"""
+    if not (request.user.is_superuser or request.user.is_agent):
         return Response(
             {'error': 'You do not have permission to access this endpoint'},
             status=status.HTTP_403_FORBIDDEN
@@ -204,8 +204,8 @@ def dashboard_stats(request):
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def property_analytics(request):
-    """Get property analytics data - accessible by staff and agents"""
-    if not (request.user.is_staff or request.user.is_superuser or request.user.is_agent):
+    """Get property analytics data - accessible by superusers and agents"""
+    if not (request.user.is_superuser or request.user.is_agent):
         return Response(
             {'error': 'You do not have permission to access this endpoint'},
             status=status.HTTP_403_FORBIDDEN
@@ -274,8 +274,8 @@ def property_analytics(request):
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def recent_activity(request):
-    """Get recent activity feed - accessible by staff and agents"""
-    if not (request.user.is_staff or request.user.is_superuser or request.user.is_agent):
+    """Get recent activity feed - accessible by superusers and agents"""
+    if not (request.user.is_superuser or request.user.is_agent):
         return Response(
             {'error': 'You do not have permission to access this endpoint'},
             status=status.HTTP_403_FORBIDDEN
@@ -319,8 +319,8 @@ def recent_activity(request):
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def top_performers(request):
-    """Get top performing properties and agents - accessible by staff and agents"""
-    if not (request.user.is_staff or request.user.is_superuser or request.user.is_agent):
+    """Get top performing properties and agents - accessible by superusers and agents"""
+    if not (request.user.is_superuser or request.user.is_agent):
         return Response(
             {'error': 'You do not have permission to access this endpoint'},
             status=status.HTTP_403_FORBIDDEN
@@ -361,8 +361,8 @@ def top_performers(request):
 @permission_classes([IsAuthenticated])
 @authentication_classes([CSRFExemptSessionAuthentication])
 def update_property(request, property_id):
-    """Update an existing property - accessible by staff and agents"""
-    if not (request.user.is_staff or request.user.is_superuser or request.user.is_agent):
+    """Update an existing property - accessible by superusers and agents"""
+    if not (request.user.is_superuser or request.user.is_agent):
         return Response(
             {'error': 'You do not have permission to update properties'},
             status=status.HTTP_403_FORBIDDEN
@@ -471,8 +471,8 @@ def update_property(request, property_id):
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def list_properties(request):
-    """List all properties - accessible by staff and agents"""
-    if not (request.user.is_staff or request.user.is_superuser or request.user.is_agent):
+    """List all properties - accessible by superusers and agents"""
+    if not (request.user.is_superuser or request.user.is_agent):
         return Response(
             {'error': 'You do not have permission to view properties'},
             status=status.HTTP_403_FORBIDDEN
@@ -487,8 +487,8 @@ def list_properties(request):
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def get_property(request, property_id):
-    """Get a single property - accessible by staff and agents"""
-    if not (request.user.is_staff or request.user.is_superuser or request.user.is_agent):
+    """Get a single property - accessible by superusers and agents"""
+    if not (request.user.is_superuser or request.user.is_agent):
         return Response(
             {'error': 'You do not have permission to view properties'},
             status=status.HTTP_403_FORBIDDEN
@@ -511,8 +511,8 @@ def get_property(request, property_id):
 @permission_classes([IsAuthenticated])
 @authentication_classes([CSRFExemptSessionAuthentication])
 def create_property(request):
-    """Create a new property with images - accessible by staff and agents"""
-    if not (request.user.is_staff or request.user.is_superuser or request.user.is_agent):
+    """Create a new property with images - accessible by superusers and agents"""
+    if not (request.user.is_superuser or request.user.is_agent):
         return Response(
             {'error': 'You do not have permission to create properties'},
             status=status.HTTP_403_FORBIDDEN
@@ -600,8 +600,8 @@ def create_property(request):
 @permission_classes([IsAuthenticated])
 @authentication_classes([CSRFExemptSessionAuthentication])
 def delete_property(request, property_id):
-    """Delete a property - accessible by staff and agents"""
-    if not (request.user.is_staff or request.user.is_superuser or request.user.is_agent):
+    """Delete a property - accessible by superusers and agents"""
+    if not (request.user.is_superuser or request.user.is_agent):
         return Response(
             {'error': 'You do not have permission to delete properties'},
             status=status.HTTP_403_FORBIDDEN
@@ -634,7 +634,7 @@ def delete_property(request, property_id):
 @authentication_classes([CSRFExemptSessionAuthentication])
 def create_agent(request):
     """Create a new agent with temporary password and send welcome email"""
-    if not (request.user.is_staff or request.user.is_superuser):
+    if not request.user.is_superuser:
         return Response(
             {'error': 'You must be a staff member to create agents'},
             status=status.HTTP_403_FORBIDDEN
@@ -712,7 +712,7 @@ def create_agent(request):
 @authentication_classes([CSRFExemptSessionAuthentication])
 def update_agent(request, agent_id):
     """Update an existing agent"""
-    if not (request.user.is_staff or request.user.is_superuser):
+    if not request.user.is_superuser:
         return Response(
             {'error': 'You must be a staff member to update agents'},
             status=status.HTTP_403_FORBIDDEN
@@ -768,7 +768,7 @@ def update_agent(request, agent_id):
 @authentication_classes([CSRFExemptSessionAuthentication])
 def delete_agent(request, agent_id):
     """Delete an agent"""
-    if not (request.user.is_staff or request.user.is_superuser):
+    if not request.user.is_superuser:
         return Response(
             {'error': 'You must be a staff member to delete agents'},
             status=status.HTTP_403_FORBIDDEN
@@ -798,7 +798,7 @@ def delete_agent(request, agent_id):
 @permission_classes([IsAuthenticated])
 def create_user(request):
     """Create a new user"""
-    if not (request.user.is_staff or request.user.is_superuser):
+    if not request.user.is_superuser:
         return Response(
             {'error': 'You must be a staff member to create users'},
             status=status.HTTP_403_FORBIDDEN
@@ -863,7 +863,7 @@ def create_user(request):
 @permission_classes([IsAuthenticated])
 def update_user(request, user_id):
     """Update an existing user"""
-    if not (request.user.is_staff or request.user.is_superuser):
+    if not request.user.is_superuser:
         return Response(
             {'error': 'You must be a staff member to update users'},
             status=status.HTTP_403_FORBIDDEN
@@ -928,7 +928,7 @@ def update_user(request, user_id):
 @permission_classes([IsAuthenticated])
 def delete_user(request, user_id):
     """Delete a user"""
-    if not (request.user.is_staff or request.user.is_superuser):
+    if not request.user.is_superuser:
         return Response(
             {'error': 'You must be a staff member to delete users'},
             status=status.HTTP_403_FORBIDDEN
@@ -1063,8 +1063,8 @@ def change_password(request):
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def agent_analytics(request):
-    """Get analytics data for agents - accessible by staff and agents"""
-    if not (request.user.is_staff or request.user.is_superuser or request.user.is_agent):
+    """Get analytics data for agents - accessible by superusers and agents"""
+    if not (request.user.is_superuser or request.user.is_agent):
         return Response(
             {'error': 'You do not have permission to access this endpoint'},
             status=status.HTTP_403_FORBIDDEN
@@ -1123,8 +1123,8 @@ def agent_analytics(request):
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def list_pages(request):
-    """List all pages - accessible by staff and agents"""
-    if not (request.user.is_staff or request.user.is_superuser):
+    """List all pages - accessible by superusers only"""
+    if not request.user.is_superuser:
         return Response(
             {'error': 'You do not have permission to view pages'},
             status=status.HTTP_403_FORBIDDEN
@@ -1140,7 +1140,7 @@ def list_pages(request):
 @permission_classes([IsAuthenticated])
 def get_page(request, page_id):
     """Get a single page"""
-    if not (request.user.is_staff or request.user.is_superuser):
+    if not request.user.is_superuser:
         return Response(
             {'error': 'You do not have permission to view pages'},
             status=status.HTTP_403_FORBIDDEN
@@ -1164,7 +1164,7 @@ def get_page(request, page_id):
 @authentication_classes([CSRFExemptSessionAuthentication])
 def create_page(request):
     """Create a new page with support for type-specific fields and file uploads"""
-    if not (request.user.is_staff or request.user.is_superuser):
+    if not request.user.is_superuser:
         return Response(
             {'error': 'You do not have permission to create pages'},
             status=status.HTTP_403_FORBIDDEN
@@ -1236,7 +1236,7 @@ def create_page(request):
 @authentication_classes([CSRFExemptSessionAuthentication])
 def update_page(request, page_id):
     """Update an existing page with support for type-specific fields and file uploads"""
-    if not (request.user.is_staff or request.user.is_superuser):
+    if not request.user.is_superuser:
         return Response(
             {'error': 'You do not have permission to update pages'},
             status=status.HTTP_403_FORBIDDEN
@@ -1314,7 +1314,7 @@ def update_page(request, page_id):
 @authentication_classes([CSRFExemptSessionAuthentication])
 def delete_page(request, page_id):
     """Delete a page"""
-    if not (request.user.is_staff or request.user.is_superuser):
+    if not request.user.is_superuser:
         return Response(
             {'error': 'You do not have permission to delete pages'},
             status=status.HTTP_403_FORBIDDEN
@@ -1386,7 +1386,7 @@ def get_major_announcements(request):
 @permission_classes([IsAuthenticated])
 def list_all_announcements(request):
     """List all announcements for admin management"""
-    if not (request.user.is_staff or request.user.is_superuser):
+    if not request.user.is_superuser:
         return Response(
             {'error': 'You do not have permission to view announcements'},
             status=status.HTTP_403_FORBIDDEN
@@ -1408,7 +1408,7 @@ def list_all_announcements(request):
 @permission_classes([IsAuthenticated])
 def get_announcement(request, announcement_id):
     """Get a single announcement"""
-    if not (request.user.is_staff or request.user.is_superuser):
+    if not request.user.is_superuser:
         return Response(
             {'error': 'You do not have permission to view announcements'},
             status=status.HTTP_403_FORBIDDEN
@@ -1437,7 +1437,7 @@ def get_announcement(request, announcement_id):
 @authentication_classes([CSRFExemptSessionAuthentication])
 def create_announcement(request):
     """Create a new announcement"""
-    if not (request.user.is_staff or request.user.is_superuser):
+    if not request.user.is_superuser:
         return Response(
             {'error': 'You do not have permission to create announcements'},
             status=status.HTTP_403_FORBIDDEN
@@ -1528,7 +1528,7 @@ def create_announcement(request):
 @authentication_classes([CSRFExemptSessionAuthentication])
 def update_announcement(request, announcement_id):
     """Update an existing announcement"""
-    if not (request.user.is_staff or request.user.is_superuser):
+    if not request.user.is_superuser:
         return Response(
             {'error': 'You do not have permission to update announcements'},
             status=status.HTTP_403_FORBIDDEN
@@ -1625,7 +1625,7 @@ def update_announcement(request, announcement_id):
 @authentication_classes([CSRFExemptSessionAuthentication])
 def delete_announcement(request, announcement_id):
     """Delete an announcement"""
-    if not (request.user.is_staff or request.user.is_superuser):
+    if not request.user.is_superuser:
         return Response(
             {'error': 'You do not have permission to delete announcements'},
             status=status.HTTP_403_FORBIDDEN
@@ -1670,7 +1670,7 @@ def list_testimonials(request):
 @permission_classes([IsAuthenticated])
 def list_all_testimonials(request):
     """List all testimonials for admin management"""
-    if not (request.user.is_staff or request.user.is_superuser):
+    if not request.user.is_superuser:
         return Response(
             {'error': 'You do not have permission to view testimonials'},
             status=status.HTTP_403_FORBIDDEN
@@ -1692,7 +1692,7 @@ def list_all_testimonials(request):
 @permission_classes([IsAuthenticated])
 def get_testimonial(request, testimonial_id):
     """Get a single testimonial"""
-    if not (request.user.is_staff or request.user.is_superuser):
+    if not request.user.is_superuser:
         return Response(
             {'error': 'You do not have permission to view testimonials'},
             status=status.HTTP_403_FORBIDDEN
@@ -1721,7 +1721,7 @@ def get_testimonial(request, testimonial_id):
 @authentication_classes([CSRFExemptSessionAuthentication])
 def create_testimonial(request):
     """Create a new testimonial"""
-    if not (request.user.is_staff or request.user.is_superuser):
+    if not request.user.is_superuser:
         return Response(
             {'error': 'You do not have permission to create testimonials'},
             status=status.HTTP_403_FORBIDDEN
@@ -1789,7 +1789,7 @@ def create_testimonial(request):
 @authentication_classes([CSRFExemptSessionAuthentication])
 def update_testimonial(request, testimonial_id):
     """Update an existing testimonial"""
-    if not (request.user.is_staff or request.user.is_superuser):
+    if not request.user.is_superuser:
         return Response(
             {'error': 'You do not have permission to update testimonials'},
             status=status.HTTP_403_FORBIDDEN
@@ -1856,7 +1856,7 @@ def update_testimonial(request, testimonial_id):
 @permission_classes([IsAuthenticated])
 def delete_testimonial(request, testimonial_id):
     """Delete a testimonial"""
-    if not (request.user.is_staff or request.user.is_superuser):
+    if not request.user.is_superuser:
         return Response(
             {'error': 'You do not have permission to delete testimonials'},
             status=status.HTTP_403_FORBIDDEN
@@ -1880,171 +1880,6 @@ def delete_testimonial(request, testimonial_id):
             status=status.HTTP_400_BAD_REQUEST
         )
 
-# Hero Images Management Endpoints
-@api_view(['GET'])
-@permission_classes([IsAuthenticated])
-def list_hero_images(request):
-    """List all hero images - accessible by staff and superusers"""
-    if not (request.user.is_staff or request.user.is_superuser):
-        return Response(
-            {'error': 'You do not have permission to view hero images'},
-            status=status.HTTP_403_FORBIDDEN
-        )
-    
-    from properties.serializers import HeroImageSerializer
-    hero_images = HeroImage.objects.all().order_by('order', 'created_at')
-    serializer = HeroImageSerializer(hero_images, many=True)
-    return Response(serializer.data)
-
-
-@api_view(['GET'])
-@permission_classes([IsAuthenticated])
-def get_hero_image(request, hero_image_id):
-    """Get a single hero image - accessible by staff and superusers"""
-    if not (request.user.is_staff or request.user.is_superuser):
-        return Response(
-            {'error': 'You do not have permission to view hero images'},
-            status=status.HTTP_403_FORBIDDEN
-        )
-    
-    try:
-        hero_image = HeroImage.objects.get(id=hero_image_id)
-        from properties.serializers import HeroImageSerializer
-        serializer = HeroImageSerializer(hero_image)
-        return Response(serializer.data)
-    except HeroImage.DoesNotExist:
-        return Response(
-            {'error': 'Hero image not found'},
-            status=status.HTTP_404_NOT_FOUND
-        )
-
-
-@csrf_exempt
-@api_view(['POST'])
-@permission_classes([IsAuthenticated])
-@authentication_classes([CSRFExemptSessionAuthentication])
-def create_hero_image(request):
-    """Create a new hero image - accessible by staff and superusers"""
-    if not (request.user.is_staff or request.user.is_superuser):
-        return Response(
-            {'error': 'You do not have permission to create hero images'},
-            status=status.HTTP_403_FORBIDDEN
-        )
-    
-    try:
-        # Extract hero image data
-        hero_image_data = {
-            'alt_text': request.data.get('alt_text', ''),
-            'order': int(request.data.get('order', 0)),
-            'is_active': request.data.get('is_active', 'true').lower() == 'true',
-        }
-        
-        # Handle image file
-        image = request.FILES.get('image')
-        if not image:
-            return Response(
-                {'error': 'Image file is required'},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-        
-        hero_image_data['image'] = image
-        
-        # Create hero image
-        hero_image = HeroImage.objects.create(**hero_image_data)
-        
-        # Return created hero image
-        from properties.serializers import HeroImageSerializer
-        serializer = HeroImageSerializer(hero_image)
-        
-        return Response({
-            'success': True,
-            'hero_image': serializer.data
-        }, status=status.HTTP_201_CREATED)
-        
-    except Exception as e:
-        return Response(
-            {'error': str(e)},
-            status=status.HTTP_400_BAD_REQUEST
-        )
-
-
-@csrf_exempt
-@api_view(['PATCH'])
-@permission_classes([IsAuthenticated])
-@authentication_classes([CSRFExemptSessionAuthentication])
-def update_hero_image(request, hero_image_id):
-    """Update an existing hero image - accessible by staff and superusers"""
-    if not (request.user.is_staff or request.user.is_superuser):
-        return Response(
-            {'error': 'You do not have permission to update hero images'},
-            status=status.HTTP_403_FORBIDDEN
-        )
-    
-    try:
-        hero_image = HeroImage.objects.get(id=hero_image_id)
-        
-        # Update fields
-        if 'alt_text' in request.data:
-            hero_image.alt_text = request.data.get('alt_text', '')
-        if 'order' in request.data:
-            hero_image.order = int(request.data.get('order', 0))
-        if 'is_active' in request.data:
-            hero_image.is_active = request.data.get('is_active', 'true').lower() == 'true'
-        
-        # Handle image file update
-        if 'image' in request.FILES:
-            hero_image.image = request.FILES.get('image')
-        elif 'image' in request.data and request.data.get('image') == '':
-            # If empty string is sent, remove the image (optional - you may want to prevent this)
-            pass
-        
-        hero_image.save()
-        
-        from properties.serializers import HeroImageSerializer
-        serializer = HeroImageSerializer(hero_image)
-        return Response(serializer.data)
-        
-    except HeroImage.DoesNotExist:
-        return Response(
-            {'error': 'Hero image not found'},
-            status=status.HTTP_404_NOT_FOUND
-        )
-    except Exception as e:
-        return Response(
-            {'error': str(e)},
-            status=status.HTTP_400_BAD_REQUEST
-        )
-
-
-@api_view(['DELETE'])
-@permission_classes([IsAuthenticated])
-def delete_hero_image(request, hero_image_id):
-    """Delete a hero image - accessible by staff and superusers"""
-    if not (request.user.is_staff or request.user.is_superuser):
-        return Response(
-            {'error': 'You do not have permission to delete hero images'},
-            status=status.HTTP_403_FORBIDDEN
-        )
-    
-    try:
-        hero_image = HeroImage.objects.get(id=hero_image_id)
-        hero_image.delete()
-        return Response({
-            'success': True,
-            'message': 'Hero image deleted successfully'
-        })
-    except HeroImage.DoesNotExist:
-        return Response(
-            {'error': 'Hero image not found'},
-            status=status.HTTP_404_NOT_FOUND
-        )
-    except Exception as e:
-        return Response(
-            {'error': str(e)},
-            status=status.HTTP_400_BAD_REQUEST
-        )
-
-
 # Event Management Endpoints
 @api_view(['GET'])
 @permission_classes([AllowAny])
@@ -2066,7 +1901,7 @@ def list_events(request):
 @permission_classes([IsAuthenticated])
 def list_all_events(request):
     """List all events for admin management"""
-    if not (request.user.is_staff or request.user.is_superuser):
+    if not request.user.is_superuser:
         return Response(
             {'error': 'You do not have permission to view events'},
             status=status.HTTP_403_FORBIDDEN
@@ -2109,7 +1944,7 @@ def get_event(request, event_id):
 @permission_classes([IsAuthenticated])
 def get_event_admin(request, event_id):
     """Get a single event for admin"""
-    if not (request.user.is_staff or request.user.is_superuser):
+    if not request.user.is_superuser:
         return Response(
             {'error': 'You do not have permission to view events'},
             status=status.HTTP_403_FORBIDDEN
@@ -2138,7 +1973,7 @@ def get_event_admin(request, event_id):
 @authentication_classes([CSRFExemptSessionAuthentication])
 def create_event(request):
     """Create a new event"""
-    if not (request.user.is_staff or request.user.is_superuser):
+    if not request.user.is_superuser:
         return Response(
             {'error': 'You do not have permission to create events'},
             status=status.HTTP_403_FORBIDDEN
@@ -2206,7 +2041,7 @@ def create_event(request):
 @authentication_classes([CSRFExemptSessionAuthentication])
 def update_event(request, event_id):
     """Update an existing event"""
-    if not (request.user.is_staff or request.user.is_superuser):
+    if not request.user.is_superuser:
         return Response(
             {'error': 'You do not have permission to update events'},
             status=status.HTTP_403_FORBIDDEN
@@ -2281,7 +2116,7 @@ def update_event(request, event_id):
 @authentication_classes([CSRFExemptSessionAuthentication])
 def delete_event(request, event_id):
     """Delete an event"""
-    if not (request.user.is_staff or request.user.is_superuser):
+    if not request.user.is_superuser:
         return Response(
             {'error': 'You do not have permission to delete events'},
             status=status.HTTP_403_FORBIDDEN

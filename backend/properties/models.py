@@ -21,6 +21,16 @@ class Property(models.Model):
         ('development', 'Development'),
     ]
     
+    DEVELOPMENT_TYPE_CHOICES = [
+        ('new_development', 'New Development'),
+        ('off_plan', 'Off-Plan'),
+        ('pre_launch', 'Pre-Launch'),
+        ('under_construction', 'Under Construction'),
+        ('completed', 'Completed'),
+        ('gated_community', 'Gated Community'),
+        ('mixed_use_development', 'Mixed-Use Development'),
+    ]
+    
     CURRENCY_CHOICES = [
         ('KSH', 'Kenyan Shilling'),
         ('USD', 'US Dollar'),
@@ -32,6 +42,13 @@ class Property(models.Model):
     description = models.TextField()
     property_type = models.CharField(max_length=20, choices=PROPERTY_TYPE_CHOICES)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='available')
+    development_type = models.CharField(
+        max_length=30,
+        choices=DEVELOPMENT_TYPE_CHOICES,
+        blank=True,
+        null=True,
+        help_text="Type of development (only applicable when status is 'development')"
+    )
     
     # Location
     address = models.CharField(max_length=255)
@@ -109,35 +126,3 @@ class PropertyImage(models.Model):
     
     def __str__(self):
         return f"Image for {self.property.title}"
-
-
-class HeroImage(models.Model):
-    """Model for hero section images that can be managed from the backend"""
-    image = models.ImageField(
-        upload_to='hero/',
-        storage=FirebaseStorage(location='hero'),
-        help_text="Hero section image"
-    )
-    alt_text = models.CharField(
-        max_length=200,
-        blank=True,
-        help_text="Alt text for accessibility"
-    )
-    order = models.IntegerField(
-        default=0,
-        help_text="Display order (lower numbers appear first)"
-    )
-    is_active = models.BooleanField(
-        default=True,
-        help_text="Whether this image should be displayed"
-    )
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-    
-    class Meta:
-        ordering = ['order', 'created_at']
-        verbose_name = 'Hero Image'
-        verbose_name_plural = 'Hero Images'
-    
-    def __str__(self):
-        return f"Hero Image {self.id} - Order {self.order}"

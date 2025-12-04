@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from .models import Contact, ViewingRequest
+from properties.models import Property
 import uuid
 
 
@@ -22,7 +23,7 @@ class ViewingRequestSerializer(serializers.ModelSerializer):
             'preferred_date', 'preferred_time', 'message',
             'status', 'reference_number', 'created_at'
         ]
-        read_only_fields = ['status', 'reference_number', 'created_at']
+        read_only_fields = ['reference_number', 'created_at']
     
     def get_property_location(self, obj):
         """Get property location from property model - matches PropertySerializer format"""
@@ -84,6 +85,10 @@ class ViewingRequestCreateSerializer(serializers.ModelSerializer):
             'property', 'preferred_date', 'preferred_time',
             'message', 'name', 'email', 'phone'
         ]
+        extra_kwargs = {
+            'preferred_date': {'required': False, 'allow_null': True},
+            'preferred_time': {'required': False, 'allow_null': True},
+        }
     
     def create(self, validated_data):
         name = validated_data.pop('name')
@@ -91,18 +96,33 @@ class ViewingRequestCreateSerializer(serializers.ModelSerializer):
         phone = validated_data.pop('phone', '')
         property_id = validated_data.pop('property', None)
         
-        # Create or get contact
-        contact, _ = Contact.objects.get_or_create(
+        # Create or get contact - update name and phone if contact exists
+        contact, created = Contact.objects.get_or_create(
             email=email,
             defaults={'name': name, 'phone': phone, 'subject': 'viewing'}
         )
+        
+        # Update contact info if it already existed
+        if not created:
+            if name and contact.name != name:
+                contact.name = name
+            if phone and contact.phone != phone:
+                contact.phone = phone
+            if contact.subject != 'viewing':
+                contact.subject = 'viewing'
+            contact.save()
         
         # Generate reference number
         validated_data['contact'] = contact
         validated_data['reference_number'] = f"VW-{uuid.uuid4().hex[:8].upper()}"
         
-        # Set property if provided (don't set if None)
+        # Set property if provided
         if property_id is not None:
-            validated_data['property_id'] = property_id
+            try:
+                validated_data['property'] = Property.objects.get(id=property_id)
+            except Property.DoesNotExist:
+                # If property doesn't exist, set to None
+                validated_data['property'] = None
         
-        return super().create(validated_data)
+        # Create the viewing request
+        return ViewingRequest.objects.create(**validated_data)

@@ -1,10 +1,11 @@
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Users, UserCheck } from 'lucide-react';
+import { Users, UserCheck, Shield } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 
 export const DashboardUsers: React.FC = () => {
   const navigate = useNavigate();
-  const { data: usersData, isLoading: usersLoading } = useQuery({
+  const { data: usersData, isLoading: usersLoading, error: usersError } = useQuery({
     queryKey: ['dashboard', 'users'],
     queryFn: async () => {
       const response = await fetch('http://localhost:8000/api/accounts/users/', {
@@ -13,6 +14,9 @@ export const DashboardUsers: React.FC = () => {
           'Content-Type': 'application/json',
         },
       });
+      if (!response.ok) {
+        throw new Error(`Failed to fetch users: ${response.statusText}`);
+      }
       const data = await response.json();
       // Handle paginated response
       return Array.isArray(data) ? data : (data.results || []);
@@ -67,20 +71,46 @@ export const DashboardUsers: React.FC = () => {
               <div className="text-center py-8">
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
               </div>
+            ) : usersError ? (
+              <p className="text-center text-red-500 py-8">Error loading users. Please try again.</p>
             ) : (
               <div className="space-y-3">
                 {users.length === 0 ? (
                   <p className="text-center text-gray-500 py-8">No users found</p>
                 ) : (
-                  users.slice(0, 10).map((user: any) => (
+                  users.map((user: any) => (
                     <div key={user.id} className="flex items-center justify-between p-3 border rounded-lg hover:bg-gray-50">
-                      <div>
-                        <div className="font-medium">{user.username}</div>
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2">
+                          <div className="font-medium">{user.username}</div>
+                          {user.is_superuser && (
+                            <Badge className="bg-purple-100 text-purple-800 text-xs">
+                              <Shield className="w-3 h-3 mr-1" />
+                              Super Admin
+                            </Badge>
+                          )}
+                          {user.is_staff && !user.is_superuser && (
+                            <Badge className="bg-blue-100 text-blue-800 text-xs">
+                              <Shield className="w-3 h-3 mr-1" />
+                              Admin
+                            </Badge>
+                          )}
+                          {user.is_agent && (
+                            <Badge className="bg-green-100 text-green-800 text-xs">
+                              Agent
+                            </Badge>
+                          )}
+                        </div>
                         <div className="text-sm text-gray-500">{user.email}</div>
+                        {(user.first_name || user.last_name) && (
+                          <div className="text-xs text-gray-400 mt-1">
+                            {user.first_name} {user.last_name}
+                          </div>
+                        )}
                       </div>
                       <button
                         onClick={() => navigate(`/admin/users/edit/${user.id}`)}
-                        className="text-sm text-blue-600 hover:text-blue-800"
+                        className="text-sm text-blue-600 hover:text-blue-800 ml-4"
                       >
                         Edit
                       </button>

@@ -30,7 +30,6 @@ interface AgentFormData {
   first_name: string;
   last_name: string;
   phone_number: string;
-  password: string;
   license_number: string;
   years_experience: number;
   specialization: string;
@@ -100,7 +99,6 @@ export const ManageAgents: React.FC = () => {
       first_name: '',
       last_name: '',
       phone_number: '',
-      password: '',
       license_number: '',
       years_experience: 0,
       specialization: '',
@@ -239,18 +237,6 @@ export const ManageAgents: React.FC = () => {
                 <Label htmlFor="phone_number">Phone Number</Label>
                 <Input id="phone_number" {...register('phone_number')} />
               </div>
-
-              {!editingAgent && (
-                <div>
-                  <Label htmlFor="password">Password *</Label>
-                  <Input
-                    id="password"
-                    type="password"
-                    {...register('password', { required: !editingAgent ? 'Password is required' : false })}
-                  />
-                  {errors.password && <p className="text-red-500 text-sm mt-1">{errors.password.message}</p>}
-                </div>
-              )}
 
               <div>
                 <Label htmlFor="license_number">License Number</Label>

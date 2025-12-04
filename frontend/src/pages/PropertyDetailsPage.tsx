@@ -321,54 +321,29 @@ const PropertyDetailsPage = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      // If viewing date is provided, use viewing request endpoint (which creates contact automatically)
-      if (formData.viewingDate) {
-        const viewingResponse = await fetch('http://localhost:8000/api/contacts/viewing-requests/', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          credentials: 'include',
-          body: JSON.stringify({
-            property: property.id,
-            preferred_date: formData.viewingDate,
-            preferred_time: '10:00',
-            message: formData.message,
-            name: formData.name,
-            email: formData.email,
-            phone: formData.phone,
-          }),
-        });
+      // Always create a viewing request so it appears in the admin Viewing section
+      const viewingResponse = await fetch('http://localhost:8000/api/contacts/viewing-requests/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          property: property.id,
+          preferred_date: formData.viewingDate || null,
+          preferred_time: formData.viewingDate ? '10:00' : null,
+          message: formData.message,
+          name: formData.name,
+          email: formData.email,
+          phone: formData.phone,
+        }),
+      });
 
-        if (!viewingResponse.ok) {
-          throw new Error('Failed to submit viewing request');
-        }
-
-        toast.success("Your viewing request has been submitted! We'll get back to you soon.");
-      } else {
-        // Otherwise, just create a contact inquiry
-        const contactResponse = await fetch('http://localhost:8000/api/contacts/contacts/', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          credentials: 'include',
-          body: JSON.stringify({
-            name: formData.name,
-            email: formData.email,
-            phone: formData.phone,
-            subject: 'inquiry',
-            message: formData.message,
-            property: property.id,
-          }),
-        });
-
-        if (!contactResponse.ok) {
-          throw new Error('Failed to submit inquiry');
-        }
-
-        toast.success("Your inquiry has been sent! We'll get back to you soon.");
+      if (!viewingResponse.ok) {
+        throw new Error('Failed to submit viewing request');
       }
+
+      toast.success("Your inquiry has been submitted! We'll get back to you soon.");
 
       setFormData({
         name: "",
@@ -540,6 +515,11 @@ const PropertyDetailsPage = () => {
                     {property.status.charAt(0).toUpperCase() + property.status.slice(1)}
                   </Badge>
                 )}
+                {property.status === 'development' && property.development_type && (
+                  <Badge className="bg-purple-500 text-white text-sm">
+                    {property.development_type.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                  </Badge>
+                )}
               </div>
             </div>
 
@@ -603,40 +583,6 @@ const PropertyDetailsPage = () => {
               </div>
             </Card>
 
-            {/* Neighborhood */}
-            <Card className="p-6">
-              <h2 className="text-2xl font-bold mb-4">Neighborhood & Surroundings</h2>
-              <p className="text-gray-700 mb-6 leading-relaxed">
-                {generateNeighborhood(property).description}
-              </p>
-
-              <div className="space-y-3">
-                {generateNeighborhood(property).nearby.map((place, index) => (
-                  <div key={index} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                    <div className="flex items-center gap-3">
-                      <MapPin className="h-5 w-5 text-blue-600" />
-                      <div>
-                        <div className="font-medium text-gray-900">{place.name}</div>
-                        <div className="text-sm text-gray-500 capitalize">{place.type}</div>
-                      </div>
-                    </div>
-                    <div className="text-sm font-semibold text-blue-600">{place.distance}</div>
-                  </div>
-                ))}
-              </div>
-            </Card>
-
-            {/* Map Section (Optional - Placeholder) */}
-            <Card className="p-6">
-              <h2 className="text-2xl font-bold mb-4">Location</h2>
-              <div className="w-full h-64 bg-gray-200 rounded-lg flex items-center justify-center">
-                <div className="text-center text-gray-500">
-                  <MapPin className="h-12 w-12 mx-auto mb-2" />
-                  <p>Map View</p>
-                  <p className="text-sm">{property.location}</p>
-                </div>
-              </div>
-            </Card>
           </div>
 
           {/* Right Column - Contact Form */}
@@ -728,15 +674,6 @@ const PropertyDetailsPage = () => {
           </div>
         </div>
 
-        {/* Similar Properties Section */}
-        <div className="mt-16">
-          <h2 className="text-3xl font-bold mb-8 text-center">Similar Properties</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {similarProperties.map((prop) => (
-              <PropertyCard key={prop.id} {...prop} />
-            ))}
-          </div>
-        </div>
       </div>
 
       <Footer />

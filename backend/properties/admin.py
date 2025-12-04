@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.utils.html import format_html
-from .models import Property, PropertyImage, HeroImage
+from .models import Property, PropertyImage
 
 
 class PropertyImageInline(admin.TabularInline):
@@ -59,39 +59,3 @@ class PropertyAdmin(admin.ModelAdmin):
         return format_html('<span style="color: #999;">—</span>')
     featured_badge.short_description = 'Featured'
     featured_badge.admin_order_field = 'featured'
-
-
-@admin.register(HeroImage)
-class HeroImageAdmin(admin.ModelAdmin):
-    list_display = ['id', 'image_preview', 'alt_text', 'order', 'is_active', 'created_at']
-    list_filter = ['is_active', 'created_at']
-    search_fields = ['alt_text']
-    list_editable = ['order', 'is_active']
-    ordering = ['order', 'created_at']
-    
-    fieldsets = (
-        ('Image', {
-            'fields': ('image', 'alt_text')
-        }),
-        ('Display Settings', {
-            'fields': ('order', 'is_active')
-        }),
-        ('Metadata', {
-            'fields': ('created_at', 'updated_at'),
-            'classes': ('collapse',)
-        }),
-    )
-    readonly_fields = ['created_at', 'updated_at']
-    
-    def image_preview(self, obj):
-        """Display a thumbnail preview of the image"""
-        if obj.image:
-            try:
-                return format_html(
-                    '<img src="{}" style="max-width: 100px; max-height: 100px; object-fit: cover;" />',
-                    obj.image.url
-                )
-            except:
-                return format_html('<span>Image unavailable</span>')
-        return format_html('<span>No image</span>')
-    image_preview.short_description = 'Preview'

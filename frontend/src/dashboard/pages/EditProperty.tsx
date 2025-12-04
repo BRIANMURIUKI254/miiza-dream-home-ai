@@ -16,6 +16,7 @@ interface PropertyFormData {
   description: string;
   property_type: string;
   status: string;
+  development_type?: string;
   address: string;
   city: string;
   state: string;
@@ -45,6 +46,7 @@ export const EditProperty: React.FC = () => {
   const { register, handleSubmit, formState: { errors }, setValue, watch } = useForm<PropertyFormData>();
 
   const propertyType = watch('property_type');
+  const status = watch('status');
   const isForSale = watch('is_for_sale');
   const isForRent = watch('is_for_rent');
   const [isAirbnb, setIsAirbnb] = useState(false);
@@ -73,6 +75,7 @@ export const EditProperty: React.FC = () => {
         setValue('description', property.description || '');
         setValue('property_type', property.property_type || 'apartment');
         setValue('status', property.status || 'available');
+        setValue('development_type', property.development_type || '');
         setValue('address', property.address || '');
         setValue('city', property.city || '');
         setValue('state', property.state || '');
@@ -124,6 +127,12 @@ export const EditProperty: React.FC = () => {
   };
 
   const onSubmit = async (data: PropertyFormData) => {
+    // Validate development_type when status is development
+    if (data.status === 'development' && !data.development_type) {
+      toast.error('Please select a development type when status is Development');
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -255,7 +264,13 @@ export const EditProperty: React.FC = () => {
             <div>
               <Label htmlFor="status">Status *</Label>
               <Select
-                onValueChange={(value) => setValue('status', value)}
+                value={status}
+                onValueChange={(value) => {
+                  setValue('status', value);
+                  if (value !== 'development') {
+                    setValue('development_type', '');
+                  }
+                }}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Select status" />
@@ -270,6 +285,32 @@ export const EditProperty: React.FC = () => {
               </Select>
             </div>
           </div>
+
+          {status === 'development' && (
+            <div>
+              <Label htmlFor="development_type">Type of Development *</Label>
+              <Select
+                value={watch('development_type') || ''}
+                onValueChange={(value) => setValue('development_type', value, { shouldValidate: true })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select development type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="new_development">New Development</SelectItem>
+                  <SelectItem value="off_plan">Off-Plan</SelectItem>
+                  <SelectItem value="pre_launch">Pre-Launch</SelectItem>
+                  <SelectItem value="under_construction">Under Construction</SelectItem>
+                  <SelectItem value="completed">Completed</SelectItem>
+                  <SelectItem value="gated_community">Gated Community</SelectItem>
+                  <SelectItem value="mixed_use_development">Mixed-Use Development</SelectItem>
+                </SelectContent>
+              </Select>
+              {errors.development_type && (
+                <p className="text-red-500 text-sm mt-1">{errors.development_type.message}</p>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Location */}

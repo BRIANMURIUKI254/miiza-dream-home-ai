@@ -18,12 +18,29 @@ export const AuthGuard = ({ children }: { children: React.ReactNode }) => {
         navigate('/admin/change-password');
       }
     } else if (!isLoading && isAuthenticated && !user?.must_change_password) {
+      // Check if user is trying to access admin routes (not agent routes)
+      const isAdminRoute = location.pathname.startsWith('/admin') && 
+                          !location.pathname.startsWith('/admin/agent') &&
+                          location.pathname !== '/admin/login' &&
+                          location.pathname !== '/admin/change-password';
+      
+      // Only superusers can access admin dashboard routes
+      if (isAdminRoute && !user?.is_superuser) {
+        // If user is an agent, redirect to agent dashboard
+        if (user?.is_agent) {
+          navigate('/admin/agent', { replace: true });
+        } else {
+          // Otherwise, redirect to login with error
+          navigate('/admin/login', { replace: true });
+        }
+      }
+      
       // If agent tries to access admin dashboard root, redirect to agent dashboard
       if (isAgentOnly(user) && location.pathname === '/admin') {
         navigate('/admin/agent', { replace: true });
       }
-      // If admin tries to access agent dashboard, redirect to admin dashboard
-      else if (!isAgentOnly(user) && location.pathname === '/admin/agent') {
+      // If superuser tries to access agent dashboard, redirect to admin dashboard
+      else if (user?.is_superuser && location.pathname === '/admin/agent') {
         navigate('/admin', { replace: true });
       }
     }

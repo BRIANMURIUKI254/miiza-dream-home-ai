@@ -17,7 +17,7 @@ const PropertiesSection = () => {
       try {
         setLoading(true);
         setError(null);
-        const featuredProperties = await propertiesApi.getFeatured(8);
+        const featuredProperties = await propertiesApi.getFeatured(12);
         setProperties(featuredProperties);
       } catch (err) {
         console.error("Error fetching featured properties:", err);
@@ -110,7 +110,7 @@ const PropertiesSection = () => {
                 />
               ))}
             </motion.div>
-            {properties.length >= 8 && (
+            {properties.length >= 12 && (
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}

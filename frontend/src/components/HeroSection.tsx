@@ -2,54 +2,17 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { motion, AnimatePresence } from "framer-motion";
-import { heroImagesApi, type HeroImage } from "@/services/api";
 import heroImage1 from "@/assets/hero-property-1.jpg";
 import heroImage2 from "@/assets/hero-property-2.jpg";
 import heroImage3 from "@/assets/hero-property-3.jpg";
 
-// Fallback images if backend doesn't have any
-const fallbackImages = [heroImage1, heroImage2, heroImage3];
+// Static hero images
+const heroImages = [heroImage1, heroImage2, heroImage3];
 
 const HeroSection = () => {
   const navigate = useNavigate();
   const [currentSlide, setCurrentSlide] = useState(0);
-  const [heroImages, setHeroImages] = useState<string[]>([]);
-  const [loading, setLoading] = useState(true);
   const [direction, setDirection] = useState(0); // -1 for prev, 1 for next
-
-  useEffect(() => {
-    const fetchHeroImages = async () => {
-      try {
-        setLoading(true);
-        const images = await heroImagesApi.getAll();
-        
-        if (images && images.length > 0) {
-          // Extract image URLs from the API response
-          const imageUrls = images
-            .filter(img => img.image) // Filter out images without URLs
-            .map(img => img.image);
-          
-          if (imageUrls.length > 0) {
-            setHeroImages(imageUrls);
-          } else {
-            // Fallback to default images if no valid URLs
-            setHeroImages(fallbackImages);
-          }
-        } else {
-          // Fallback to default images if API returns empty
-          setHeroImages(fallbackImages);
-        }
-      } catch (error) {
-        console.error("Error fetching hero images:", error);
-        // Fallback to default images on error
-        setHeroImages(fallbackImages);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchHeroImages();
-  }, []);
 
   useEffect(() => {
     if (heroImages.length > 0) {
@@ -59,7 +22,7 @@ const HeroSection = () => {
       }, 5000);
       return () => clearInterval(interval);
     }
-  }, [heroImages.length]);
+  }, []);
 
   const nextSlide = () => {
     setDirection(1);
@@ -76,29 +39,6 @@ const HeroSection = () => {
     setCurrentSlide(index);
   };
 
-  // Don't render if loading and no images yet
-  if (loading && heroImages.length === 0) {
-    return (
-      <section id="home" className="relative h-[100vh] w-full overflow-hidden">
-        <div className="absolute inset-0 bg-secondary flex items-center justify-center">
-          <div className="text-muted-foreground">Loading...</div>
-        </div>
-      </section>
-    );
-  }
-
-  // If no images available, show a placeholder
-  if (heroImages.length === 0) {
-    return (
-      <section id="home" className="relative h-[100vh] w-full overflow-hidden">
-        <div className="absolute inset-0 bg-secondary flex items-center justify-center">
-          <div className="text-center text-muted-foreground">
-            <p>No hero images available</p>
-          </div>
-        </div>
-      </section>
-    );
-  }
 
   return (
     <section id="home" className="relative h-[100vh] w-full overflow-hidden">

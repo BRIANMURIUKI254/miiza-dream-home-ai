@@ -51,6 +51,91 @@ const neighbourhoods = [
   "Ngong Road", "Langata", "South B", "South C", "Embakasi", "Eastleigh"
 ];
 
+// Location hierarchy mapping
+const locationHierarchy: {
+  neighbourhoods: Record<string, { city: string; region: string }>;
+  cities: Record<string, { region: string; neighbourhoods: string[] }>;
+  regions: Record<string, { cities: string[]; neighbourhoods: string[] }>;
+} = {
+  // Neighborhood -> City -> Region mapping
+  neighbourhoods: {
+    "Westlands": { city: "Nairobi", region: "Nairobi" },
+    "Karen": { city: "Nairobi", region: "Nairobi" },
+    "Kilimani": { city: "Nairobi", region: "Nairobi" },
+    "CBD": { city: "Nairobi", region: "Nairobi" },
+    "Runda": { city: "Nairobi", region: "Nairobi" },
+    "Kileleshwa": { city: "Nairobi", region: "Nairobi" },
+    "Lavington": { city: "Nairobi", region: "Nairobi" },
+    "Muthaiga": { city: "Nairobi", region: "Nairobi" },
+    "Spring Valley": { city: "Nairobi", region: "Nairobi" },
+    "Nyari": { city: "Nairobi", region: "Nairobi" },
+    "Parklands": { city: "Nairobi", region: "Nairobi" },
+    "Ngong Road": { city: "Nairobi", region: "Nairobi" },
+    "Langata": { city: "Nairobi", region: "Nairobi" },
+    "South B": { city: "Nairobi", region: "Nairobi" },
+    "South C": { city: "Nairobi", region: "Nairobi" },
+    "Embakasi": { city: "Nairobi", region: "Nairobi" },
+    "Eastleigh": { city: "Nairobi", region: "Nairobi" },
+  },
+  // City -> Region and City -> Neighborhoods mapping
+  cities: {
+    "Nairobi": { 
+      region: "Nairobi", 
+      neighbourhoods: ["Westlands", "Karen", "Kilimani", "CBD", "Runda", "Kileleshwa", "Lavington", "Muthaiga", "Spring Valley", "Nyari", "Parklands", "Ngong Road", "Langata", "South B", "South C", "Embakasi", "Eastleigh"]
+    },
+    "Thika": { region: "Central", neighbourhoods: [] },
+    "Kiambu": { region: "Central", neighbourhoods: [] },
+    "Murang'a": { region: "Central", neighbourhoods: [] },
+    "Machakos": { region: "Eastern", neighbourhoods: [] },
+    "Kajiado": { region: "Rift Valley", neighbourhoods: [] },
+    "Nakuru": { region: "Rift Valley", neighbourhoods: [] },
+    "Mombasa": { region: "Coast", neighbourhoods: [] },
+    "Kisumu": { region: "Nyanza", neighbourhoods: [] },
+    "Eldoret": { region: "Rift Valley", neighbourhoods: [] },
+    "London": { region: "United Kingdom", neighbourhoods: ["Mayfair"] },
+    "Dubai": { region: "UAE", neighbourhoods: ["Marina"] },
+    "New York": { region: "USA", neighbourhoods: ["Manhattan"] },
+    "Cape Town": { region: "South Africa", neighbourhoods: ["Waterfront"] },
+    "Lagos": { region: "Nigeria", neighbourhoods: ["Island"] },
+    "Cairo": { region: "Egypt", neighbourhoods: ["Nile View"] },
+  },
+  // Region -> Cities and Region -> Neighborhoods mapping
+  regions: {
+    "Nairobi": { 
+      cities: ["Nairobi"], 
+      neighbourhoods: ["Westlands", "Karen", "Kilimani", "CBD", "Runda", "Kileleshwa", "Lavington", "Muthaiga", "Spring Valley", "Nyari", "Parklands", "Ngong Road", "Langata", "South B", "South C", "Embakasi", "Eastleigh"]
+    },
+    "Central": { 
+      cities: ["Thika", "Kiambu", "Murang'a"], 
+      neighbourhoods: []
+    },
+    "Coast": { 
+      cities: ["Mombasa"], 
+      neighbourhoods: []
+    },
+    "Eastern": { 
+      cities: ["Machakos"], 
+      neighbourhoods: []
+    },
+    "North Eastern": { 
+      cities: [], 
+      neighbourhoods: []
+    },
+    "Nyanza": { 
+      cities: ["Kisumu"], 
+      neighbourhoods: []
+    },
+    "Rift Valley": { 
+      cities: ["Nakuru", "Kajiado", "Eldoret"], 
+      neighbourhoods: []
+    },
+    "Western": { 
+      cities: [], 
+      neighbourhoods: []
+    },
+  }
+};
+
 const developments = [
   "New Development", "Off-Plan", "Pre-Launch", "Under Construction", 
   "Completed", "Gated Community", "Mixed-Use Development"
@@ -102,6 +187,49 @@ const PropertiesPage = () => {
   });
   const [showPhotoGallery, setShowPhotoGallery] = useState<number | null>(null);
   const [galleryImageIndex, setGalleryImageIndex] = useState(0);
+
+  // Available options based on current selections (for cascading dropdowns)
+  const [availableRegions, setAvailableRegions] = useState<string[]>(regions);
+  const [availableCities, setAvailableCities] = useState<string[]>(cities);
+  const [availableNeighbourhoods, setAvailableNeighbourhoods] = useState<string[]>(neighbourhoods);
+
+  // Update available options based on current selections (cascading dropdowns)
+  useEffect(() => {
+    const selectedRegion = filters.region[0];
+    const selectedCity = filters.city[0];
+    const selectedNeighbourhood = filters.neighbourhood[0];
+
+    // Priority: Neighborhood > City > Region
+    // If neighborhood is selected, show its city's neighborhoods, but filter region and city options
+    if (selectedNeighbourhood && locationHierarchy.neighbourhoods[selectedNeighbourhood]) {
+      const neighbourhoodInfo = locationHierarchy.neighbourhoods[selectedNeighbourhood];
+      const cityInfo = locationHierarchy.cities[neighbourhoodInfo.city];
+      setAvailableRegions([neighbourhoodInfo.region]);
+      setAvailableCities([neighbourhoodInfo.city]);
+      // Show all neighborhoods in the city (not just the selected one)
+      setAvailableNeighbourhoods(cityInfo?.neighbourhoods.length > 0 ? cityInfo.neighbourhoods : [selectedNeighbourhood]);
+    }
+    // If city is selected (but no neighborhood), filter regions and show city's neighborhoods
+    else if (selectedCity && locationHierarchy.cities[selectedCity]) {
+      const cityInfo = locationHierarchy.cities[selectedCity];
+      setAvailableRegions([cityInfo.region]);
+      setAvailableCities([selectedCity]);
+      setAvailableNeighbourhoods(cityInfo.neighbourhoods.length > 0 ? cityInfo.neighbourhoods : neighbourhoods);
+    }
+    // If region is selected (but no city/neighborhood), filter cities and neighborhoods
+    else if (selectedRegion && locationHierarchy.regions[selectedRegion]) {
+      const regionInfo = locationHierarchy.regions[selectedRegion];
+      setAvailableRegions([selectedRegion]);
+      setAvailableCities(regionInfo.cities.length > 0 ? regionInfo.cities : cities);
+      setAvailableNeighbourhoods(regionInfo.neighbourhoods.length > 0 ? regionInfo.neighbourhoods : neighbourhoods);
+    }
+    // No selection - show all options
+    else {
+      setAvailableRegions(regions);
+      setAvailableCities(cities);
+      setAvailableNeighbourhoods(neighbourhoods);
+    }
+  }, [filters.region, filters.city, filters.neighbourhood]);
 
   // Fetch properties from API
   useEffect(() => {
@@ -559,9 +687,16 @@ const PropertiesPage = () => {
             <h3 className="text-sm font-semibold text-gray-900 mb-1 line-clamp-1">
               {property.title}
             </h3>
-            <p className="text-xs text-gray-500 mb-1 capitalize">
+            <div className="flex items-center gap-2 mb-1 flex-wrap">
+              <p className="text-xs text-gray-500 capitalize">
               {property.property_type?.replace('_', ' ') || property.type}
             </p>
+              {property.status === 'development' && property.development_type && (
+                <Badge variant="outline" className="text-xs">
+                  {property.development_type.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                </Badge>
+              )}
+            </div>
             <p className="text-xs text-gray-600 flex items-center">
               {property.location}
             </p>
@@ -664,7 +799,8 @@ const PropertiesPage = () => {
                         ...prev, 
                         country: value ? [value] : [],
                         region: [], // Reset region when country changes
-                        city: [] // Reset city when country changes
+                        city: [], // Reset city when country changes
+                        neighbourhood: [] // Reset neighbourhood when country changes
                       }));
                     }}
                     className="flex-1 bg-transparent text-gray-900 text-sm font-medium focus:outline-none cursor-pointer"
@@ -681,72 +817,69 @@ const PropertiesPage = () => {
 
               {/* Region Filter */}
               <div className="relative">
-                <div className={`flex items-center border rounded-lg bg-white px-3 py-3 transition-colors ${
-                  filters.country.length === 0 
-                    ? "border-gray-200 bg-gray-50" 
-                    : "border-gray-300 hover:border-gray-400"
-                }`}>
-                  <MapPin className={`h-5 w-5 mr-3 flex-shrink-0 ${
-                    filters.country.length === 0 ? "text-gray-400" : "text-teal-600"
-                  }`} />
+                <div className="flex items-center border border-gray-300 rounded-lg bg-white px-3 py-3 hover:border-gray-400 transition-colors">
+                  <MapPin className="h-5 w-5 mr-3 flex-shrink-0 text-teal-600" />
                   <select
                     value={filters.region[0] || ""}
                     onChange={(e) => {
                       const value = e.target.value;
+                      const regionInfo = value ? locationHierarchy.regions[value] : null;
                       setFilters(prev => ({ 
                         ...prev, 
                         region: value ? [value] : [],
-                        city: [] // Reset city when region changes
+                        // If region is cleared, clear city and neighborhood
+                        // If region is selected, update available cities but don't auto-select
+                        city: value && prev.city[0] && regionInfo?.cities.includes(prev.city[0]) 
+                          ? prev.city 
+                          : [],
+                        neighbourhood: value && prev.neighbourhood[0] && regionInfo?.neighbourhoods.includes(prev.neighbourhood[0])
+                          ? prev.neighbourhood
+                          : []
                       }));
                     }}
                     className="flex-1 bg-transparent text-gray-900 text-sm font-medium focus:outline-none cursor-pointer"
-                    disabled={filters.country.length === 0}
                   >
                     <option value="">Select Region</option>
-                    {regions.map(region => (
+                    {availableRegions.map(region => (
                       <option key={region} value={region}>
                         {region}
                       </option>
                     ))}
                   </select>
-                  <ChevronDown className={`h-4 w-4 flex-shrink-0 ${
-                    filters.country.length === 0 ? "text-gray-400" : "text-gray-500"
-                  }`} />
+                  <ChevronDown className="h-4 w-4 flex-shrink-0 text-gray-500" />
                 </div>
               </div>
 
               {/* City Filter */}
               <div className="relative">
-                <div className={`flex items-center border rounded-lg bg-white px-3 py-3 transition-colors ${
-                  filters.region.length === 0 
-                    ? "border-gray-200 bg-gray-50" 
-                    : "border-gray-300 hover:border-gray-400"
-                }`}>
-                  <MapPin className={`h-5 w-5 mr-3 flex-shrink-0 ${
-                    filters.region.length === 0 ? "text-gray-400" : "text-teal-600"
-                  }`} />
+                <div className="flex items-center border border-gray-300 rounded-lg bg-white px-3 py-3 hover:border-gray-400 transition-colors">
+                  <MapPin className="h-5 w-5 mr-3 flex-shrink-0 text-teal-600" />
                   <select
                     value={filters.city[0] || ""}
                     onChange={(e) => {
                       const value = e.target.value;
+                      const cityInfo = value ? locationHierarchy.cities[value] : null;
                       setFilters(prev => ({ 
                         ...prev, 
-                        city: value ? [value] : []
+                        city: value ? [value] : [],
+                        // Auto-fill region when city is selected
+                        region: value && cityInfo ? [cityInfo.region] : prev.region,
+                        // Clear neighborhood if it's not in the selected city
+                        neighbourhood: value && prev.neighbourhood[0] && cityInfo?.neighbourhoods.includes(prev.neighbourhood[0])
+                          ? prev.neighbourhood
+                          : []
                       }));
                     }}
                     className="flex-1 bg-transparent text-gray-900 text-sm font-medium focus:outline-none cursor-pointer"
-                    disabled={filters.region.length === 0}
                   >
                     <option value="">Select City</option>
-                    {cities.map(city => (
+                    {availableCities.map(city => (
                       <option key={city} value={city}>
                         {city}
                       </option>
                     ))}
                   </select>
-                  <ChevronDown className={`h-4 w-4 flex-shrink-0 ${
-                    filters.region.length === 0 ? "text-gray-400" : "text-gray-500"
-                  }`} />
+                  <ChevronDown className="h-4 w-4 flex-shrink-0 text-gray-500" />
                 </div>
               </div>
             </div>
@@ -888,15 +1021,19 @@ const PropertiesPage = () => {
                       value={filters.neighbourhood[0] || ""}
                       onChange={(e) => {
                         const value = e.target.value;
+                        const neighbourhoodInfo = value ? locationHierarchy.neighbourhoods[value] : null;
                         setFilters(prev => ({ 
                           ...prev, 
-                          neighbourhood: value ? [value] : []
+                          neighbourhood: value ? [value] : [],
+                          // Auto-fill city and region when neighborhood is selected
+                          city: value && neighbourhoodInfo ? [neighbourhoodInfo.city] : prev.city,
+                          region: value && neighbourhoodInfo ? [neighbourhoodInfo.region] : prev.region
                         }));
                       }}
                       className="flex-1 bg-transparent text-gray-900 text-sm font-medium focus:outline-none cursor-pointer"
                     >
                       <option value="">Select Neighbourhood</option>
-                      {neighbourhoods.map(neighbourhood => (
+                      {availableNeighbourhoods.map(neighbourhood => (
                         <option key={neighbourhood} value={neighbourhood}>
                           {neighbourhood}
                         </option>

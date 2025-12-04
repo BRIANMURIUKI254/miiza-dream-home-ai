@@ -2,7 +2,8 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import Chatbot from "@/components/Chatbot";
 import Index from "./pages/Index";
 import PropertiesPage from "./pages/PropertiesPage";
 import PropertyDetailsPage from "./pages/PropertyDetailsPage";
@@ -51,25 +52,19 @@ import { ManageArticles } from "./dashboard/pages/ManageArticles";
 import { ManageLegal } from "./dashboard/pages/ManageLegal";
 import { ManageAnnouncements } from "./dashboard/pages/ManageAnnouncements";
 import { ManageTestimonials } from "./dashboard/pages/ManageTestimonials";
-import { ManageHeroImages } from "./dashboard/pages/ManageHeroImages";
 import { ManageEvents } from "./dashboard/pages/ManageEvents";
 import { AnnouncementPopup } from "./components/AnnouncementPopup";
 
 const queryClient = new QueryClient();
 
-const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <AuthProvider>
-        <BrowserRouter
-          future={{
-            v7_startTransition: true,
-            v7_relativeSplatPath: true
-          }}
-        >
-          <Routes>
+// Component to conditionally show Chatbot on non-admin routes
+const AppContent = () => {
+  const location = useLocation();
+  const isAdminRoute = location.pathname.startsWith('/admin');
+  
+  return (
+    <>
+      <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/properties" element={<PropertiesPage />} />
             <Route path="/property/:id" element={<PropertyDetailsPage />} />
@@ -137,7 +132,6 @@ const App = () => (
               <Route path="legal" element={<ManageLegal />} />
               <Route path="announcements" element={<ManageAnnouncements />} />
               <Route path="testimonials" element={<ManageTestimonials />} />
-              <Route path="hero-images" element={<ManageHeroImages />} />
               <Route path="events" element={<ManageEvents />} />
             </Route>
             
@@ -145,7 +139,25 @@ const App = () => (
             <Route path="/dashboard/*" element={<Navigate to="/admin" replace />} />
             
             <Route path="*" element={<NotFound />} />
-          </Routes>
+      </Routes>
+      {!isAdminRoute && <Chatbot />}
+    </>
+  );
+};
+
+const App = () => (
+  <QueryClientProvider client={queryClient}>
+    <TooltipProvider>
+      <Toaster />
+      <Sonner />
+      <AuthProvider>
+        <BrowserRouter
+          future={{
+            v7_startTransition: true,
+            v7_relativeSplatPath: true
+          }}
+        >
+          <AppContent />
         </BrowserRouter>
       </AuthProvider>
     </TooltipProvider>

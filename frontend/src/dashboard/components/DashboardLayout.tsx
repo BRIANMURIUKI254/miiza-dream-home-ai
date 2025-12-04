@@ -36,7 +36,6 @@ export const DashboardLayout: React.FC = () => {
   const companyNavItems = [
     { path: '/admin/announcements', label: 'Announcements', roles: ['admin'] },
     { path: '/admin/testimonials', label: 'Testimonials', roles: ['admin'] },
-    { path: '/admin/hero-images', label: 'Hero Images', roles: ['admin'] },
     { path: '/admin/events', label: 'Events', roles: ['admin'] },
   ];
 

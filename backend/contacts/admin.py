@@ -17,10 +17,22 @@ class ContactAdmin(admin.ModelAdmin):
 
 @admin.register(ViewingRequest)
 class ViewingRequestAdmin(admin.ModelAdmin):
-    list_display = ['property_title_display', 'property_location_display', 'contact', 'preferred_date', 'preferred_time', 'status', 'reference_number', 'created_at']
+    list_display = ['property_title_display', 'property_location_display', 'contact', 'preferred_date_display', 'preferred_time_display', 'status', 'reference_number', 'created_at']
     list_filter = ['status', 'preferred_date', 'created_at']
     search_fields = ['reference_number', 'contact__name', 'contact__email', 'property__title', 'property__city', 'property__address']
     readonly_fields = ['created_at', 'reference_number']
+    
+    def preferred_date_display(self, obj):
+        """Display preferred date or 'Flexible' if not set"""
+        return obj.preferred_date.strftime('%Y-%m-%d') if obj.preferred_date else "Flexible"
+    preferred_date_display.short_description = 'Preferred Date'
+    preferred_date_display.admin_order_field = 'preferred_date'
+    
+    def preferred_time_display(self, obj):
+        """Display preferred time or 'Flexible' if not set"""
+        return obj.preferred_time.strftime('%H:%M') if obj.preferred_time else "Flexible"
+    preferred_time_display.short_description = 'Preferred Time'
+    preferred_time_display.admin_order_field = 'preferred_time'
     
     def property_title_display(self, obj):
         """Display property title or 'General Viewing' if no property"""

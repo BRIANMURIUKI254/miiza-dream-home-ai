@@ -8,20 +8,31 @@ export const getDashboardRoute = (user: User | null): string => {
     return '/admin/login';
   }
 
-  // If user is an agent (and not staff/admin), redirect to agent dashboard
-  if (user.is_agent && !user.is_staff && !user.is_superuser) {
+  // If user is an agent (and not superuser), redirect to agent dashboard
+  if (user.is_agent && !user.is_superuser) {
     return '/admin/agent';
   }
 
-  // For staff and superusers, go to admin dashboard
-  return '/admin';
+  // Only superusers can access the admin dashboard
+  if (user.is_superuser) {
+    return '/admin';
+  }
+
+  // For agents (non-superuser), go to agent dashboard
+  if (user.is_agent) {
+    return '/admin/agent';
+  }
+
+  // Default to login if no valid role
+  return '/admin/login';
 };
 
 /**
- * Check if user has admin privileges
+ * Check if user has admin privileges (superuser only)
+ * Admin dashboard is only accessible to superusers
  */
 export const isAdmin = (user: User | null): boolean => {
-  return user?.is_staff === true || user?.is_superuser === true;
+  return user?.is_superuser === true;
 };
 
 /**

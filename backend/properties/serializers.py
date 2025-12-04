@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Property, PropertyImage, HeroImage
+from .models import Property, PropertyImage
 
 
 class PropertyImageSerializer(serializers.ModelSerializer):
@@ -33,7 +33,7 @@ class PropertySerializer(serializers.ModelSerializer):
     class Meta:
         model = Property
         fields = [
-            'id', 'title', 'description', 'property_type', 'status',
+            'id', 'title', 'description', 'property_type', 'status', 'development_type',
             'address', 'city', 'state', 'zip_code', 'country', 'location',
             'bedrooms', 'bathrooms', 'square_feet', 'area', 'max_guests', 'guests',
             'price', 'rental_price_per_night', 'currency', 'display_price',
@@ -101,7 +101,7 @@ class PropertyListSerializer(serializers.ModelSerializer):
     class Meta:
         model = Property
         fields = [
-            'id', 'title', 'property_type', 'status',
+            'id', 'title', 'property_type', 'status', 'development_type',
             'city', 'location', 'bedrooms', 'bathrooms', 'area',
             'price', 'display_price', 'is_for_sale', 'is_for_rent', 'type',
             'image', 'main_image', 'featured', 'guests'
@@ -120,24 +120,3 @@ class PropertyListSerializer(serializers.ModelSerializer):
     
     def get_type(self, obj):
         return 'rent' if obj.is_for_rent else 'sale'
-
-
-class HeroImageSerializer(serializers.ModelSerializer):
-    """Serializer for hero section images"""
-    image = serializers.SerializerMethodField()
-    
-    class Meta:
-        model = HeroImage
-        fields = ['id', 'image', 'alt_text', 'order', 'is_active', 'created_at', 'updated_at']
-        read_only_fields = ['created_at', 'updated_at']
-    
-    def get_image(self, obj):
-        """Return the full Firebase URL for the image"""
-        if obj.image:
-            # Use the storage backend's url() method to get Firebase URL
-            try:
-                return obj.image.url
-            except:
-                # Fallback: construct URL from the stored path
-                return str(obj.image)
-        return None

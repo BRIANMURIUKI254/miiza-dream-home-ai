@@ -42,8 +42,8 @@ class ViewingRequest(models.Model):
     
     contact = models.ForeignKey(Contact, on_delete=models.CASCADE, related_name='viewing_requests')
     property = models.ForeignKey('properties.Property', on_delete=models.CASCADE, related_name='viewing_requests', null=True, blank=True)
-    preferred_date = models.DateField()
-    preferred_time = models.TimeField()
+    preferred_date = models.DateField(null=True, blank=True)
+    preferred_time = models.TimeField(null=True, blank=True)
     message = models.TextField(blank=True)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
     reference_number = models.CharField(max_length=50, unique=True, blank=True)

@@ -808,7 +808,7 @@ const Chatbot = () => {
         .map(msg => `${msg.sender === 'user' ? 'User' : 'Assistant'}: ${msg.text}`)
         .join('\n');
 
-      // Build system prompt with context
+      // Build system prompt with context - Enhanced with market-specific information
       const systemPrompt = `You are a helpful and friendly real estate assistant for MiiZA Realtors Limited, a premium real estate company in Kenya. 
 
 Your role is to help customers:
@@ -854,6 +854,14 @@ Why Choose MiiZA:
 - Quick turnaround time for securing tenants and buyers
 - Personalized solutions that fit your needs
 
+Kenyan Real Estate Market Context:
+- Popular areas in Nairobi: Westlands, Karen, Kilimani, Lavington, Runda, Kileleshwa, Upperhill, Parklands
+- Property prices typically range from KSh 5M to KSh 100M+ depending on location and type
+- Mortgage interest rates in Kenya: typically 3.5% to 4.5% for residential properties
+- Common property types: Apartments, Houses, Villas, Commercial spaces, Office spaces, Land
+- Rental yields in Nairobi: typically 4-8% depending on location and property type
+- Popular areas for investment: Westlands (commercial), Karen (residential), Kilimani (mixed)
+
 Current conversation context:
 ${conversationHistory ? `\nPrevious conversation:\n${conversationHistory}\n` : ''}
 
@@ -869,7 +877,11 @@ Instructions:
 - Use emojis sparingly and appropriately
 - Be conversational and warm
 - If you don't know something, suggest they contact an agent
-- Always maintain a helpful and professional tone`;
+- Always maintain a helpful and professional tone
+- Reference Kenyan real estate market context when relevant
+- Use Kenyan Shilling (KSh) for all price references
+- Be culturally aware and respectful
+- Maintain MiiZA's brand voice: professional yet approachable`;
 
       const result = await model.generateContent(systemPrompt);
       const response = await result.response;

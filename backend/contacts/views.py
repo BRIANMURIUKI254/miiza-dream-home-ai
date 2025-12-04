@@ -64,10 +64,30 @@ class ViewingRequestViewSet(viewsets.ModelViewSet):
     
     def create(self, request, *args, **kwargs):
         """Override create to return full serialized response with reference number"""
-        serializer = self.get_serializer(data=request.data)
+        try:
+            serializer = self.get_serializer(data=request.data)
+            serializer.is_valid(raise_exception=True)
+            viewing_request = serializer.save()
+            
+            # Return full serialized response
+            response_serializer = ViewingRequestSerializer(viewing_request)
+            return Response(response_serializer.data, status=status.HTTP_201_CREATED)
+        except Exception as e:
+            import traceback
+            import logging
+            error_details = traceback.format_exc()
+            logger = logging.getLogger(__name__)
+            logger.error(f"Error creating viewing request: {e}\n{error_details}")
+            # Return user-friendly error message
+            return Response(
+                {'error': 'Failed to create viewing request. Please try again.', 'detail': str(e)},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+    
+    def partial_update(self, request, *args, **kwargs):
+        """Allow partial updates (PATCH) for status changes"""
+        instance = self.get_object()
+        serializer = self.get_serializer(instance, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
-        viewing_request = serializer.save()
-        
-        # Return full serialized response
-        response_serializer = ViewingRequestSerializer(viewing_request)
-        return Response(response_serializer.data, status=status.HTTP_201_CREATED)
+        serializer.save()
+        return Response(serializer.data)
