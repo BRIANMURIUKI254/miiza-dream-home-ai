@@ -51,7 +51,25 @@ export interface ViewingRequestData {
   preferred_date: string;
   preferred_time: string;
   message?: string;
-  property?: number; // Optional, but recommended
+  property?: number | null; // Optional - can be null for general viewings
+}
+
+export interface ViewingRequestResponse {
+  id: number;
+  reference_number: string;
+  contact: {
+    id: number;
+    name: string;
+    email: string;
+    phone: string;
+  };
+  property?: number | null;
+  property_title?: string | null;
+  preferred_date: string;
+  preferred_time: string;
+  message: string;
+  status: string;
+  created_at: string;
 }
 
 export interface ApiResponse<T> {
@@ -224,8 +242,8 @@ export const viewingRequestsApi = {
   /**
    * Submit a viewing request
    */
-  submit: async (data: ViewingRequestData): Promise<{ success: boolean; message?: string }> => {
-    return fetchAPI<{ success: boolean; message?: string }>('/contacts/viewing-requests/', {
+  submit: async (data: ViewingRequestData): Promise<ViewingRequestResponse> => {
+    return fetchAPI<ViewingRequestResponse>('/contacts/viewing-requests/', {
       method: 'POST',
       body: JSON.stringify(data),
     });

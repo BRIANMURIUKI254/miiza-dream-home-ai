@@ -62,3 +62,4 @@ class ArticleListSerializer(serializers.ModelSerializer):
         return obj.get_tags_list()
 
 
+

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Calendar, Clock, User, CheckCircle, XCircle, Search, Grid3X3, List, Trash2, CheckSquare, Square } from 'lucide-react';
+import { Calendar, Clock, User, CheckCircle, XCircle, Search, Grid3X3, List, Trash2, CheckSquare, Square, MapPin } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -32,8 +32,9 @@ interface ViewingRequest {
     email: string;
     phone: string;
   };
-  property: number;
-  property_title: string;
+  property: number | null;
+  property_title: string | null;
+  property_location: string | null;
   preferred_date: string;
   preferred_time: string;
   message: string;
@@ -161,7 +162,7 @@ export const ViewPendingViewings: React.FC = () => {
     return (
       viewing.contact.name.toLowerCase().includes(search) ||
       viewing.contact.email.toLowerCase().includes(search) ||
-      viewing.property_title.toLowerCase().includes(search) ||
+      (viewing.property_title && viewing.property_title.toLowerCase().includes(search)) ||
       viewing.reference_number.toLowerCase().includes(search)
     );
   }) || [];
@@ -336,7 +337,7 @@ export const ViewPendingViewings: React.FC = () => {
                     <div className="flex-1 space-y-3">
                       <div className="flex items-start justify-between">
                         <div>
-                          <h3 className="text-lg font-semibold text-gray-900">{viewing.property_title}</h3>
+                          <h3 className="text-lg font-semibold text-gray-900">{viewing.property_title || 'General Viewing'}</h3>
                           <p className="text-sm text-gray-500">Reference: {viewing.reference_number}</p>
                         </div>
                         {getStatusBadge(viewing.status)}
@@ -465,7 +466,15 @@ export const ViewPendingViewings: React.FC = () => {
                           }`}
                         >
                           <div className="flex items-start justify-between mb-2">
-                            <h4 className="font-semibold text-sm">{viewing.property_title}</h4>
+                            <div className="flex-1">
+                              <h4 className="font-semibold text-sm">{viewing.property_title || 'General Viewing'}</h4>
+                              {viewing.property_location && (
+                                <p className="text-xs text-blue-600 flex items-center gap-1 mt-1">
+                                  <MapPin className="w-3 h-3" />
+                                  {viewing.property_location}
+                                </p>
+                              )}
+                            </div>
                             {getStatusBadge(viewing.status)}
                           </div>
                           <div className="space-y-1 text-xs text-gray-600 mb-3">

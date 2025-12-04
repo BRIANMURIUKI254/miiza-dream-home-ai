@@ -52,6 +52,7 @@ import { ManageLegal } from "./dashboard/pages/ManageLegal";
 import { ManageAnnouncements } from "./dashboard/pages/ManageAnnouncements";
 import { ManageTestimonials } from "./dashboard/pages/ManageTestimonials";
 import { ManageHeroImages } from "./dashboard/pages/ManageHeroImages";
+import { ManageEvents } from "./dashboard/pages/ManageEvents";
 import { AnnouncementPopup } from "./components/AnnouncementPopup";
 
 const queryClient = new QueryClient();
@@ -137,6 +138,7 @@ const App = () => (
               <Route path="announcements" element={<ManageAnnouncements />} />
               <Route path="testimonials" element={<ManageTestimonials />} />
               <Route path="hero-images" element={<ManageHeroImages />} />
+              <Route path="events" element={<ManageEvents />} />
             </Route>
             
             {/* Redirect old dashboard routes to admin */}

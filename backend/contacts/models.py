@@ -41,7 +41,7 @@ class ViewingRequest(models.Model):
     ]
     
     contact = models.ForeignKey(Contact, on_delete=models.CASCADE, related_name='viewing_requests')
-    property = models.ForeignKey('properties.Property', on_delete=models.CASCADE, related_name='viewing_requests')
+    property = models.ForeignKey('properties.Property', on_delete=models.CASCADE, related_name='viewing_requests', null=True, blank=True)
     preferred_date = models.DateField()
     preferred_time = models.TimeField()
     message = models.TextField(blank=True)
@@ -53,4 +53,5 @@ class ViewingRequest(models.Model):
         ordering = ['-created_at']
     
     def __str__(self):
-        return f"Viewing request for {self.property.title} by {self.contact.name}"
+        property_title = self.property.title if self.property else "General Viewing"
+        return f"Viewing request for {property_title} by {self.contact.name}"

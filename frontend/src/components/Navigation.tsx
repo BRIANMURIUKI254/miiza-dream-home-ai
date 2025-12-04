@@ -56,16 +56,16 @@ const Navigation = () => {
           : "bg-white/90 dark:bg-gray-900/90"
       }`}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-0">
-        <div className="flex items-center justify-between">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 -my-1">
+        <div className="flex items-center justify-between py-0.5">
           <Link to="/" className="flex items-center">
             <img
               src="/Miiza-01.png"
               alt="MIIZA REALTORS"
               className={`w-auto transition-all object-contain ${
                 location.pathname === "/" 
-                  ? "h-8 sm:h-10" 
-                  : "h-7 sm:h-9"
+                  ? "h-6 sm:h-8" 
+                  : "h-5 sm:h-7"
               }`}
               style={{ maxWidth: '130px', height: 'auto' }}
             />
@@ -77,7 +77,7 @@ const Navigation = () => {
               <Link
                 key={link.path}
                 to={link.path}
-                className={`flex items-center px-3 py-1 rounded-md text-sm font-medium transition-all whitespace-nowrap ${
+                className={`flex items-center px-3 py-0.5 rounded-md text-sm font-medium transition-all whitespace-nowrap ${
                   location.pathname === link.path
                     ? "text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30"
                     : "text-gray-800 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800"
@@ -94,7 +94,7 @@ const Navigation = () => {
               onMouseLeave={() => setIsServicesOpen(false)}
             >
               <button
-                className={`flex items-center px-3 py-1 rounded-md text-sm font-medium transition-all whitespace-nowrap ${
+                className={`flex items-center px-3 py-0.5 rounded-md text-sm font-medium transition-all whitespace-nowrap ${
                   isServicesOpen
                     ? "text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30"
                     : "text-gray-800 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800"
@@ -143,7 +143,7 @@ const Navigation = () => {
           <div className="hidden lg:block">
             <Link to="/contact">
               <Button
-                className="relative bg-gradient-to-br from-blue-50/80 to-blue-100/60 dark:from-blue-900/30 dark:to-blue-800/20 backdrop-blur-xl border border-blue-200/50 dark:border-blue-700/30 text-blue-700 dark:text-blue-300 font-semibold text-sm shadow-lg hover:shadow-2xl hover:from-blue-50/90 hover:to-blue-100/70 dark:hover:from-blue-900/40 dark:hover:to-blue-800/30 transition-all duration-300 py-1 px-4 rounded-md overflow-hidden group"
+                className="relative bg-gradient-to-br from-blue-50/80 to-blue-100/60 dark:from-blue-900/30 dark:to-blue-800/20 backdrop-blur-xl border border-blue-200/50 dark:border-blue-700/30 text-blue-700 dark:text-blue-300 font-semibold text-xs shadow-lg hover:shadow-2xl hover:from-blue-50/90 hover:to-blue-100/70 dark:hover:from-blue-900/40 dark:hover:to-blue-800/30 transition-all duration-300 py-0 px-3 rounded-md overflow-hidden group"
               >
                 <span className="relative z-10">Contact Sales</span>
                 <div className="absolute inset-0 bg-gradient-to-r from-blue-400/0 via-blue-400/20 to-blue-400/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700"></div>
@@ -154,12 +154,12 @@ const Navigation = () => {
           {/* Mobile Menu Button */}
           <button
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="lg:hidden p-2 rounded-lg text-gray-800 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+            className="lg:hidden p-1 rounded-lg text-gray-800 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
           >
             {isMobileMenuOpen ? (
-              <X className="h-6 w-6" />
+              <X className="h-5 w-5" />
             ) : (
-              <Menu className="h-6 w-6" />
+              <Menu className="h-5 w-5" />
             )}
           </button>
         </div>

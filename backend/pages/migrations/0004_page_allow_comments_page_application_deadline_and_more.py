@@ -105,7 +105,4 @@ class Migration(migrations.Migration):
             name='featured_image',
             field=models.ImageField(blank=True, help_text='Featured image (for articles)', null=True, upload_to='pages/'),
         ),
-        migrations.DeleteModel(
-            name='PageMedia',
-        ),
     ]

@@ -3,8 +3,9 @@ from rest_framework.routers import DefaultRouter
 from .views import PropertyViewSet, HeroImageViewSet, proxy_image
 
 router = DefaultRouter()
-router.register(r'', PropertyViewSet)
+# Register more specific routes first (hero-images) before the catch-all route
 router.register(r'hero-images', HeroImageViewSet, basename='hero-image')
+router.register(r'', PropertyViewSet)
 
 urlpatterns = [
     path('', include(router.urls)),

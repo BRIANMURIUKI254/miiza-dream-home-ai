@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { GoogleGenerativeAI } from "@google/generative-ai";
+import { propertiesApi, viewingRequestsApi, getPropertyImageUrl, formatPropertyPrice, type Property as ApiProperty } from "@/services/api";
 
 // Types
 interface Message {
@@ -15,101 +17,59 @@ interface Message {
   sender: "user" | "bot";
   timestamp: Date;
   quickReplies?: string[];
-  propertyCards?: Property[];
+  propertyCards?: ApiProperty[];
   showBudgetSelector?: boolean;
   showLocationChips?: boolean;
   showTimeSlots?: boolean;
   showBedroomSelector?: boolean;
-}
-
-interface Property {
-  id: string;
-  title: string;
-  price: string;
-  beds: number;
-  baths: number;
-  sqft: number;
-  location: string;
-  type: string;
+  showPropertySelection?: boolean;
 }
 
 interface UserPreferences {
   name?: string;
+  email?: string;
+  phone?: string;
   propertyType?: string;
   budgetRange?: string;
   location?: string;
   bedrooms?: number;
   purpose?: 'buy' | 'rent';
+  selectedPropertyId?: number;
 }
 
-// Mock Properties Database
-const ALL_PROPERTIES: Property[] = [
-  {
-    id: '1',
-    title: 'Modern Apartment in Westlands',
-    price: 'KSh 25M',
-    beds: 3,
-    baths: 2,
-    sqft: 1800,
-    location: 'Westlands',
-    type: 'Apartment'
-  },
-  {
-    id: '2',
-    title: 'Luxury Villa in Karen',
-    price: 'KSh 85M',
-    beds: 5,
-    baths: 4,
-    sqft: 4200,
-    location: 'Karen',
-    type: 'Villa'
-  },
-  {
-    id: '3',
-    title: 'Cozy 2BR Apartment',
-    price: 'KSh 15M',
-    beds: 2,
-    baths: 2,
-    sqft: 1200,
-    location: 'Kilimani',
-    type: 'Apartment'
-  },
-  {
-    id: '4',
-    title: 'Executive Office Space',
-    price: 'KSh 45M',
-    beds: 0,
-    baths: 3,
-    sqft: 3000,
-    location: 'Upperhill',
-    type: 'Commercial'
-  },
-  {
-    id: '5',
-    title: 'Family Home in Lavington',
-    price: 'KSh 55M',
-    beds: 4,
-    baths: 3,
-    sqft: 2800,
-    location: 'Lavington',
-    type: 'House'
-  },
-  {
-    id: '6',
-    title: 'Studio Apartment',
-    price: 'KSh 8M',
-    beds: 1,
-    baths: 1,
-    sqft: 650,
-    location: 'Kileleshwa',
-    type: 'Apartment'
-  }
-];
+// Property type mapping for API
+const PROPERTY_TYPE_MAP: Record<string, string> = {
+  'apartment': 'apartment',
+  'house': 'house',
+  'villa': 'villa',
+  'commercial': 'commercial',
+  'office': 'office',
+  'land': 'land',
+  'airbnb': 'airbnb'
+};
+
+// Contact information from website
+const COMPANY_PHONE = '+254717443322'; // Main phone number from Footer
+const COMPANY_PHONE_DISPLAY = '+254-717-443-322';
+const COMPANY_EMAIL = 'info@miizarealtors.com';
+const COMPANY_LOCATION = 'Kilimani, Nairobi, Kenya';
 
 const LOCATIONS = ['Westlands', 'Karen', 'Kilimani', 'Lavington', 'Runda', 'Kileleshwa', 'Upperhill', 'Parklands'];
 const BUDGET_RANGES = ['Under KSh 10M', 'KSh 10-25M', 'KSh 25-50M', 'KSh 50M+'];
 const TIME_SLOTS = ['9:00 AM', '11:00 AM', '2:00 PM', '4:00 PM'];
 const BEDROOM_OPTIONS = ['Studio', '1 Bedroom', '2 Bedrooms', '3 Bedrooms', '4+ Bedrooms'];
+
+// Convert time from "9:00 AM" format to "09:00:00" format for backend
+const convertTimeTo24Hour = (timeStr: string): string => {
+  const timeMap: Record<string, string> = {
+    '9:00 am': '09:00:00',
+    '11:00 am': '11:00:00',
+    '2:00 pm': '14:00:00',
+    '4:00 pm': '16:00:00',
+  };
+  const normalized = timeStr.toLowerCase().trim();
+  return timeMap[normalized] || '09:00:00';
+};
 
 const Chatbot = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -122,6 +82,11 @@ const Chatbot = () => {
   const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Initialize Google Gemini AI
+  const apiKey = import.meta.env.VITE_GOOGLE_AI_API_KEY;
+  const genAI = apiKey ? new GoogleGenerativeAI(apiKey) : null;
+  const model = genAI ? genAI.getGenerativeModel({ model: "gemini-pro" }) : null;
 
   // Auto-scroll to bottom
   useEffect(() => {
@@ -170,31 +135,78 @@ const Chatbot = () => {
     setMessages(prev => [...prev, userMessage]);
   };
 
-  // Filter properties based on preferences
-  const getFilteredProperties = (): Property[] => {
-    let filtered = ALL_PROPERTIES;
-
-    if (preferences.location) {
-      filtered = filtered.filter(p => 
-        p.location.toLowerCase().includes(preferences.location!.toLowerCase())
-      );
+  // Fetch properties from backend API based on preferences
+  const getFilteredProperties = async (): Promise<ApiProperty[]> => {
+    try {
+      // Build API parameters from user preferences
+      const apiParams: Record<string, any> = {};
+      
+      // Property type filter
+      if (preferences.propertyType) {
+        const mappedType = PROPERTY_TYPE_MAP[preferences.propertyType.toLowerCase()] || preferences.propertyType.toLowerCase();
+        apiParams.property_type = mappedType;
+      }
+      
+      // Buy/Rent filter
+      if (preferences.purpose === 'buy') {
+        apiParams.is_for_sale = true;
+      } else if (preferences.purpose === 'rent') {
+        apiParams.is_for_rent = true;
+      }
+      
+      // Bedrooms filter
+      if (preferences.bedrooms !== undefined && preferences.bedrooms > 0) {
+        apiParams.bedrooms = preferences.bedrooms;
+      }
+      
+      // Location filter (search in city or location)
+      if (preferences.location) {
+        apiParams.search = preferences.location;
+      }
+      
+      // Budget range filter
+      if (preferences.budgetRange) {
+        const budgetStr = preferences.budgetRange.toLowerCase();
+        if (budgetStr.includes('under') || budgetStr.includes('10m')) {
+          apiParams.max_price = 10000000;
+        } else if (budgetStr.includes('10-25') || budgetStr.includes('10m-25m')) {
+          apiParams.min_price = 10000000;
+          apiParams.max_price = 25000000;
+        } else if (budgetStr.includes('25-50') || budgetStr.includes('25m-50m')) {
+          apiParams.min_price = 25000000;
+          apiParams.max_price = 50000000;
+        } else if (budgetStr.includes('50m+') || budgetStr.includes('50m')) {
+          apiParams.min_price = 50000000;
+        }
+      }
+      
+      // Limit results to 6 for chat display
+      apiParams.limit = 6;
+      apiParams.ordering = '-created_at';
+      
+      // Fetch properties from API
+      const properties = await propertiesApi.getAll(apiParams);
+      
+      // Additional client-side filtering for location (if API search didn't match exactly)
+      let filtered = properties;
+      if (preferences.location && filtered.length > 0) {
+        const locationLower = preferences.location.toLowerCase();
+        filtered = filtered.filter(p => 
+          p.location?.toLowerCase().includes(locationLower) ||
+          p.city?.toLowerCase().includes(locationLower) ||
+          p.address?.toLowerCase().includes(locationLower)
+        );
+      }
+      
+      return filtered.length > 0 ? filtered.slice(0, 6) : properties.slice(0, 6);
+    } catch (error) {
+      console.error('Error fetching properties:', error);
+      return [];
     }
-
-    if (preferences.propertyType) {
-      filtered = filtered.filter(p => 
-        p.type.toLowerCase() === preferences.propertyType!.toLowerCase()
-      );
-    }
-
-    if (preferences.bedrooms && preferences.bedrooms > 0) {
-      filtered = filtered.filter(p => p.beds === preferences.bedrooms);
-    }
-
-    return filtered.length > 0 ? filtered : ALL_PROPERTIES.slice(0, 3);
   };
 
-  // Main message processor
-  const processMessage = (userMessage: string) => {
+  // Main message processor with AI integration
+  const processMessage = async (userMessage: string) => {
     const lower = userMessage.toLowerCase();
 
     // Property Search Flow
@@ -230,18 +242,29 @@ const Chatbot = () => {
           { showBudgetSelector: true }
         );
       } else {
-        const results = getFilteredProperties();
+        // Fetch properties from API
+        setIsTyping(true);
+        const results = await getFilteredProperties();
+        setIsTyping(false);
         setContext('showing_properties');
-        addBotMessage(
-          `Perfect! I found ${results.length} properties matching your criteria:`,
-          { propertyCards: results }
-        );
-        setTimeout(() => {
+        
+        if (results.length > 0) {
           addBotMessage(
-            "Would you like to schedule a viewing for any of these properties?",
-            { quickReplies: ['Yes, book viewing', 'Show more options', 'Refine search', 'Talk to agent'] }
+            `Perfect! I found ${results.length} properties matching your criteria:`,
+            { propertyCards: results }
           );
-        }, 2000);
+          setTimeout(() => {
+            addBotMessage(
+              "Would you like to schedule a viewing for any of these properties?",
+              { quickReplies: ['Yes, book viewing', 'Show more options', 'Refine search', 'Talk to agent'] }
+            );
+          }, 2000);
+        } else {
+          addBotMessage(
+            "I couldn't find properties matching your exact criteria. Would you like to:\n\n• Broaden your search\n• Try different filters\n• Talk to an agent for personalized help?",
+            { quickReplies: ['Refine search', 'Show all properties', 'Talk to agent', 'Start over'] }
+          );
+        }
       }
       return;
     }
@@ -320,18 +343,28 @@ const Chatbot = () => {
     // Handle Budget
     if (context === 'budget') {
       setPreferences(prev => ({ ...prev, budgetRange: userMessage.replace('💰', '').trim() }));
-      const results = getFilteredProperties();
+      setIsTyping(true);
+      const results = await getFilteredProperties();
+      setIsTyping(false);
       setContext('showing_properties');
-      addBotMessage(
-        `Excellent! I found ${results.length} properties matching your criteria in ${preferences.location}:`,
-        { propertyCards: results }
-      );
-      setTimeout(() => {
+      
+      if (results.length > 0) {
         addBotMessage(
-          "Would you like to schedule viewings?",
-          { quickReplies: ['📅 Yes, book viewing', '🔍 Show more options', '🔄 Refine search', '👤 Talk to agent'] }
+          `Excellent! I found ${results.length} properties matching your criteria in ${preferences.location}:`,
+          { propertyCards: results }
         );
-      }, 2000);
+        setTimeout(() => {
+          addBotMessage(
+            "Would you like to schedule viewings?",
+            { quickReplies: ['📅 Yes, book viewing', '🔍 Show more options', '🔄 Refine search', '👤 Talk to agent'] }
+          );
+        }, 2000);
+      } else {
+        addBotMessage(
+          "I couldn't find properties matching your exact criteria. Would you like to adjust your filters?",
+          { quickReplies: ['🔄 Refine search', 'Show all properties', '👤 Talk to agent'] }
+        );
+      }
       return;
     }
 
@@ -340,10 +373,73 @@ const Chatbot = () => {
       if (!preferences.name) {
         setContext('get_name');
         addBotMessage("I'd be happy to schedule a viewing! First, may I have your name?");
+      } else if (!preferences.email) {
+        setContext('get_email');
+        addBotMessage(`Great ${preferences.name}! What's your email address?`);
+      } else if (!preferences.phone) {
+        setContext('get_phone');
+        addBotMessage(`Perfect! And your phone number?`);
+      } else if (!preferences.selectedPropertyId) {
+        // Show properties for selection
+        setContext('select_property');
+        setIsTyping(true);
+        try {
+          // Fetch properties based on user preferences, or show all if no preferences
+          const apiParams: Record<string, any> = {
+            limit: 10,
+            ordering: '-created_at'
+          };
+          
+          if (preferences.purpose === 'buy') {
+            apiParams.is_for_sale = true;
+          } else if (preferences.purpose === 'rent') {
+            apiParams.is_for_rent = true;
+          }
+          
+          if (preferences.propertyType) {
+            const mappedType = PROPERTY_TYPE_MAP[preferences.propertyType.toLowerCase()] || preferences.propertyType.toLowerCase();
+            apiParams.property_type = mappedType;
+          }
+          
+          if (preferences.location) {
+            apiParams.search = preferences.location;
+          }
+          
+          const availableProperties = await propertiesApi.getAll(apiParams);
+          setIsTyping(false);
+          
+          if (availableProperties.length > 0) {
+            addBotMessage(
+              `Great! Please select the property you'd like to view:`,
+              { propertyCards: availableProperties, showPropertySelection: true }
+            );
+          } else {
+            // If no properties match, show all properties
+            const allProperties = await propertiesApi.getAll({ limit: 10, ordering: '-created_at' });
+            setIsTyping(false);
+            if (allProperties.length > 0) {
+              addBotMessage(
+                `Here are some properties you can view. Please select one:`,
+                { propertyCards: allProperties, showPropertySelection: true }
+              );
+            } else {
+              addBotMessage(
+                `I couldn't find any properties at the moment. Please contact us directly at ${COMPANY_PHONE_DISPLAY} to schedule a viewing.`,
+                { quickReplies: ['📞 Call me now', '💬 WhatsApp me', '↩️ Back'] }
+              );
+            }
+          }
+        } catch (error) {
+          setIsTyping(false);
+          addBotMessage(
+            `I'm having trouble loading properties. Please try again or contact us at ${COMPANY_PHONE_DISPLAY}.`,
+            { quickReplies: ['Try again', '📞 Call me now', '💬 WhatsApp me'] }
+          );
+        }
       } else {
         setContext('select_time');
         addBotMessage(
-          `Great ${preferences.name}! When would you like to visit?`,
+          `Excellent! When would you like to visit?`,
           { showTimeSlots: true }
         );
       }
@@ -353,22 +449,210 @@ const Chatbot = () => {
     // Handle Name Collection
     if (context === 'get_name') {
       setPreferences(prev => ({ ...prev, name: userMessage }));
-      setContext('select_time');
+      setContext('get_email');
       addBotMessage(
-        `Nice to meet you, ${userMessage}! 😊 When would you like to schedule your viewing?`,
-        { showTimeSlots: true }
+        `Nice to meet you, ${userMessage}! 😊 What's your email address?`,
       );
       return;
     }
 
-    // Handle Time Selection
+    // Handle Email Collection
+    if (context === 'get_email') {
+      // Basic email validation
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(userMessage)) {
+        addBotMessage("Please enter a valid email address (e.g., yourname@example.com)");
+        return;
+      }
+      setPreferences(prev => ({ ...prev, email: userMessage }));
+      setContext('get_phone');
+      addBotMessage("Great! And what's your phone number?");
+      return;
+    }
+
+    // Handle Phone Collection
+    if (context === 'get_phone') {
+      // Basic phone validation (should contain numbers)
+      const phoneRegex = /[\d\s\+\-\(\)]+/;
+      if (!phoneRegex.test(userMessage) || userMessage.replace(/[\s\+\-\(\)]/g, '').length < 7) {
+        addBotMessage("Please enter a valid phone number (e.g., +254 700 000 000)");
+        return;
+      }
+      setPreferences(prev => ({ ...prev, phone: userMessage }));
+      setContext('select_property');
+      
+      // Fetch and show properties for selection
+      setIsTyping(true);
+      try {
+        const apiParams: Record<string, any> = {
+          limit: 10,
+          ordering: '-created_at'
+        };
+        
+        if (preferences.purpose === 'buy') {
+          apiParams.is_for_sale = true;
+        } else if (preferences.purpose === 'rent') {
+          apiParams.is_for_rent = true;
+        }
+        
+        if (preferences.propertyType) {
+          const mappedType = PROPERTY_TYPE_MAP[preferences.propertyType.toLowerCase()] || preferences.propertyType.toLowerCase();
+          apiParams.property_type = mappedType;
+        }
+        
+        if (preferences.location) {
+          apiParams.search = preferences.location;
+        }
+        
+        const availableProperties = await propertiesApi.getAll(apiParams);
+        setIsTyping(false);
+        
+        if (availableProperties.length > 0) {
+          addBotMessage(
+            `Perfect! Now, please select the property you'd like to view:`,
+            { propertyCards: availableProperties, showPropertySelection: true }
+          );
+        } else {
+          // If no properties match, show all properties
+          const allProperties = await propertiesApi.getAll({ limit: 10, ordering: '-created_at' });
+          setIsTyping(false);
+          if (allProperties.length > 0) {
+            addBotMessage(
+              `Here are some properties you can view. Please select one:`,
+              { propertyCards: allProperties, showPropertySelection: true }
+            );
+          } else {
+            addBotMessage(
+              `I couldn't find any properties at the moment. Please contact us directly at ${COMPANY_PHONE_DISPLAY} to schedule a viewing.`,
+              { quickReplies: ['📞 Call me now', '💬 WhatsApp me', '↩️ Back'] }
+            );
+          }
+        }
+      } catch (error) {
+        setIsTyping(false);
+        addBotMessage(
+          `I'm having trouble loading properties. Please try again or contact us at ${COMPANY_PHONE_DISPLAY}.`,
+          { quickReplies: ['Try again', '📞 Call me now', '💬 WhatsApp me'] }
+        );
+      }
+      return;
+    }
+
+    // Handle Property Selection
+    if (context === 'select_property') {
+      // Check if user clicked on a property card or typed a property ID
+      const propertyIdMatch = userMessage.match(/\d+/);
+      if (propertyIdMatch) {
+        const propertyId = parseInt(propertyIdMatch[0]);
+        try {
+          const property = await propertiesApi.getById(propertyId);
+          setPreferences(prev => ({ 
+            ...prev, 
+            selectedPropertyId: property.id,
+            location: property.location || property.city || preferences.location
+          }));
+          setContext('select_time');
+          addBotMessage(
+            `Great choice! You've selected: ${property.title}\n📍 Location: ${property.location || property.city || 'Nairobi'}\n\nWhen would you like to schedule your viewing?`,
+            { showTimeSlots: true }
+          );
+        } catch (error) {
+          addBotMessage(
+            "I couldn't find that property. Please select a property from the list above or try again.",
+            { quickReplies: ['Show all properties', 'Try again', '↩️ Back'] }
+          );
+        }
+      } else {
+        addBotMessage(
+          "Please select a property from the list above by clicking on one of the property cards.",
+          { quickReplies: ['Show all properties', '↩️ Back'] }
+        );
+      }
+      return;
+    }
+
+    // Handle Time Selection and Save Booking
     if (context === 'select_time' && TIME_SLOTS.some(slot => lower.includes(slot.toLowerCase()))) {
-      setContext('viewing_confirmed');
-      const refNumber = 'VW' + Math.random().toString(36).substr(2, 6).toUpperCase();
-      addBotMessage(
-        `✅ Perfect! Your viewing is confirmed!\n\n📋 Reference: ${refNumber}\n👤 Name: ${preferences.name}\n🕐 Time: ${userMessage}\n📍 Location: ${preferences.location || 'Multiple properties'}\n\nWe'll send you a confirmation SMS shortly. Our agent will call you 30 minutes before the appointment.\n\nIs there anything else I can help you with?`,
-        { quickReplies: ['📅 Schedule another', '🏠 Find more properties', '👤 Talk to agent', '✅ All done'] }
-      );
+      // Save booking to backend
+      setIsTyping(true);
+      try {
+        // Get today's date and format it
+        const today = new Date();
+        const formattedDate = today.toISOString().split('T')[0]; // YYYY-MM-DD format
+        
+        // Convert time format from "9:00 AM" to "09:00:00"
+        const convertedTime = convertTimeTo24Hour(userMessage);
+        
+        // Get property details for the message
+        let propertyTitle = '';
+        let propertyLocation = '';
+        if (preferences.selectedPropertyId) {
+          try {
+            const property = await propertiesApi.getById(preferences.selectedPropertyId);
+            propertyTitle = property.title;
+            propertyLocation = property.location || property.city || property.address || 'Nairobi';
+          } catch (error) {
+            console.error('Error fetching property details:', error);
+          }
+        }
+        
+        // Validate that property is selected
+        if (!preferences.selectedPropertyId) {
+          setIsTyping(false);
+          addBotMessage(
+            `Please select a property first before scheduling the viewing time.`,
+            { quickReplies: ['Show properties', '↩️ Back'] }
+          );
+          return;
+        }
+        
+        // Prepare booking data - property is required
+        const bookingData: any = {
+          name: preferences.name!,
+          email: preferences.email!,
+          phone: preferences.phone!,
+          preferred_date: formattedDate,
+          preferred_time: convertedTime,
+          message: `Booking via chatbot. Property: ${propertyTitle}. Location: ${propertyLocation}. Property type: ${preferences.propertyType || 'Not specified'}.`,
+          property: preferences.selectedPropertyId
+        };
+
+        // Submit to backend
+        const response = await viewingRequestsApi.submit(bookingData);
+        
+        setIsTyping(false);
+        setContext('viewing_confirmed');
+        
+        // Extract reference number from response
+        const refNumber = response.reference_number || 'VW' + Math.random().toString(36).substr(2, 6).toUpperCase();
+        
+        addBotMessage(
+          `✅ Perfect! Your viewing is confirmed!\n\n📋 Reference: ${refNumber}\n👤 Name: ${preferences.name}\n📧 Email: ${preferences.email}\n📞 Phone: ${preferences.phone}\n🏠 Property: ${propertyTitle}\n📍 Location: ${propertyLocation}\n🕐 Time: ${userMessage}\n\nWe'll send you a confirmation email shortly. Our agent will call you 30 minutes before the appointment.\n\nYour booking has been saved and our admin team will review it shortly!`,
+          { quickReplies: ['📅 Schedule another', '🏠 Find more properties', '👤 Talk to agent', '✅ All done'] }
+        );
+        
+        // Reset preferences for next booking (keep name, email, phone for convenience)
+        setPreferences(prev => ({
+          name: prev.name,
+          email: prev.email,
+          phone: prev.phone,
+          selectedPropertyId: undefined
+        }));
+      } catch (error: any) {
+        setIsTyping(false);
+        console.error('Error saving booking:', error);
+        
+        // Extract error message if available
+        let errorMessage = 'I encountered an issue saving your booking.';
+        if (error?.message) {
+          errorMessage += ` Error: ${error.message}`;
+        }
+        
+        addBotMessage(
+          `${errorMessage}\n\nPlease try again or contact us directly at ${COMPANY_PHONE_DISPLAY}.`,
+          { quickReplies: ['Try again', '📞 Call me now', '💬 WhatsApp me', '↩️ Back'] }
+        );
+      }
       return;
     }
 
@@ -381,10 +665,32 @@ const Chatbot = () => {
       return;
     }
 
-    // Talk to Agent
-    if (lower.includes('agent') || lower.includes('talk') || lower.includes('speak') || lower.includes('👤') || lower.includes('call')) {
+    // Handle Call me now (check before "Talk to Agent" to avoid conflicts)
+    if (lower.includes('call me now') || (lower.includes('call') && lower.includes('now') && !lower.includes('agent'))) {
+      window.open(`tel:${COMPANY_PHONE}`, '_self');
       addBotMessage(
-        "I'll connect you with our expert real estate agent! 👨‍💼\n\nYou can:\n📞 Call us: +254 700 123 456\n📧 Email: info@miizarealtors.com\n💬 WhatsApp: +254 700 123 456\n\nOr share your phone number and preferred time, and we'll call you!",
+        `Opening your phone dialer to call ${COMPANY_PHONE_DISPLAY}...`,
+        { quickReplies: ['💬 WhatsApp me', '📅 Schedule callback', '↩️ Back'] }
+      );
+      return;
+    }
+
+    // Handle WhatsApp me (check before "Talk to Agent" to avoid conflicts)
+    if (lower.includes('whatsapp me') || (lower.includes('whatsapp') && !lower.includes('agent'))) {
+      // Format phone number for WhatsApp (remove dashes and spaces, ensure it starts with country code)
+      const whatsappNumber = COMPANY_PHONE.replace(/[\s-]/g, '');
+      window.open(`https://wa.me/${whatsappNumber}`, '_blank');
+      addBotMessage(
+        `Opening WhatsApp to chat with us at ${COMPANY_PHONE_DISPLAY}...`,
+        { quickReplies: ['📞 Call me now', '📅 Schedule callback', '↩️ Back'] }
+      );
+      return;
+    }
+
+    // Talk to Agent
+    if (lower.includes('agent') || lower.includes('talk') || lower.includes('speak') || lower.includes('👤')) {
+      addBotMessage(
+        `I'll connect you with our expert real estate agent! 👨‍💼\n\nYou can:\n📞 Call us: ${COMPANY_PHONE_DISPLAY}\n📧 Email: ${COMPANY_EMAIL}\n💬 WhatsApp: ${COMPANY_PHONE_DISPLAY}\n\nOr share your phone number and preferred time, and we'll call you!`,
         { quickReplies: ['📞 Call me now', '📅 Schedule callback', '💬 WhatsApp me', '↩️ Back'] }
       );
       return;
@@ -402,12 +708,42 @@ const Chatbot = () => {
     }
 
     // Show more properties
-    if (lower.includes('more') || lower.includes('other') || lower.includes('different properties')) {
-      const moreProperties = ALL_PROPERTIES.slice(0, 3);
-      addBotMessage(
-        "Here are more properties you might like:",
-        { propertyCards: moreProperties }
-      );
+    if (lower.includes('more') || lower.includes('other') || lower.includes('different properties') || lower.includes('show all')) {
+      setIsTyping(true);
+      try {
+        // Fetch all properties or properties with current preferences
+        const apiParams: Record<string, any> = {
+          limit: 6,
+          ordering: '-created_at'
+        };
+        
+        if (preferences.purpose === 'buy') {
+          apiParams.is_for_sale = true;
+        } else if (preferences.purpose === 'rent') {
+          apiParams.is_for_rent = true;
+        }
+        
+        const moreProperties = await propertiesApi.getAll(apiParams);
+        setIsTyping(false);
+        
+        if (moreProperties.length > 0) {
+          addBotMessage(
+            `Here are ${moreProperties.length} properties you might like:`,
+            { propertyCards: moreProperties }
+          );
+        } else {
+          addBotMessage(
+            "I couldn't find any properties at the moment. Please try again later or contact an agent for assistance.",
+            { quickReplies: ['Talk to agent', 'Refine search', 'Start over'] }
+          );
+        }
+      } catch (error) {
+        setIsTyping(false);
+        addBotMessage(
+          "I'm having trouble fetching properties right now. Please try again in a moment.",
+          { quickReplies: ['Try again', 'Talk to agent'] }
+        );
+      }
       return;
     }
 
@@ -438,25 +774,133 @@ const Chatbot = () => {
       return;
     }
 
-    // Default fallback
+    // Default fallback - Use AI if available, otherwise use rule-based response
+    if (model && !lower.match(/^(find|property|search|viewing|schedule|book|mortgage|calculator|loan|agent|talk|speak|call|refine|different|change|more|other|hello|hi|hey|thank|thanks|done|bye|goodbye|all set)$/i)) {
+      // Use AI for general queries
+      handleAIMessage(userMessage);
+      return;
+    }
+
+    // Rule-based fallback
     addBotMessage(
       "I can help you with:\n\n✓ Finding properties\n✓ Scheduling viewings\n✓ Mortgage information\n✓ Connecting with agents\n\nWhat would you like to do?",
       { quickReplies: ['🏠 Find Property', '📅 Schedule Viewing', '💰 Mortgage Info', '👤 Talk to Agent'] }
     );
   };
 
+  // Handle AI-powered messages
+  const handleAIMessage = async (userMessage: string) => {
+    if (!model) {
+      // Fallback if AI is not available
+      addBotMessage(
+        "I can help you with:\n\n✓ Finding properties\n✓ Scheduling viewings\n✓ Mortgage information\n✓ Connecting with agents\n\nWhat would you like to do?",
+        { quickReplies: ['🏠 Find Property', '📅 Schedule Viewing', '💰 Mortgage Info', '👤 Talk to Agent'] }
+      );
+      return;
+    }
+
+    try {
+      setIsTyping(true);
+      
+      // Build conversation history (last 10 messages for context)
+      const conversationHistory = messages
+        .slice(-10)
+        .map(msg => `${msg.sender === 'user' ? 'User' : 'Assistant'}: ${msg.text}`)
+        .join('\n');
+
+      // Build system prompt with context
+      const systemPrompt = `You are a helpful and friendly real estate assistant for MiiZA Realtors Limited, a premium real estate company in Kenya. 
+
+Your role is to help customers:
+- Find properties (apartments, houses, villas, commercial spaces, offices) in Nairobi and surrounding areas
+- Schedule property viewings
+- Get mortgage and financing information
+- Connect with real estate agents
+- Answer questions about the real estate market in Kenya
+- Provide property-related advice
+- Answer questions about MiiZA Realtors company
+
+Company Information - MiiZA Realtors Limited:
+- Full Name: MIIZA REALTORS LIMITED
+- Tagline: "Your property, our priority"
+- Established: October 1, 2022
+- Location: Kilimani, Nairobi, Kenya
+- Phone: ${COMPANY_PHONE_DISPLAY}
+- Email: ${COMPANY_EMAIL}
+- Website: www.miizarealtors.com
+
+About the Company:
+MiiZA Realtors Limited is a professional real estate company established on October 1, 2022. We provide reliable, innovative property solutions tailored to the growing needs of residential and commercial clients across Kenya. Our focus is on delivering quality service through transparency, professionalism, and a client-first approach.
+
+Services Offered:
+1. Property Sales & Purchases - Comprehensive real estate sales and purchase services with expert guidance throughout your property transaction journey
+2. Property Rentals & Leasing - Flexible rental and leasing solutions for both tenants and property owners with streamlined processes
+3. Serviced Property Management - Professional property management services ensuring your investment is well-maintained and profitable
+4. Real Estate Marketing - Strategic marketing solutions to maximize property visibility and attract the right buyers or tenants
+5. Tenant Placement Services - Efficient tenant screening and placement to ensure reliable occupancy for property owners
+6. Property Advisory & Consultancy - Expert advice and consultancy services to help you make informed real estate decisions
+
+Core Values:
+- Integrity
+- Professionalism
+- Customer Focus
+- Innovation
+- Efficiency
+
+Why Choose MiiZA:
+- Experienced and reliable real estate professionals
+- Transparent and client-focused processes
+- Strong understanding of the Kenyan property market
+- Quick turnaround time for securing tenants and buyers
+- Personalized solutions that fit your needs
+
+Current conversation context:
+${conversationHistory ? `\nPrevious conversation:\n${conversationHistory}\n` : ''}
+
+User preferences: ${JSON.stringify(preferences)}
+
+User's current message: ${userMessage}
+
+Instructions:
+- Provide helpful, friendly, and professional responses
+- Keep responses concise (2-3 sentences) unless the user asks for detailed information
+- If the user wants to find properties, guide them through the process
+- If they want to schedule a viewing, ask for their name first
+- Use emojis sparingly and appropriately
+- Be conversational and warm
+- If you don't know something, suggest they contact an agent
+- Always maintain a helpful and professional tone`;
+
+      const result = await model.generateContent(systemPrompt);
+      const response = await result.response;
+      const aiText = response.text();
+
+      addBotMessage(aiText, {
+        quickReplies: ['🏠 Find Property', '📅 Schedule Viewing', '💰 Mortgage Info', '👤 Talk to Agent']
+      });
+    } catch (error) {
+      console.error('Error calling Gemini API:', error);
+      addBotMessage(
+        `I'm having trouble connecting right now. Please try again in a moment, or you can:\n\n• Call us: ${COMPANY_PHONE_DISPLAY}\n• Email: ${COMPANY_EMAIL}\n\nHow else can I help you?`,
+        { quickReplies: ['🏠 Find Property', '📅 Schedule Viewing', '💰 Mortgage Info', '👤 Talk to Agent'] }
+      );
+    } finally {
+      setIsTyping(false);
+    }
+  };
+
   // Handle send message
-  const handleSend = () => {
+  const handleSend = async () => {
     if (!inputValue.trim()) return;
     addUserMessage(inputValue);
-    processMessage(inputValue);
+    await processMessage(inputValue);
     setInputValue("");
   };
 
   // Handle quick reply
-  const handleQuickReply = (reply: string) => {
+  const handleQuickReply = async (reply: string) => {
     addUserMessage(reply);
-    processMessage(reply);
+    await processMessage(reply);
   };
 
   // Handle file upload
@@ -559,13 +1003,46 @@ const Chatbot = () => {
 
                   {/* Property Cards */}
                   {message.propertyCards && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 mt-3">
-                      {message.propertyCards.map((prop) => (
-                        <Card key={prop.id} className="group overflow-hidden shadow-md hover:shadow-lg transition-all duration-300 cursor-pointer transform hover:-translate-y-1 rounded-lg">
+                    <div className="mt-3">
+                      {message.showPropertySelection && (
+                        <p className="text-xs text-gray-600 mb-2 ml-2">
+                          💡 Click on a property card or the "Select" button to choose a property for viewing
+                        </p>
+                      )}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                        {message.propertyCards.map((prop) => (
+                        <Card 
+                          key={prop.id} 
+                          className="group overflow-hidden shadow-md hover:shadow-lg transition-all duration-300 cursor-pointer transform hover:-translate-y-1 rounded-lg"
+                          onClick={() => {
+                            if (context === 'select_property') {
+                              // During property selection, select the property
+                              setPreferences(prev => ({ 
+                                ...prev, 
+                                selectedPropertyId: prop.id,
+                                location: prop.location || prop.city || prev.location
+                              }));
+                              setContext('select_time');
+                              addBotMessage(
+                                `Great choice! You've selected: ${prop.title}\n📍 Location: ${prop.location || prop.city || 'Nairobi'}\n\nWhen would you like to schedule your viewing?`,
+                                { showTimeSlots: true }
+                              );
+                            } else {
+                              // Otherwise, open property details
+                              window.open(`/property/${prop.id}`, '_blank');
+                            }
+                          }}
+                        >
                           <div className="relative overflow-hidden h-24 sm:h-28">
-                            <div className="w-full h-full bg-gradient-to-br from-blue-100 to-blue-200 flex items-center justify-center">
-                              <Home className="h-6 w-6 text-blue-600" />
-                            </div>
+                            <img
+                              src={getPropertyImageUrl(prop)}
+                              alt={prop.title}
+                              className="w-full h-full object-cover"
+                              onError={(e) => {
+                                const target = e.target as HTMLImageElement;
+                                target.src = '/placeholder.svg';
+                              }}
+                            />
                           </div>
                           
                           <div className="p-2">
@@ -574,33 +1051,71 @@ const Chatbot = () => {
                                 {prop.title}
                               </h4>
                               <p className="text-xs text-gray-500 mb-1 capitalize">
-                                {prop.type}
+                                {prop.property_type?.replace('_', ' ') || prop.type}
                               </p>
                               <p className="text-xs text-gray-600 flex items-center">
                                 <MapPin className="h-2 w-2 mr-1 flex-shrink-0" />
-                                {prop.location}
+                                {prop.location || prop.city || 'Nairobi'}
                               </p>
                             </div>
                             
                             <div className="flex items-center gap-2 text-xs text-gray-600 mb-2">
-                              {prop.beds > 0 && (
+                              {prop.bedrooms > 0 && (
                                 <span className="flex items-center">
                                   <Bed className="h-2 w-2 mr-1" />
-                                  {prop.beds} beds
+                                  {prop.bedrooms} beds
                                 </span>
                               )}
-                              <span className="flex items-center">
-                                <Ruler className="h-2 w-2 mr-1" />
-                                {prop.sqft} sqft
-                              </span>
+                              {prop.bathrooms > 0 && (
+                                <span className="flex items-center">
+                                  <Bath className="h-2 w-2 mr-1" />
+                                  {prop.bathrooms} baths
+                                </span>
+                              )}
+                              {prop.area && (
+                                <span className="flex items-center">
+                                  <Ruler className="h-2 w-2 mr-1" />
+                                  {prop.area}
+                                </span>
+                              )}
                             </div>
                             
-                            <div className="flex items-center justify-between pt-1 border-t border-gray-100">
-                              <span className="text-xs font-bold text-blue-600">{prop.price}</span>
-                            </div>
-                          </div>
+                           <div className="flex items-center justify-between pt-1 border-t border-gray-100">
+                             <span className="text-xs font-bold text-blue-600">
+                                 {formatPropertyPrice(prop)}
+                               </span>
+                             </div>
+                             
+                             <Button
+                               size="sm"
+                               className="w-full mt-2 text-xs h-7 bg-blue-600 hover:bg-blue-700"
+                               onClick={(e) => {
+                                 e.stopPropagation();
+                                 if (context === 'select_property') {
+                                   // During property selection, select the property and move to time selection
+                                   setPreferences(prev => ({ 
+                                     ...prev, 
+                                     selectedPropertyId: prop.id,
+                                     location: prop.location || prop.city || prev.location
+                                   }));
+                                   setContext('select_time');
+                                   addBotMessage(
+                                     `Great choice! You've selected: ${prop.title}\n📍 Location: ${prop.location || prop.city || 'Nairobi'}\n\nWhen would you like to schedule your viewing?`,
+                                     { showTimeSlots: true }
+                                   );
+                                 } else {
+                                   // Otherwise, start booking flow
+                                   setPreferences(prev => ({ ...prev, selectedPropertyId: prop.id }));
+                                   handleQuickReply(`Book viewing`);
+                                 }
+                               }}
+                             >
+                               {context === 'select_property' ? '✓ Select This Property' : '📅 Book Viewing'}
+                             </Button>
+                           </div>
                         </Card>
-                      ))}
+                        ))}
+                      </div>
                     </div>
                   )}
 

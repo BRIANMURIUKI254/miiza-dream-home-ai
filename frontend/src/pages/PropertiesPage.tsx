@@ -8,11 +8,12 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { 
-  Loader2
+  Loader2,
+  MapPin,
+  ChevronDown,
+  Building2
 } from "lucide-react";
 import { propertiesApi, viewingRequestsApi, getPropertyImageUrl, formatPropertyPrice, type Property } from "@/services/api";
-
-// Mock data for properties (using shared data from @/data/mockProperties)
 
 const propertyTypes = [
   { id: "apartment", label: "Apartment" },
@@ -182,19 +183,19 @@ const PropertiesPage = () => {
   };
 
   // Handle property actions
-  const handleCallAgent = (property: typeof mockProperties[0]) => {
+  const handleCallAgent = (property: Property) => {
     toast.success(`Calling agent for "${property.title}"...`);
     // In a real app, this would initiate a phone call
     window.open(`tel:+254797227734`, '_self');
   };
 
-  const handleChatAgent = (property: typeof mockProperties[0]) => {
+  const handleChatAgent = (property: Property) => {
     toast.success(`Opening chat for "${property.title}"...`);
     // In a real app, this would open a chat interface
     setShowQuickView(property.id);
   };
 
-  const handleShareProperty = async (property: typeof mockProperties[0]) => {
+  const handleShareProperty = async (property: Property) => {
     const shareData = {
       title: property.title,
       text: `Check out this property: ${property.title} in ${property.location}`,
@@ -521,7 +522,8 @@ const PropertiesPage = () => {
                 Featured
               </Badge>
             )}
-            {property.new && (
+            {/* Check if property was created recently (within last 7 days) */}
+            {property.created_at && new Date(property.created_at) > new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) && (
               <Badge className="bg-green-500 text-white">New</Badge>
             )}
           </div>

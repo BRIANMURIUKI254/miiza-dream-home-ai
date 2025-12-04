@@ -17,7 +17,41 @@ class ContactAdmin(admin.ModelAdmin):
 
 @admin.register(ViewingRequest)
 class ViewingRequestAdmin(admin.ModelAdmin):
-    list_display = ['property', 'contact', 'preferred_date', 'preferred_time', 'status', 'reference_number', 'created_at']
+    list_display = ['property_title_display', 'property_location_display', 'contact', 'preferred_date', 'preferred_time', 'status', 'reference_number', 'created_at']
     list_filter = ['status', 'preferred_date', 'created_at']
-    search_fields = ['reference_number', 'contact__name', 'contact__email', 'property__title']
+    search_fields = ['reference_number', 'contact__name', 'contact__email', 'property__title', 'property__city', 'property__address']
     readonly_fields = ['created_at', 'reference_number']
+    
+    def property_title_display(self, obj):
+        """Display property title or 'General Viewing' if no property"""
+        if obj.property:
+            return obj.property.title
+        return "General Viewing"
+    property_title_display.short_description = 'Property'
+    property_title_display.admin_order_field = 'property__title'
+    
+    def property_location_display(self, obj):
+        """Display property location - matches PropertySerializer format"""
+        if obj.property:
+            # Build location from available fields (address, city, state, country)
+            location_parts = []
+            if obj.property.address:
+                location_parts.append(obj.property.address)
+            if obj.property.city:
+                location_parts.append(obj.property.city)
+            if obj.property.state:
+                location_parts.append(obj.property.state)
+            
+            if location_parts:
+                # Return full address with city, or just city, country format
+                if len(location_parts) > 1:
+                    return ", ".join(location_parts)
+                else:
+                    # If only city, use city, country format
+                    return f"{obj.property.city}, {obj.property.country}"
+            # Fallback to city, country format
+            if obj.property.city:
+                return f"{obj.property.city}, {obj.property.country}"
+        return "—"
+    property_location_display.short_description = 'Location'
+    property_location_display.admin_order_field = 'property__city'
