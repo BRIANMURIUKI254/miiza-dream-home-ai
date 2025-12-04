@@ -1,22 +1,64 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { motion, AnimatePresence } from "framer-motion";
+import { heroImagesApi, type HeroImage } from "@/services/api";
 import heroImage1 from "@/assets/hero-property-1.jpg";
 import heroImage2 from "@/assets/hero-property-2.jpg";
 import heroImage3 from "@/assets/hero-property-3.jpg";
 
-const heroImages = [heroImage1, heroImage2, heroImage3];
+// Fallback images if backend doesn't have any
+const fallbackImages = [heroImage1, heroImage2, heroImage3];
 
 const HeroSection = () => {
+  const navigate = useNavigate();
   const [currentSlide, setCurrentSlide] = useState(0);
+  const [heroImages, setHeroImages] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % heroImages.length);
-    }, 5000);
-    return () => clearInterval(interval);
+    const fetchHeroImages = async () => {
+      try {
+        setLoading(true);
+        const images = await heroImagesApi.getAll();
+        
+        if (images && images.length > 0) {
+          // Extract image URLs from the API response
+          const imageUrls = images
+            .filter(img => img.image) // Filter out images without URLs
+            .map(img => img.image);
+          
+          if (imageUrls.length > 0) {
+            setHeroImages(imageUrls);
+          } else {
+            // Fallback to default images if no valid URLs
+            setHeroImages(fallbackImages);
+          }
+        } else {
+          // Fallback to default images if API returns empty
+          setHeroImages(fallbackImages);
+        }
+      } catch (error) {
+        console.error("Error fetching hero images:", error);
+        // Fallback to default images on error
+        setHeroImages(fallbackImages);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchHeroImages();
   }, []);
+
+  useEffect(() => {
+    if (heroImages.length > 0) {
+      const interval = setInterval(() => {
+        setCurrentSlide((prev) => (prev + 1) % heroImages.length);
+      }, 5000);
+      return () => clearInterval(interval);
+    }
+  }, [heroImages.length]);
 
   const nextSlide = () => {
     setCurrentSlide((prev) => (prev + 1) % heroImages.length);
@@ -25,6 +67,30 @@ const HeroSection = () => {
   const prevSlide = () => {
     setCurrentSlide((prev) => (prev - 1 + heroImages.length) % heroImages.length);
   };
+
+  // Don't render if loading and no images yet
+  if (loading && heroImages.length === 0) {
+    return (
+      <section id="home" className="relative h-screen w-full overflow-hidden">
+        <div className="absolute inset-0 bg-secondary flex items-center justify-center">
+          <div className="text-muted-foreground">Loading...</div>
+        </div>
+      </section>
+    );
+  }
+
+  // If no images available, show a placeholder
+  if (heroImages.length === 0) {
+    return (
+      <section id="home" className="relative h-screen w-full overflow-hidden">
+        <div className="absolute inset-0 bg-secondary flex items-center justify-center">
+          <div className="text-center text-muted-foreground">
+            <p>No hero images available</p>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section id="home" className="relative h-screen w-full overflow-hidden">
@@ -41,8 +107,12 @@ const HeroSection = () => {
             >
               <img
                 src={image}
-                alt={`Property ${index + 1}`}
+                alt={`Hero image ${index + 1}`}
                 className="w-full h-full object-cover"
+                onError={(e) => {
+                  // Fallback to placeholder if image fails to load
+                  e.currentTarget.src = '/placeholder.svg';
+                }}
               />
               <div className="absolute inset-0 bg-gradient-hero" />
             </motion.div>
@@ -77,7 +147,7 @@ const HeroSection = () => {
             <Button
               size="lg"
               className="bg-accent text-accent-foreground hover:bg-accent/90 font-semibold text-sm sm:text-base px-4 sm:px-6 py-3 sm:py-4 shadow-accent w-full sm:w-auto"
-              onClick={() => document.getElementById("properties")?.scrollIntoView({ behavior: "smooth" })}
+              onClick={() => navigate('/properties')}
             >
               Explore Properties
             </Button>
@@ -85,36 +155,43 @@ const HeroSection = () => {
         </div>
       </div>
 
-      <motion.button
-        onClick={prevSlide}
-        whileHover={{ scale: 1.1 }}
-        whileTap={{ scale: 0.9 }}
-        className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-20 bg-background/20 hover:bg-background/40 backdrop-blur-sm p-2 sm:p-3 rounded-full transition-all"
-      >
-        <ChevronLeft className="h-4 w-4 sm:h-5 sm:w-5 text-primary-foreground" />
-      </motion.button>
-      <motion.button
-        onClick={nextSlide}
-        whileHover={{ scale: 1.1 }}
-        whileTap={{ scale: 0.9 }}
-        className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-20 bg-background/20 hover:bg-background/40 backdrop-blur-sm p-2 sm:p-3 rounded-full transition-all"
-      >
-        <ChevronRight className="h-4 w-4 sm:h-5 sm:w-5 text-primary-foreground" />
-      </motion.button>
+      {heroImages.length > 1 && (
+        <>
+          <motion.button
+            onClick={prevSlide}
+            whileHover={{ scale: 1.1 }}
+            whileTap={{ scale: 0.9 }}
+            className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-20 bg-background/20 hover:bg-background/40 backdrop-blur-sm p-2 sm:p-3 rounded-full transition-all"
+            aria-label="Previous image"
+          >
+            <ChevronLeft className="h-4 w-4 sm:h-5 sm:w-5 text-primary-foreground" />
+          </motion.button>
+          <motion.button
+            onClick={nextSlide}
+            whileHover={{ scale: 1.1 }}
+            whileTap={{ scale: 0.9 }}
+            className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-20 bg-background/20 hover:bg-background/40 backdrop-blur-sm p-2 sm:p-3 rounded-full transition-all"
+            aria-label="Next image"
+          >
+            <ChevronRight className="h-4 w-4 sm:h-5 sm:w-5 text-primary-foreground" />
+          </motion.button>
 
-      <div className="absolute bottom-4 sm:bottom-8 left-1/2 -translate-x-1/2 z-20 flex gap-2">
-        {heroImages.map((_, index) => (
-          <button
-            key={index}
-            onClick={() => setCurrentSlide(index)}
-            className={`h-2 rounded-full transition-all ${
-              index === currentSlide
-                ? "w-6 sm:w-8 bg-accent"
-                : "w-2 bg-primary-foreground/50"
-            }`}
-          />
-        ))}
-      </div>
+          <div className="absolute bottom-4 sm:bottom-8 left-1/2 -translate-x-1/2 z-20 flex gap-2">
+            {heroImages.map((_, index) => (
+              <button
+                key={index}
+                onClick={() => setCurrentSlide(index)}
+                className={`h-2 rounded-full transition-all ${
+                  index === currentSlide
+                    ? "w-6 sm:w-8 bg-accent"
+                    : "w-2 bg-primary-foreground/50"
+                }`}
+                aria-label={`Go to slide ${index + 1}`}
+              />
+            ))}
+          </div>
+        </>
+      )}
     </section>
   );
 };

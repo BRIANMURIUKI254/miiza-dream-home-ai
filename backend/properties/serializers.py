@@ -1,15 +1,29 @@
 from rest_framework import serializers
-from .models import Property, PropertyImage
+from .models import Property, PropertyImage, HeroImage
 
 
 class PropertyImageSerializer(serializers.ModelSerializer):
+    image = serializers.SerializerMethodField()
+    
     class Meta:
         model = PropertyImage
         fields = ['id', 'image', 'alt_text', 'order']
+    
+    def get_image(self, obj):
+        """Return the full Firebase URL for the image"""
+        if obj.image:
+            # Use the storage backend's url() method to get Firebase URL
+            try:
+                return obj.image.url
+            except:
+                # Fallback: construct URL from the stored path
+                return str(obj.image)
+        return None
 
 
 class PropertySerializer(serializers.ModelSerializer):
     images = PropertyImageSerializer(many=True, read_only=True)
+    main_image = serializers.SerializerMethodField()
     display_price = serializers.SerializerMethodField()
     location = serializers.SerializerMethodField()
     area = serializers.SerializerMethodField()
@@ -28,6 +42,17 @@ class PropertySerializer(serializers.ModelSerializer):
             'featured', 'created_at', 'updated_at'
         ]
         read_only_fields = ['created_at', 'updated_at']
+    
+    def get_main_image(self, obj):
+        """Return the full Firebase URL for the main image"""
+        if obj.main_image:
+            # Use the storage backend's url() method to get Firebase URL
+            try:
+                return obj.main_image.url
+            except:
+                # Fallback: construct URL from the stored path
+                return str(obj.main_image)
+        return None
     
     def get_display_price(self, obj):
         """Return formatted price for frontend"""
@@ -55,7 +80,23 @@ class PropertyListSerializer(serializers.ModelSerializer):
     area = serializers.SerializerMethodField()
     guests = serializers.IntegerField(source='max_guests', read_only=True)
     type = serializers.SerializerMethodField()
-    image = serializers.ImageField(source='main_image', read_only=True)
+    image = serializers.SerializerMethodField()
+    main_image = serializers.SerializerMethodField()
+    
+    def get_image(self, obj):
+        """Return the full Firebase URL for the main image (alias)"""
+        return self.get_main_image(obj)
+    
+    def get_main_image(self, obj):
+        """Return the full Firebase URL for the main image"""
+        if obj.main_image:
+            # Use the storage backend's url() method to get Firebase URL
+            try:
+                return obj.main_image.url
+            except:
+                # Fallback: construct URL from the stored path
+                return str(obj.main_image)
+        return None
     
     class Meta:
         model = Property
@@ -79,3 +120,24 @@ class PropertyListSerializer(serializers.ModelSerializer):
     
     def get_type(self, obj):
         return 'rent' if obj.is_for_rent else 'sale'
+
+
+class HeroImageSerializer(serializers.ModelSerializer):
+    """Serializer for hero section images"""
+    image = serializers.SerializerMethodField()
+    
+    class Meta:
+        model = HeroImage
+        fields = ['id', 'image', 'alt_text', 'order', 'is_active', 'created_at', 'updated_at']
+        read_only_fields = ['created_at', 'updated_at']
+    
+    def get_image(self, obj):
+        """Return the full Firebase URL for the image"""
+        if obj.image:
+            # Use the storage backend's url() method to get Firebase URL
+            try:
+                return obj.image.url
+            except:
+                # Fallback: construct URL from the stored path
+                return str(obj.image)
+        return None

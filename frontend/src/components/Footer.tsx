@@ -1,8 +1,10 @@
 import { Mail, Phone, MapPin, Facebook, Twitter, Instagram, Linkedin } from "lucide-react";
+import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import logo from "@/assets/logo.png";
+import logo from "@/assets/logo2.png";
 
 const Footer = () => {
+
   return (
     <footer className="relative bg-gray-900 text-white pt-12 sm:pt-16 pb-6 sm:pb-8 overflow-hidden">
       {/* Building Outline Background */}
@@ -168,27 +170,27 @@ const Footer = () => {
             <ul className="space-y-2 sm:space-y-3">
               <li className="flex items-center gap-2">
                 <span className="text-orange-500 text-xs">▶</span>
-                <a href="#" className="text-gray-300 hover:text-white transition-colors text-sm sm:text-base">
+                <Link to="/help-center" className="text-gray-300 hover:text-white transition-colors text-sm sm:text-base">
                   Help center
-                </a>
+                </Link>
               </li>
               <li className="flex items-center gap-2">
                 <span className="text-orange-500 text-xs">▶</span>
-                <a href="#" className="text-gray-300 hover:text-white transition-colors text-sm sm:text-base">
+                <Link to="/faq" className="text-gray-300 hover:text-white transition-colors text-sm sm:text-base">
                   FAQ
-                </a>
+                </Link>
               </li>
               <li className="flex items-center gap-2">
                 <span className="text-orange-500 text-xs">▶</span>
-                <a href="#contact" className="text-gray-300 hover:text-white transition-colors text-sm sm:text-base">
+                <Link to="/contact" className="text-gray-300 hover:text-white transition-colors text-sm sm:text-base">
                   Contact Us
-                </a>
+                </Link>
               </li>
               <li className="flex items-center gap-2">
                 <span className="text-orange-500 text-xs">▶</span>
-                <a href="#" className="text-gray-300 hover:text-white transition-colors text-sm sm:text-base">
+                <Link to="/forum" className="text-gray-300 hover:text-white transition-colors text-sm sm:text-base">
                   Forum
-                </a>
+                </Link>
               </li>
             </ul>
           </div>
@@ -210,21 +212,27 @@ const Footer = () => {
               </li>
               <li className="flex items-center gap-2">
                 <span className="text-orange-500 text-xs">▶</span>
-                <a href="#" className="text-gray-300 hover:text-white transition-colors text-sm sm:text-base">
+                <Link to="/careers" className="text-gray-300 hover:text-white transition-colors text-sm sm:text-base">
                   Careers
-                </a>
+                </Link>
               </li>
               <li className="flex items-center gap-2">
                 <span className="text-orange-500 text-xs">▶</span>
-                <a href="#" className="text-gray-300 hover:text-white transition-colors text-sm sm:text-base">
+                <Link to="/articles" className="text-gray-300 hover:text-white transition-colors text-sm sm:text-base">
                   Article & News
-                </a>
+                </Link>
               </li>
               <li className="flex items-center gap-2">
                 <span className="text-orange-500 text-xs">▶</span>
-                <a href="#" className="text-gray-300 hover:text-white transition-colors text-sm sm:text-base">
+                <Link to="/legal" className="text-gray-300 hover:text-white transition-colors text-sm sm:text-base">
                   Legal Notice
-                </a>
+                </Link>
+              </li>
+              <li className="flex items-center gap-2">
+                <span className="text-orange-500 text-xs">▶</span>
+                <Link to="/announcements" className="text-gray-300 hover:text-white transition-colors text-sm sm:text-base">
+                  Announcements
+                </Link>
               </li>
             </ul>
           </div>

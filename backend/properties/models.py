@@ -1,12 +1,13 @@
 from django.db import models
 from django.core.validators import MinValueValidator
+from config.firebase_storage_backend import FirebaseStorage
 
 
 class Property(models.Model):
     PROPERTY_TYPE_CHOICES = [
         ('apartment', 'Apartment'),
         ('house', 'House'),
-        ('villa', 'Villa'),
+        ('airbnb', 'Airbnb'),
         ('commercial', 'Commercial'),
         ('office', 'Office'),
         ('traditional_home', 'Traditional Home'),
@@ -17,6 +18,7 @@ class Property(models.Model):
         ('sold', 'Sold'),
         ('rented', 'Rented'),
         ('pending', 'Pending'),
+        ('development', 'Development'),
     ]
     
     CURRENCY_CHOICES = [
@@ -54,8 +56,13 @@ class Property(models.Model):
     # Amenities (stored as JSON)
     amenities = models.JSONField(default=list, blank=True, help_text="List of amenities like ['WiFi', 'Pool', 'Parking']")
     
-    # Images
-    main_image = models.ImageField(upload_to='properties/', blank=True, null=True)
+    # Images - Using Firebase Storage
+    main_image = models.ImageField(
+        upload_to='properties/',
+        storage=FirebaseStorage(location='properties'),
+        blank=True,
+        null=True
+    )
     
     # Metadata
     featured = models.BooleanField(default=False)
@@ -90,7 +97,10 @@ class Property(models.Model):
 
 class PropertyImage(models.Model):
     property = models.ForeignKey(Property, related_name='images', on_delete=models.CASCADE)
-    image = models.ImageField(upload_to='properties/images/')
+    image = models.ImageField(
+        upload_to='properties/images/',
+        storage=FirebaseStorage(location='properties/images')
+    )
     alt_text = models.CharField(max_length=200, blank=True)
     order = models.IntegerField(default=0)
     
@@ -99,3 +109,35 @@ class PropertyImage(models.Model):
     
     def __str__(self):
         return f"Image for {self.property.title}"
+
+
+class HeroImage(models.Model):
+    """Model for hero section images that can be managed from the backend"""
+    image = models.ImageField(
+        upload_to='hero/',
+        storage=FirebaseStorage(location='hero'),
+        help_text="Hero section image"
+    )
+    alt_text = models.CharField(
+        max_length=200,
+        blank=True,
+        help_text="Alt text for accessibility"
+    )
+    order = models.IntegerField(
+        default=0,
+        help_text="Display order (lower numbers appear first)"
+    )
+    is_active = models.BooleanField(
+        default=True,
+        help_text="Whether this image should be displayed"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    class Meta:
+        ordering = ['order', 'created_at']
+        verbose_name = 'Hero Image'
+        verbose_name_plural = 'Hero Images'
+    
+    def __str__(self):
+        return f"Hero Image {self.id} - Order {self.order}"

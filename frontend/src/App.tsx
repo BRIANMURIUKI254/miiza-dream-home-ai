@@ -8,6 +8,17 @@ import PropertiesPage from "./pages/PropertiesPage";
 import PropertyDetailsPage from "./pages/PropertyDetailsPage";
 import AboutPage from "./pages/AboutPage";
 import ContactPage from "./pages/ContactPage";
+import CareersPage from "./pages/CareersPage";
+import JobDetails from "./pages/JobDetails";
+import ArticlesPage from "./pages/ArticlesPage";
+import NewsArticlesPage from "./pages/news/ArticlesPage";
+import SingleArticle from "./pages/news/SingleArticle";
+import LegalPage from "./pages/LegalPage";
+import AnnouncementsPage from "./pages/AnnouncementsPage";
+import FAQPage from "./pages/FAQPage";
+import ForumPage from "./pages/ForumPage";
+import HelpCenterPage from "./pages/HelpCenterPage";
+import PageView from "./pages/PageView";
 import NotFound from "./pages/NotFound";
 import { AuthProvider } from "./dashboard/hooks/useAuth";
 import { AuthGuard } from "./dashboard/components/AuthGuard";
@@ -22,6 +33,20 @@ import { ViewPendingViewings } from "./dashboard/pages/ViewPendingViewings";
 import { ManageAgents } from "./dashboard/pages/ManageAgents";
 import { ViewContacts } from "./dashboard/pages/ViewContacts";
 import { EditProperty } from "./dashboard/pages/EditProperty";
+import { AddUser } from "./dashboard/pages/AddUser";
+import { EditUser } from "./dashboard/pages/EditUser";
+import { ChangePassword } from "./dashboard/pages/ChangePassword";
+import { ManagePages } from "./dashboard/pages/ManagePages";
+import { AddPage } from "./dashboard/pages/AddPage";
+import { EditPage } from "./dashboard/pages/EditPage";
+import { AgentDashboard } from "./dashboard/pages/AgentDashboard";
+import { ManageCareers } from "./dashboard/pages/ManageCareers";
+import { ManageArticles } from "./dashboard/pages/ManageArticles";
+import { ManageLegal } from "./dashboard/pages/ManageLegal";
+import { ManageAnnouncements } from "./dashboard/pages/ManageAnnouncements";
+import { ManageTestimonials } from "./dashboard/pages/ManageTestimonials";
+import { ManageHeroImages } from "./dashboard/pages/ManageHeroImages";
+import { AnnouncementPopup } from "./components/AnnouncementPopup";
 
 const queryClient = new QueryClient();
 
@@ -43,9 +68,30 @@ const App = () => (
             <Route path="/property/:id" element={<PropertyDetailsPage />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="/contact" element={<ContactPage />} />
+            <Route path="/careers" element={<CareersPage />} />
+            <Route path="/careers/job/:id" element={<JobDetails />} />
+            <Route path="/articles" element={<NewsArticlesPage />} />
+            <Route path="/articles/:slug" element={<SingleArticle />} />
+            <Route path="/articles-old" element={<ArticlesPage />} />
+            <Route path="/legal" element={<LegalPage />} />
+            <Route path="/announcements" element={<AnnouncementsPage />} />
+            <Route path="/faq" element={<FAQPage />} />
+            <Route path="/forum" element={<ForumPage />} />
+            <Route path="/help-center" element={<HelpCenterPage />} />
+            <Route path="/page/:slug" element={<PageView />} />
             
             {/* Admin Login */}
             <Route path="/admin/login" element={<Login />} />
+            
+            {/* Change Password Route */}
+            <Route
+              path="/admin/change-password"
+              element={
+                <AuthGuard>
+                  <ChangePassword />
+                </AuthGuard>
+              }
+            />
             
             {/* Protected Dashboard Routes */}
             <Route
@@ -57,6 +103,7 @@ const App = () => (
               }
             >
               <Route index element={<Dashboard />} />
+              <Route path="agent" element={<AgentDashboard />} />
               <Route path="analytics" element={<Analytics />} />
               <Route path="properties" element={<DashboardProperties />} />
               <Route path="properties/add" element={<AddProperty />} />
@@ -65,6 +112,17 @@ const App = () => (
               <Route path="agents" element={<ManageAgents />} />
               <Route path="contacts" element={<ViewContacts />} />
               <Route path="users" element={<DashboardUsers />} />
+              <Route path="users/add" element={<AddUser />} />
+              <Route path="users/edit/:id" element={<EditUser />} />
+              <Route path="pages" element={<ManagePages />} />
+              <Route path="pages/add" element={<AddPage />} />
+              <Route path="pages/edit/:id" element={<EditPage />} />
+              <Route path="careers" element={<ManageCareers />} />
+              <Route path="articles" element={<ManageArticles />} />
+              <Route path="legal" element={<ManageLegal />} />
+              <Route path="announcements" element={<ManageAnnouncements />} />
+              <Route path="testimonials" element={<ManageTestimonials />} />
+              <Route path="hero-images" element={<ManageHeroImages />} />
             </Route>
             
             {/* Redirect old dashboard routes to admin */}

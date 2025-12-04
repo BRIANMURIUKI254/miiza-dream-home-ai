@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 
-interface User {
+export interface User {
   id: number;
   username: string;
   email: string;
@@ -8,6 +8,8 @@ interface User {
   last_name: string;
   is_staff: boolean;
   is_superuser: boolean;
+  is_agent?: boolean;
+  must_change_password?: boolean;
 }
 
 interface AuthContextType {

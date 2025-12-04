@@ -1,0 +1,513 @@
+/**
+ * Centralized API service for frontend-backend communication
+ */
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
+
+export interface Property {
+  id: number;
+  title: string;
+  property_type: string;
+  status: string;
+  city: string;
+  location: string;
+  bedrooms: number;
+  bathrooms: number;
+  area: string;
+  price: number | string; // Can be number or string from API
+  rental_price_per_night?: number | string;
+  display_price: string;
+  is_for_sale: boolean;
+  is_for_rent: boolean;
+  type: 'rent' | 'sale';
+  image?: string;
+  main_image?: string;
+  images?: Array<{ id: number; image: string; alt_text?: string; order: number }>;
+  featured: boolean;
+  guests?: number;
+  max_guests?: number;
+  description?: string;
+  address?: string;
+  amenities?: string[];
+  currency?: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface ContactFormData {
+  name: string;
+  email: string;
+  phone: string;
+  propertyType?: string;
+  message: string;
+  subject?: string;
+  property?: number;
+}
+
+export interface ViewingRequestData {
+  name: string;
+  email: string;
+  phone: string;
+  preferred_date: string;
+  preferred_time: string;
+  message?: string;
+  property?: number; // Optional, but recommended
+}
+
+export interface ApiResponse<T> {
+  count?: number;
+  next?: string | null;
+  previous?: string | null;
+  results?: T[];
+}
+
+/**
+ * Generic fetch wrapper with error handling
+ */
+async function fetchAPI<T>(
+  endpoint: string,
+  options: RequestInit = {}
+): Promise<T> {
+  const url = `${API_BASE_URL}${endpoint}`;
+  
+  const defaultHeaders: HeadersInit = {
+    'Content-Type': 'application/json',
+  };
+
+  const config: RequestInit = {
+    ...options,
+    headers: {
+      ...defaultHeaders,
+      ...options.headers,
+    },
+    credentials: 'include', // Include cookies for session-based auth
+  };
+
+  try {
+    const response = await fetch(url, config);
+    
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({
+        error: `HTTP error! status: ${response.status}`,
+      }));
+      throw new Error(errorData.error || errorData.detail || `HTTP error! status: ${response.status}`);
+    }
+
+    // Handle empty responses
+    const contentType = response.headers.get('content-type');
+    if (contentType && contentType.includes('application/json')) {
+      return await response.json();
+    }
+    
+    return {} as T;
+  } catch (error) {
+    if (error instanceof Error) {
+      throw error;
+    }
+    throw new Error('An unexpected error occurred');
+  }
+}
+
+/**
+ * Properties API
+ */
+export const propertiesApi = {
+  /**
+   * Get all properties with optional filters
+   */
+  getAll: async (params?: {
+    property_type?: string;
+    city?: string;
+    country?: string;
+    featured?: boolean;
+    is_for_sale?: boolean;
+    is_for_rent?: boolean;
+    min_price?: number;
+    max_price?: number;
+    bedrooms?: number;
+    min_bedrooms?: number;
+    min_bathrooms?: number;
+    search?: string;
+    limit?: number;
+    ordering?: string;
+  }): Promise<Property[]> => {
+    const queryParams = new URLSearchParams();
+    
+    if (params) {
+      Object.entries(params).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== '') {
+          queryParams.append(key, String(value));
+        }
+      });
+    }
+
+    const endpoint = `/properties/${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
+    const response = await fetchAPI<ApiResponse<Property> | Property[]>(endpoint);
+    
+    // Handle both paginated and non-paginated responses
+    if (Array.isArray(response)) {
+      return response;
+    }
+    return response.results || [];
+  },
+
+  /**
+   * Get a single property by ID
+   */
+  getById: async (id: number): Promise<Property> => {
+    return fetchAPI<Property>(`/properties/${id}/`);
+  },
+
+  /**
+   * Get featured properties
+   */
+  getFeatured: async (limit?: number): Promise<Property[]> => {
+    const params: Record<string, any> = { featured: true };
+    if (limit) {
+      params.limit = limit;
+    }
+    return propertiesApi.getAll(params);
+  },
+
+  /**
+   * Search properties
+   */
+  search: async (query: string, params?: Record<string, any>): Promise<Property[]> => {
+    const queryParams = new URLSearchParams({ q: query });
+    
+    if (params) {
+      Object.entries(params).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== '') {
+          queryParams.append(key, String(value));
+        }
+      });
+    }
+
+    const response = await fetchAPI<Property[]>(`/properties/search/?${queryParams.toString()}`);
+    return Array.isArray(response) ? response : [];
+  },
+};
+
+/**
+ * Contacts API
+ */
+export const contactsApi = {
+  /**
+   * Submit a contact form
+   */
+  submit: async (data: ContactFormData): Promise<{ success: boolean; message?: string }> => {
+    // Map frontend form fields to backend model fields
+    const payload: Record<string, any> = {
+      name: data.name,
+      email: data.email,
+      phone: data.phone,
+      message: data.message,
+      subject: data.subject || 'general',
+    };
+
+    // Add property if provided
+    if (data.property) {
+      payload.property = data.property;
+    }
+
+    return fetchAPI<{ success: boolean; message?: string }>('/contacts/contacts/', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+};
+
+/**
+ * Viewing Requests API
+ */
+export const viewingRequestsApi = {
+  /**
+   * Submit a viewing request
+   */
+  submit: async (data: ViewingRequestData): Promise<{ success: boolean; message?: string }> => {
+    return fetchAPI<{ success: boolean; message?: string }>('/contacts/viewing-requests/', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+};
+
+/**
+ * Helper function to format property image URL
+ * Converts Firebase Storage URLs to use backend proxy to avoid CORS issues
+ */
+export function getPropertyImageUrl(property: Property, index: number = 0): string {
+  let imageUrl: string | null = null;
+  
+  // Priority 1: Check for direct image field (from list serializer) - most common
+  if (property.image) {
+    imageUrl = String(property.image).trim();
+  }
+  // Priority 2: Check for main_image field
+  else if (property.main_image) {
+    imageUrl = String(property.main_image).trim();
+  }
+  // Priority 3: If property has images array, use that
+  else if (property.images && property.images.length > 0) {
+    const image = property.images[index] || property.images[0];
+    if (image?.image) {
+      imageUrl = String(image.image).trim();
+    }
+  }
+  
+  if (!imageUrl) {
+    return '/placeholder.svg';
+  }
+  
+  // If it's already a full URL (including Firebase Storage URLs), return as is
+  // Firebase Storage URLs work directly in browsers and don't need proxying
+  if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
+    return imageUrl;
+  }
+  
+  // If it's a relative path, try to construct full URL
+  if (imageUrl.startsWith('/')) {
+    return `${API_BASE_URL.replace('/api', '')}${imageUrl}`;
+  }
+  
+  return imageUrl;
+}
+
+/**
+ * Helper function to format price for display
+ */
+export function formatPropertyPrice(property: Property): string {
+  // Use display_price if available (pre-formatted by backend)
+  if (property.display_price) {
+    return property.display_price;
+  }
+  
+  // Handle rental price per night
+  if (property.type === 'rent' && property.rental_price_per_night) {
+    const price = typeof property.rental_price_per_night === 'string' 
+      ? parseFloat(property.rental_price_per_night) 
+      : property.rental_price_per_night;
+    return `${property.currency || 'KSh'} ${price.toLocaleString()}/night`;
+  }
+  
+  // Handle regular price
+  if (property.price) {
+    const price = typeof property.price === 'string' 
+      ? parseFloat(property.price) 
+      : property.price;
+    const currency = property.currency || 'KSh';
+    if (property.type === 'rent') {
+      return `${currency} ${price.toLocaleString()}/month`;
+    }
+    return `${currency} ${price.toLocaleString()}`;
+  }
+  
+  return 'Price on request';
+}
+
+// Pages API
+export interface Page {
+  id: number;
+  title: string;
+  slug: string;
+  page_type: 'careers' | 'articles' | 'legal' | 'help_center' | 'faq' | 'forum' | 'custom';
+  content: string;
+  excerpt?: string;
+  meta_title?: string;
+  meta_description?: string;
+  is_published: boolean;
+  published_at: string;
+  updated_at: string;
+  order: number;
+}
+
+export const pagesApi = {
+  getAll: async (): Promise<Page[]> => {
+    const response = await fetch(`${API_BASE_URL}/pages/pages/`);
+    if (!response.ok) throw new Error('Failed to fetch pages');
+    return response.json();
+  },
+  
+  getBySlug: async (slug: string): Promise<Page> => {
+    const response = await fetch(`${API_BASE_URL}/pages/pages/${slug}/`);
+    if (!response.ok) throw new Error('Failed to fetch page');
+    return response.json();
+  },
+  
+  getByType: async (type: string): Promise<Page[]> => {
+    const response = await fetch(`${API_BASE_URL}/pages/pages/by_type/?type=${type}`);
+    if (!response.ok) throw new Error('Failed to fetch pages');
+    return response.json();
+  },
+};
+
+// Articles API
+export interface Article {
+  id: number;
+  title: string;
+  slug: string;
+  author: string;
+  category: string;
+  thumbnail?: string | null;
+  content: string;
+  excerpt: string;
+  tags: string;
+  tags_list: string[];
+  published: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ArticleListResponse {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: Article[];
+}
+
+export const articlesApi = {
+  getAll: async (params?: {
+    page?: number;
+    page_size?: number;
+    category?: string;
+    tags?: string;
+    search?: string;
+  }): Promise<ArticleListResponse> => {
+    const queryParams = new URLSearchParams();
+    if (params) {
+      Object.entries(params).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== '') {
+          queryParams.append(key, String(value));
+        }
+      });
+    }
+    queryParams.append('published', 'true');
+    
+    const endpoint = `/news/articles/${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
+    return fetchAPI<ArticleListResponse>(endpoint);
+  },
+  
+  getBySlug: async (slug: string): Promise<Article> => {
+    return fetchAPI<Article>(`/news/articles/${slug}/`);
+  },
+  
+  getLatest: async (): Promise<Article[]> => {
+    return fetchAPI<Article[]>(`/news/articles/latest/`);
+  },
+};
+
+/**
+ * Hero Image interface
+ */
+export interface HeroImage {
+  id: number;
+  image: string;
+  alt_text?: string;
+  order: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+/**
+ * Hero Images API
+ */
+export const heroImagesApi = {
+  /**
+   * Get all active hero images
+   */
+  getAll: async (): Promise<HeroImage[]> => {
+    return fetchAPI<HeroImage[]>(`/properties/hero-images/`);
+  },
+};
+
+/**
+ * Job and Application interfaces
+ */
+export interface Job {
+  id: number;
+  title: string;
+  department: string;
+  location: string;
+  job_type: 'Full-Time' | 'Part-Time' | 'Internship' | 'Contract';
+  description: string;
+  responsibilities: string;
+  requirements: string;
+  deadline: string | null;
+  created_at: string;
+}
+
+export interface ApplicationFormData {
+  full_name: string;
+  email: string;
+  phone: string;
+  location: string;
+  cv: File;
+  cover_letter: string;
+  expected_salary?: string;
+  availability?: string;
+}
+
+/**
+ * Jobs API
+ */
+export const jobsApi = {
+  /**
+   * Get all jobs
+   */
+  getAll: async (params?: { department?: string; job_type?: string }): Promise<Job[]> => {
+    const queryParams = new URLSearchParams();
+    if (params?.department) queryParams.append('department', params.department);
+    if (params?.job_type) queryParams.append('job_type', params.job_type);
+    
+    const queryString = queryParams.toString();
+    const endpoint = `/jobs/${queryString ? `?${queryString}` : ''}`;
+    const result = await fetchAPI<Job[]>(endpoint);
+    // Handle paginated response
+    return Array.isArray(result) ? result : (result as any).results || [];
+  },
+  
+  /**
+   * Get a single job by ID
+   */
+  getById: async (id: number): Promise<Job> => {
+    return fetchAPI<Job>(`/jobs/${id}/`);
+  },
+  
+  /**
+   * Submit job application
+   */
+  apply: async (jobId: number, formData: ApplicationFormData): Promise<{ success: boolean; message?: string; application?: any }> => {
+    const data = new FormData();
+    data.append('job', jobId.toString());
+    data.append('full_name', formData.full_name);
+    data.append('email', formData.email);
+    data.append('phone', formData.phone);
+    data.append('location', formData.location);
+    data.append('cv', formData.cv);
+    data.append('cover_letter', formData.cover_letter);
+    if (formData.expected_salary) {
+      data.append('expected_salary', formData.expected_salary);
+    }
+    if (formData.availability) {
+      data.append('availability', formData.availability);
+    }
+    
+    const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
+    const response = await fetch(`${API_BASE_URL}/jobs/${jobId}/apply/`, {
+      method: 'POST',
+      credentials: 'include',
+      body: data, // Don't set Content-Type header - browser will set it with boundary
+    });
+    
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({
+        error: `HTTP error! status: ${response.status}`,
+      }));
+      throw new Error(errorData.error || errorData.details || `HTTP error! status: ${response.status}`);
+    }
+    
+    return await response.json();
+  },
+};
+

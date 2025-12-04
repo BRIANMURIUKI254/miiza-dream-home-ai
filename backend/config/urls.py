@@ -12,6 +12,9 @@ urlpatterns = [
     path('api/accounts/', include('accounts.urls')),
     path('api/contacts/', include('contacts.urls')),
     path('api/dashboard/', include('dashboard.urls')),
+    path('api/pages/', include('pages.urls')),
+    path('api/news/', include('news.urls')),
+    path('api/jobs/', include('careers.urls')),
 ]
 
 # Serve media files in development

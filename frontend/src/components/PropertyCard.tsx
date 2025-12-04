@@ -47,13 +47,21 @@ const PropertyCard = ({
       whileHover={{ y: -8 }}
     >
       <Card className="group overflow-hidden shadow-md hover:shadow-xl transition-all duration-300 rounded-lg h-full flex flex-col">
-        <div className="relative overflow-hidden h-32 sm:h-36">
+        <div className="relative overflow-hidden h-32 sm:h-36 bg-gray-200">
           <motion.img
-            src={image}
+            src={image || '/placeholder.svg'}
             alt={title}
             className="w-full h-full object-cover"
             whileHover={{ scale: 1.1 }}
             transition={{ duration: 0.3 }}
+            loading="lazy"
+            onError={(e) => {
+              // Fallback to placeholder if image fails to load
+              const target = e.target as HTMLImageElement;
+              if (target.src !== '/placeholder.svg' && !target.src.includes('placeholder')) {
+                target.src = '/placeholder.svg';
+              }
+            }}
           />
         </div>
       

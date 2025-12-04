@@ -1,49 +1,77 @@
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, permission_classes, authentication_classes
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
 from rest_framework import status
-from django.contrib.auth import authenticate, login, logout
+from rest_framework.authentication import SessionAuthentication
+from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.views.decorators.csrf import csrf_exempt
 from django.utils.decorators import method_decorator
+from django.http import JsonResponse
 from django.db.models import Count, Sum, Avg, Min, Max, Q
 from django.utils import timezone
 from datetime import timedelta
-from properties.models import Property, PropertyImage
+from properties.models import Property, PropertyImage, HeroImage
 from contacts.models import Contact, ViewingRequest
 from accounts.models import User, Agent
+from pages.models import Page, Article
+from announcements.models import Announcement
+from testimonials.models import Testimonial
+
+
+# Custom authentication class that doesn't require CSRF
+class CSRFExemptSessionAuthentication(SessionAuthentication):
+    def enforce_csrf(self, request):
+        return  # Skip CSRF check
 
 
 @csrf_exempt
-@api_view(['POST'])
-@permission_classes([AllowAny])
 def dashboard_login(request):
-    """Login endpoint for dashboard"""
-    username = request.data.get('username')
-    password = request.data.get('password')
+    """Login endpoint for dashboard - supports both admin and agents"""
+    if request.method != 'POST':
+        return JsonResponse(
+            {'error': 'Method not allowed'},
+            status=405
+        )
+    
+    import json
+    try:
+        data = json.loads(request.body)
+    except json.JSONDecodeError:
+        return JsonResponse(
+            {'error': 'Invalid JSON'},
+            status=400
+        )
+    
+    username = data.get('username')
+    password = data.get('password')
     
     if not username or not password:
-        return Response(
+        return JsonResponse(
             {'error': 'Username and password are required'},
-            status=status.HTTP_400_BAD_REQUEST
+            status=400
         )
     
     user = authenticate(request, username=username, password=password)
     
     if user is None:
-        return Response(
+        return JsonResponse(
             {'error': 'Invalid username or password'},
-            status=status.HTTP_401_UNAUTHORIZED
+            status=401
         )
     
-    if not (user.is_staff or user.is_superuser):
-        return Response(
-            {'error': 'You must be a staff member to access the dashboard'},
-            status=status.HTTP_403_FORBIDDEN
+    # Allow access if user is staff/superuser OR is an agent
+    if not (user.is_staff or user.is_superuser or user.is_agent):
+        return JsonResponse(
+            {'error': 'You do not have permission to access the dashboard'},
+            status=403
         )
     
     login(request, user)
     
-    return Response({
+    # Check if password change is required
+    must_change_password = getattr(user, 'must_change_password', False)
+    
+    return JsonResponse({
         'success': True,
         'user': {
             'id': user.id,
@@ -53,7 +81,9 @@ def dashboard_login(request):
             'last_name': user.last_name,
             'is_staff': user.is_staff,
             'is_superuser': user.is_superuser,
-        }
+            'is_agent': user.is_agent,
+        },
+        'must_change_password': must_change_password
     })
 
 
@@ -69,11 +99,14 @@ def dashboard_logout(request):
 @permission_classes([IsAuthenticated])
 def get_current_user(request):
     """Get current authenticated user"""
-    if not (request.user.is_staff or request.user.is_superuser):
+    # Allow access if user is staff/superuser OR is an agent
+    if not (request.user.is_staff or request.user.is_superuser or request.user.is_agent):
         return Response(
-            {'error': 'You must be a staff member'},
+            {'error': 'You do not have permission to access the dashboard'},
             status=status.HTTP_403_FORBIDDEN
         )
+    
+    must_change_password = getattr(request.user, 'must_change_password', False)
     
     return Response({
         'id': request.user.id,
@@ -83,17 +116,18 @@ def get_current_user(request):
         'last_name': request.user.last_name,
         'is_staff': request.user.is_staff,
         'is_superuser': request.user.is_superuser,
+        'is_agent': request.user.is_agent,
+        'must_change_password': must_change_password
     })
 
 
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def dashboard_stats(request):
-    """Get overall dashboard statistics"""
-    # Check if user is staff or superuser
-    if not (request.user.is_staff or request.user.is_superuser):
+    """Get overall dashboard statistics - accessible by staff and agents"""
+    if not (request.user.is_staff or request.user.is_superuser or request.user.is_agent):
         return Response(
-            {'error': 'You must be a staff member to access this endpoint'},
+            {'error': 'You do not have permission to access this endpoint'},
             status=status.HTTP_403_FORBIDDEN
         )
     
@@ -169,11 +203,10 @@ def dashboard_stats(request):
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def property_analytics(request):
-    """Get property analytics data"""
-    # Check if user is staff or superuser
-    if not (request.user.is_staff or request.user.is_superuser):
+    """Get property analytics data - accessible by staff and agents"""
+    if not (request.user.is_staff or request.user.is_superuser or request.user.is_agent):
         return Response(
-            {'error': 'You must be a staff member to access this endpoint'},
+            {'error': 'You do not have permission to access this endpoint'},
             status=status.HTTP_403_FORBIDDEN
         )
     
@@ -240,11 +273,10 @@ def property_analytics(request):
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def recent_activity(request):
-    """Get recent activity feed"""
-    # Check if user is staff or superuser
-    if not (request.user.is_staff or request.user.is_superuser):
+    """Get recent activity feed - accessible by staff and agents"""
+    if not (request.user.is_staff or request.user.is_superuser or request.user.is_agent):
         return Response(
-            {'error': 'You must be a staff member to access this endpoint'},
+            {'error': 'You do not have permission to access this endpoint'},
             status=status.HTTP_403_FORBIDDEN
         )
     
@@ -286,11 +318,10 @@ def recent_activity(request):
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def top_performers(request):
-    """Get top performing properties and agents"""
-    # Check if user is staff or superuser
-    if not (request.user.is_staff or request.user.is_superuser):
+    """Get top performing properties and agents - accessible by staff and agents"""
+    if not (request.user.is_staff or request.user.is_superuser or request.user.is_agent):
         return Response(
-            {'error': 'You must be a staff member to access this endpoint'},
+            {'error': 'You do not have permission to access this endpoint'},
             status=status.HTTP_403_FORBIDDEN
         )
     
@@ -324,13 +355,15 @@ def top_performers(request):
     })
 
 
+@csrf_exempt
 @api_view(['PATCH'])
 @permission_classes([IsAuthenticated])
+@authentication_classes([CSRFExemptSessionAuthentication])
 def update_property(request, property_id):
-    """Update an existing property"""
-    if not (request.user.is_staff or request.user.is_superuser):
+    """Update an existing property - accessible by staff and agents"""
+    if not (request.user.is_staff or request.user.is_superuser or request.user.is_agent):
         return Response(
-            {'error': 'You must be a staff member to update properties'},
+            {'error': 'You do not have permission to update properties'},
             status=status.HTTP_403_FORBIDDEN
         )
     
@@ -434,13 +467,53 @@ def update_property(request, property_id):
         )
 
 
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def list_properties(request):
+    """List all properties - accessible by staff and agents"""
+    if not (request.user.is_staff or request.user.is_superuser or request.user.is_agent):
+        return Response(
+            {'error': 'You do not have permission to view properties'},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    from properties.serializers import PropertySerializer
+    properties = Property.objects.all().order_by('-created_at')
+    serializer = PropertySerializer(properties, many=True)
+    return Response(serializer.data)
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def get_property(request, property_id):
+    """Get a single property - accessible by staff and agents"""
+    if not (request.user.is_staff or request.user.is_superuser or request.user.is_agent):
+        return Response(
+            {'error': 'You do not have permission to view properties'},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    try:
+        property_obj = Property.objects.get(id=property_id)
+        from properties.serializers import PropertySerializer
+        serializer = PropertySerializer(property_obj)
+        return Response(serializer.data)
+    except Property.DoesNotExist:
+        return Response(
+            {'error': 'Property not found'},
+            status=status.HTTP_404_NOT_FOUND
+        )
+
+
+@csrf_exempt
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
+@authentication_classes([CSRFExemptSessionAuthentication])
 def create_property(request):
-    """Create a new property with images"""
-    if not (request.user.is_staff or request.user.is_superuser):
+    """Create a new property with images - accessible by staff and agents"""
+    if not (request.user.is_staff or request.user.is_superuser or request.user.is_agent):
         return Response(
-            {'error': 'You must be a staff member to create properties'},
+            {'error': 'You do not have permission to create properties'},
             status=status.HTTP_403_FORBIDDEN
         )
     
@@ -521,10 +594,45 @@ def create_property(request):
         )
 
 
+@csrf_exempt
+@api_view(['DELETE'])
+@permission_classes([IsAuthenticated])
+@authentication_classes([CSRFExemptSessionAuthentication])
+def delete_property(request, property_id):
+    """Delete a property - accessible by staff and agents"""
+    if not (request.user.is_staff or request.user.is_superuser or request.user.is_agent):
+        return Response(
+            {'error': 'You do not have permission to delete properties'},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    try:
+        property_obj = Property.objects.get(id=property_id)
+        property_obj.delete()
+        
+        return Response({
+            'success': True,
+            'message': 'Property deleted successfully'
+        })
+        
+    except Property.DoesNotExist:
+        return Response(
+            {'error': 'Property not found'},
+            status=status.HTTP_404_NOT_FOUND
+        )
+    except Exception as e:
+        return Response(
+            {'error': str(e)},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+@csrf_exempt
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
+@authentication_classes([CSRFExemptSessionAuthentication])
 def create_agent(request):
-    """Create a new agent"""
+    """Create a new agent with temporary password and send welcome email"""
     if not (request.user.is_staff or request.user.is_superuser):
         return Response(
             {'error': 'You must be a staff member to create agents'},
@@ -533,6 +641,7 @@ def create_agent(request):
     
     try:
         from django.contrib.auth import get_user_model
+        from accounts.utils import generate_temporary_password, send_agent_welcome_email
         User = get_user_model()
         
         # Create user first
@@ -543,14 +652,8 @@ def create_agent(request):
             'last_name': request.data.get('last_name', ''),
             'phone_number': request.data.get('phone_number', ''),
             'is_agent': True,
+            'must_change_password': True,  # Require password change on first login
         }
-        
-        password = request.data.get('password')
-        if not password:
-            return Response(
-                {'error': 'Password is required'},
-                status=status.HTTP_400_BAD_REQUEST
-            )
         
         # Check if user already exists
         if User.objects.filter(username=user_data['username']).exists():
@@ -565,9 +668,12 @@ def create_agent(request):
                 status=status.HTTP_400_BAD_REQUEST
             )
         
-        # Create user
+        # Generate temporary password
+        temporary_password = generate_temporary_password()
+        
+        # Create user with temporary password
         user = User.objects.create_user(
-            password=password,
+            password=temporary_password,
             **user_data
         )
         
@@ -579,12 +685,17 @@ def create_agent(request):
             specialization=request.data.get('specialization', ''),
         )
         
+        # Send welcome email with temporary password
+        email_sent = send_agent_welcome_email(user, temporary_password)
+        
         from accounts.serializers import AgentSerializer
         serializer = AgentSerializer(agent)
         
         return Response({
             'success': True,
-            'agent': serializer.data
+            'agent': serializer.data,
+            'email_sent': email_sent,
+            'message': 'Agent created successfully. Welcome email sent.' if email_sent else 'Agent created but email failed to send.'
         }, status=status.HTTP_201_CREATED)
         
     except Exception as e:
@@ -594,8 +705,10 @@ def create_agent(request):
         )
 
 
+@csrf_exempt
 @api_view(['PATCH'])
 @permission_classes([IsAuthenticated])
+@authentication_classes([CSRFExemptSessionAuthentication])
 def update_agent(request, agent_id):
     """Update an existing agent"""
     if not (request.user.is_staff or request.user.is_superuser):
@@ -648,8 +761,10 @@ def update_agent(request, agent_id):
         )
 
 
+@csrf_exempt
 @api_view(['DELETE'])
 @permission_classes([IsAuthenticated])
+@authentication_classes([CSRFExemptSessionAuthentication])
 def delete_agent(request, agent_id):
     """Delete an agent"""
     if not (request.user.is_staff or request.user.is_superuser):
@@ -676,3 +791,1169 @@ def delete_agent(request, agent_id):
             {'error': str(e)},
             status=status.HTTP_400_BAD_REQUEST
         )
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def create_user(request):
+    """Create a new user"""
+    if not (request.user.is_staff or request.user.is_superuser):
+        return Response(
+            {'error': 'You must be a staff member to create users'},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    try:
+        from django.contrib.auth import get_user_model
+        User = get_user_model()
+        
+        username = request.data.get('username')
+        email = request.data.get('email')
+        password = request.data.get('password')
+        
+        if not username or not email or not password:
+            return Response(
+                {'error': 'Username, email, and password are required'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        # Check if user already exists
+        if User.objects.filter(username=username).exists():
+            return Response(
+                {'error': 'Username already exists'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        if User.objects.filter(email=email).exists():
+            return Response(
+                {'error': 'Email already exists'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        # Create user
+        user = User.objects.create_user(
+            username=username,
+            email=email,
+            password=password,
+            first_name=request.data.get('first_name', ''),
+            last_name=request.data.get('last_name', ''),
+            phone_number=request.data.get('phone_number', ''),
+            is_agent=request.data.get('is_agent', 'false').lower() == 'true',
+            is_staff=request.data.get('is_staff', 'false').lower() == 'true',
+            is_superuser=request.data.get('is_superuser', 'false').lower() == 'true',
+        )
+        
+        from accounts.serializers import UserSerializer
+        serializer = UserSerializer(user)
+        
+        return Response({
+            'success': True,
+            'user': serializer.data
+        }, status=status.HTTP_201_CREATED)
+        
+    except Exception as e:
+        return Response(
+            {'error': str(e)},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+@api_view(['PATCH'])
+@permission_classes([IsAuthenticated])
+def update_user(request, user_id):
+    """Update an existing user"""
+    if not (request.user.is_staff or request.user.is_superuser):
+        return Response(
+            {'error': 'You must be a staff member to update users'},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    try:
+        from django.contrib.auth import get_user_model
+        User = get_user_model()
+        
+        user = User.objects.get(id=user_id)
+        
+        # Update user fields
+        if 'email' in request.data:
+            # Check if email is already taken by another user
+            if User.objects.filter(email=request.data['email']).exclude(id=user_id).exists():
+                return Response(
+                    {'error': 'Email already exists'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            user.email = request.data['email']
+        
+        if 'first_name' in request.data:
+            user.first_name = request.data.get('first_name', '')
+        if 'last_name' in request.data:
+            user.last_name = request.data.get('last_name', '')
+        if 'phone_number' in request.data:
+            user.phone_number = request.data.get('phone_number', '')
+        if 'is_agent' in request.data:
+            user.is_agent = request.data.get('is_agent', 'false').lower() == 'true'
+        if 'is_staff' in request.data:
+            user.is_staff = request.data.get('is_staff', 'false').lower() == 'true'
+        if 'is_superuser' in request.data:
+            user.is_superuser = request.data.get('is_superuser', 'false').lower() == 'true'
+        
+        # Update password if provided
+        if 'password' in request.data and request.data['password']:
+            user.set_password(request.data['password'])
+        
+        user.save()
+        
+        from accounts.serializers import UserSerializer
+        serializer = UserSerializer(user)
+        
+        return Response({
+            'success': True,
+            'user': serializer.data
+        })
+        
+    except User.DoesNotExist:
+        return Response(
+            {'error': 'User not found'},
+            status=status.HTTP_404_NOT_FOUND
+        )
+    except Exception as e:
+        return Response(
+            {'error': str(e)},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+@api_view(['DELETE'])
+@permission_classes([IsAuthenticated])
+def delete_user(request, user_id):
+    """Delete a user"""
+    if not (request.user.is_staff or request.user.is_superuser):
+        return Response(
+            {'error': 'You must be a staff member to delete users'},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    try:
+        from django.contrib.auth import get_user_model
+        User = get_user_model()
+        
+        user = User.objects.get(id=user_id)
+        
+        # Prevent deleting yourself
+        if user.id == request.user.id:
+            return Response(
+                {'error': 'You cannot delete your own account'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        user.delete()
+        
+        return Response({
+            'success': True,
+            'message': 'User deleted successfully'
+        })
+        
+    except User.DoesNotExist:
+        return Response(
+            {'error': 'User not found'},
+            status=status.HTTP_404_NOT_FOUND
+        )
+    except Exception as e:
+        return Response(
+            {'error': str(e)},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+@csrf_exempt
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+@authentication_classes([CSRFExemptSessionAuthentication])
+def change_password(request):
+    """Change password for authenticated user (especially for agents with temporary password)"""
+    try:
+        old_password = request.data.get('old_password')
+        new_password = request.data.get('new_password')
+        confirm_password = request.data.get('confirm_password')
+        
+        if not new_password or not confirm_password:
+            return Response(
+                {'error': 'New password and confirmation are required'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        if new_password != confirm_password:
+            return Response(
+                {'error': 'New passwords do not match'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        if len(new_password) < 8:
+            return Response(
+                {'error': 'Password must be at least 8 characters long'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        user = request.user
+        
+        # If user must change password, don't require old password
+        if getattr(user, 'must_change_password', False):
+            user.set_password(new_password)
+            user.must_change_password = False
+            user.save()
+            # Re-authenticate user to keep session valid after password change
+            update_session_auth_hash(request, user)
+            # Determine dashboard route based on user role
+            if user.is_agent and not (user.is_staff or user.is_superuser):
+                dashboard_route = '/admin/agent'
+            else:
+                dashboard_route = '/admin'
+            return Response({
+                'success': True,
+                'message': 'Password changed successfully.',
+                'redirect_to_dashboard': True,
+                'dashboard_route': dashboard_route,
+                'user': {
+                    'id': user.id,
+                    'username': user.username,
+                    'email': user.email,
+                    'first_name': user.first_name,
+                    'last_name': user.last_name,
+                    'is_staff': user.is_staff,
+                    'is_superuser': user.is_superuser,
+                    'is_agent': user.is_agent,
+                    'must_change_password': False
+                }
+            })
+        
+        # Otherwise, require old password
+        if not old_password:
+            return Response(
+                {'error': 'Old password is required'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        # Verify old password
+        if not user.check_password(old_password):
+            return Response(
+                {'error': 'Old password is incorrect'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        # Set new password
+        user.set_password(new_password)
+        user.must_change_password = False
+        user.save()
+        # Re-authenticate user to keep session valid after password change
+        update_session_auth_hash(request, user)
+        
+        return Response({
+            'success': True,
+            'message': 'Password changed successfully.'
+        })
+        
+    except Exception as e:
+        return Response(
+            {'error': str(e)},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def agent_analytics(request):
+    """Get analytics data for agents - accessible by staff and agents"""
+    if not (request.user.is_staff or request.user.is_superuser or request.user.is_agent):
+        return Response(
+            {'error': 'You do not have permission to access this endpoint'},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    # If user is an agent, show only their data
+    # If user is staff/admin, show all data
+    
+    if request.user.is_agent:
+        # Agent-specific analytics
+        # For now, show general property analytics
+        # In the future, you can filter by agent if you add agent_id to Property model
+        total_properties = Property.objects.count()
+        available_properties = Property.objects.filter(status='available').count()
+        sold_properties = Property.objects.filter(status='sold').count()
+        rented_properties = Property.objects.filter(status='rented').count()
+        
+        # Price statistics
+        price_stats = Property.objects.aggregate(
+            avg_price=Avg('price'),
+            min_price=Min('price'),
+            max_price=Max('price')
+        )
+        
+        # Property type distribution
+        property_types = Property.objects.values('property_type').annotate(
+            count=Count('id')
+        ).order_by('-count')
+        
+        # Properties by city
+        properties_by_city = Property.objects.values('city').annotate(
+            count=Count('id')
+        ).order_by('-count')[:10]
+        
+        return Response({
+            'properties': {
+                'total': total_properties,
+                'available': available_properties,
+                'sold': sold_properties,
+                'rented': rented_properties,
+            },
+            'price_stats': {
+                'avg_price': float(price_stats['avg_price'] or 0),
+                'min_price': float(price_stats['min_price'] or 0),
+                'max_price': float(price_stats['max_price'] or 0),
+            },
+            'property_types': list(property_types),
+            'by_city': list(properties_by_city),
+        })
+    else:
+        # Admin/staff - return full analytics (same as property_analytics)
+        return property_analytics(request)
+
+
+# Page Management Endpoints
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def list_pages(request):
+    """List all pages - accessible by staff and agents"""
+    if not (request.user.is_staff or request.user.is_superuser):
+        return Response(
+            {'error': 'You do not have permission to view pages'},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    from pages.serializers import PageSerializer
+    pages = Page.objects.all().order_by('order', 'title')
+    serializer = PageSerializer(pages, many=True)
+    return Response(serializer.data)
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def get_page(request, page_id):
+    """Get a single page"""
+    if not (request.user.is_staff or request.user.is_superuser):
+        return Response(
+            {'error': 'You do not have permission to view pages'},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    try:
+        page = Page.objects.get(id=page_id)
+        from pages.serializers import PageSerializer
+        serializer = PageSerializer(page)
+        return Response(serializer.data)
+    except Page.DoesNotExist:
+        return Response(
+            {'error': 'Page not found'},
+            status=status.HTTP_404_NOT_FOUND
+        )
+
+
+@csrf_exempt
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+@authentication_classes([CSRFExemptSessionAuthentication])
+def create_page(request):
+    """Create a new page"""
+    if not (request.user.is_staff or request.user.is_superuser):
+        return Response(
+            {'error': 'You do not have permission to create pages'},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    try:
+        from pages.serializers import PageSerializer
+        serializer = PageSerializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response({
+                'success': True,
+                'page': serializer.data
+            }, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    except Exception as e:
+        return Response(
+            {'error': str(e)},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+@csrf_exempt
+@api_view(['PATCH'])
+@permission_classes([IsAuthenticated])
+@authentication_classes([CSRFExemptSessionAuthentication])
+def update_page(request, page_id):
+    """Update an existing page"""
+    if not (request.user.is_staff or request.user.is_superuser):
+        return Response(
+            {'error': 'You do not have permission to update pages'},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    try:
+        page = Page.objects.get(id=page_id)
+        from pages.serializers import PageSerializer
+        serializer = PageSerializer(page, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save()
+            return Response({
+                'success': True,
+                'page': serializer.data
+            })
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    except Page.DoesNotExist:
+        return Response(
+            {'error': 'Page not found'},
+            status=status.HTTP_404_NOT_FOUND
+        )
+    except Exception as e:
+        return Response(
+            {'error': str(e)},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+@csrf_exempt
+@api_view(['DELETE'])
+@permission_classes([IsAuthenticated])
+@authentication_classes([CSRFExemptSessionAuthentication])
+def delete_page(request, page_id):
+    """Delete a page"""
+    if not (request.user.is_staff or request.user.is_superuser):
+        return Response(
+            {'error': 'You do not have permission to delete pages'},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    try:
+        page = Page.objects.get(id=page_id)
+        page.delete()
+        return Response({
+            'success': True,
+            'message': 'Page deleted successfully'
+        })
+    except Page.DoesNotExist:
+        return Response(
+            {'error': 'Page not found'},
+            status=status.HTTP_404_NOT_FOUND
+        )
+    except Exception as e:
+        return Response(
+            {'error': str(e)},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+# Announcement Management Endpoints
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def list_announcements(request):
+    """List all active announcements - public endpoint"""
+    try:
+        from announcements.serializers import AnnouncementListSerializer
+        announcements = Announcement.objects.filter(is_active=True)
+        serializer = AnnouncementListSerializer(announcements, many=True)
+        return Response(serializer.data)
+    except Exception as e:
+        return Response(
+            {'error': str(e)},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def get_major_announcements(request):
+    """Get active major announcements for popup display - public endpoint"""
+    try:
+        from announcements.serializers import AnnouncementSerializer
+        
+        now = timezone.now()
+        announcements = Announcement.objects.filter(
+            is_major=True,
+            is_active=True
+        ).filter(
+            Q(start_date__isnull=True) | Q(start_date__lte=now)
+        ).filter(
+            Q(end_date__isnull=True) | Q(end_date__gte=now)
+        ).order_by('-created_at')
+        
+        serializer = AnnouncementSerializer(announcements, many=True)
+        return Response(serializer.data)
+    except Exception as e:
+        return Response(
+            {'error': str(e)},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def list_all_announcements(request):
+    """List all announcements for admin management"""
+    if not (request.user.is_staff or request.user.is_superuser):
+        return Response(
+            {'error': 'You do not have permission to view announcements'},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    try:
+        from announcements.serializers import AnnouncementSerializer
+        announcements = Announcement.objects.all().order_by('-created_at')
+        serializer = AnnouncementSerializer(announcements, many=True)
+        return Response(serializer.data)
+    except Exception as e:
+        return Response(
+            {'error': str(e)},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def get_announcement(request, announcement_id):
+    """Get a single announcement"""
+    if not (request.user.is_staff or request.user.is_superuser):
+        return Response(
+            {'error': 'You do not have permission to view announcements'},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    try:
+        announcement = Announcement.objects.get(id=announcement_id)
+        from announcements.serializers import AnnouncementSerializer
+        serializer = AnnouncementSerializer(announcement)
+        return Response(serializer.data)
+    except Announcement.DoesNotExist:
+        return Response(
+            {'error': 'Announcement not found'},
+            status=status.HTTP_404_NOT_FOUND
+        )
+    except Exception as e:
+        return Response(
+            {'error': str(e)},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+@csrf_exempt
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+@authentication_classes([CSRFExemptSessionAuthentication])
+def create_announcement(request):
+    """Create a new announcement"""
+    if not (request.user.is_staff or request.user.is_superuser):
+        return Response(
+            {'error': 'You do not have permission to create announcements'},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    try:
+        from announcements.serializers import AnnouncementSerializer
+        from django.utils.dateparse import parse_datetime
+        
+        # Extract data from request (handles both JSON and FormData)
+        title = request.data.get('title')
+        message = request.data.get('message')
+        url = request.data.get('url')
+        is_major = request.data.get('is_major', 'false')
+        is_active = request.data.get('is_active', 'true')
+        display_duration = request.data.get('display_duration', '5')
+        start_date = request.data.get('start_date')
+        end_date = request.data.get('end_date')
+        image_file = request.FILES.get('image')
+        
+        # Convert string booleans to actual booleans
+        is_major = str(is_major).lower() == 'true' if is_major else False
+        is_active = str(is_active).lower() == 'true' if is_active else True
+        
+        # Convert display_duration to int
+        try:
+            display_duration = int(display_duration) if display_duration else 5
+        except (ValueError, TypeError):
+            display_duration = 5
+        
+        # Parse datetime strings if provided
+        parsed_start_date = None
+        if start_date:
+            try:
+                parsed_start_date = parse_datetime(start_date)
+            except:
+                pass
+        
+        parsed_end_date = None
+        if end_date:
+            try:
+                parsed_end_date = parse_datetime(end_date)
+            except:
+                pass
+        
+        # Prepare data for serializer
+        serializer_data = {
+            'title': title,
+            'message': message,
+            'is_major': is_major,
+            'is_active': is_active,
+            'display_duration': display_duration,
+            'created_by': request.user.id,
+        }
+        
+        if url:
+            serializer_data['url'] = url
+        
+        if parsed_start_date:
+            serializer_data['start_date'] = parsed_start_date
+        if parsed_end_date:
+            serializer_data['end_date'] = parsed_end_date
+        
+        serializer = AnnouncementSerializer(data=serializer_data)
+        if serializer.is_valid():
+            announcement = serializer.save()
+            
+            # Handle image upload
+            if image_file:
+                announcement.image = image_file
+                announcement.save()
+            
+            return Response({
+                'success': True,
+                'announcement': AnnouncementSerializer(announcement).data
+            }, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    except Exception as e:
+        return Response(
+            {'error': str(e)},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+@csrf_exempt
+@api_view(['PATCH'])
+@permission_classes([IsAuthenticated])
+@authentication_classes([CSRFExemptSessionAuthentication])
+def update_announcement(request, announcement_id):
+    """Update an existing announcement"""
+    if not (request.user.is_staff or request.user.is_superuser):
+        return Response(
+            {'error': 'You do not have permission to update announcements'},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    try:
+        announcement = Announcement.objects.get(id=announcement_id)
+        from announcements.serializers import AnnouncementSerializer
+        from django.utils.dateparse import parse_datetime
+        
+        # Extract data from request (handles both JSON and FormData)
+        title = request.data.get('title')
+        message = request.data.get('message')
+        is_major = request.data.get('is_major')
+        is_active = request.data.get('is_active')
+        display_duration = request.data.get('display_duration')
+        start_date = request.data.get('start_date')
+        end_date = request.data.get('end_date')
+        image_file = request.FILES.get('image')
+        
+        # Prepare data for serializer (only include fields that are provided)
+        serializer_data = {}
+        
+        if title is not None:
+            serializer_data['title'] = title
+        if message is not None:
+            serializer_data['message'] = message
+        if is_major is not None:
+            serializer_data['is_major'] = str(is_major).lower() == 'true'
+        if is_active is not None:
+            serializer_data['is_active'] = str(is_active).lower() == 'true'
+        if display_duration is not None:
+            try:
+                serializer_data['display_duration'] = int(display_duration)
+            except (ValueError, TypeError):
+                pass
+        
+        # Parse datetime strings if provided
+        if start_date is not None:
+            if start_date == '':
+                serializer_data['start_date'] = None
+            else:
+                try:
+                    parsed_start_date = parse_datetime(start_date)
+                    if parsed_start_date:
+                        serializer_data['start_date'] = parsed_start_date
+                except:
+                    pass
+        
+        if end_date is not None:
+            if end_date == '':
+                serializer_data['end_date'] = None
+            else:
+                try:
+                    parsed_end_date = parse_datetime(end_date)
+                    if parsed_end_date:
+                        serializer_data['end_date'] = parsed_end_date
+                except:
+                    pass
+        
+        serializer = AnnouncementSerializer(announcement, data=serializer_data, partial=True)
+        if serializer.is_valid():
+            serializer.save()
+            
+            # Handle image upload
+            if image_file:
+                announcement.image = image_file
+                announcement.save()
+            elif 'image' in request.data and request.data.get('image') == '':
+                # Remove image if empty string is sent
+                announcement.image = None
+                announcement.save()
+            
+            return Response({
+                'success': True,
+                'announcement': AnnouncementSerializer(announcement).data
+            })
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    except Announcement.DoesNotExist:
+        return Response(
+            {'error': 'Announcement not found'},
+            status=status.HTTP_404_NOT_FOUND
+        )
+    except Exception as e:
+        return Response(
+            {'error': str(e)},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+@csrf_exempt
+@api_view(['DELETE'])
+@permission_classes([IsAuthenticated])
+@authentication_classes([CSRFExemptSessionAuthentication])
+def delete_announcement(request, announcement_id):
+    """Delete an announcement"""
+    if not (request.user.is_staff or request.user.is_superuser):
+        return Response(
+            {'error': 'You do not have permission to delete announcements'},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    try:
+        announcement = Announcement.objects.get(id=announcement_id)
+        announcement.delete()
+        return Response({
+            'success': True,
+            'message': 'Announcement deleted successfully'
+        })
+    except Announcement.DoesNotExist:
+        return Response(
+            {'error': 'Announcement not found'},
+            status=status.HTTP_404_NOT_FOUND
+        )
+    except Exception as e:
+        return Response(
+            {'error': str(e)},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+# ==================== TESTIMONIALS ENDPOINTS ====================
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def list_testimonials(request):
+    """List all active testimonials - public endpoint"""
+    try:
+        from testimonials.serializers import TestimonialListSerializer
+        testimonials = Testimonial.objects.filter(is_active=True).order_by('-created_at')
+        serializer = TestimonialListSerializer(testimonials, many=True, context={'request': request})
+        return Response(serializer.data)
+    except Exception as e:
+        return Response(
+            {'error': str(e)},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def list_all_testimonials(request):
+    """List all testimonials for admin management"""
+    if not (request.user.is_staff or request.user.is_superuser):
+        return Response(
+            {'error': 'You do not have permission to view testimonials'},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    try:
+        from testimonials.serializers import TestimonialSerializer
+        testimonials = Testimonial.objects.all().order_by('-created_at')
+        serializer = TestimonialSerializer(testimonials, many=True, context={'request': request})
+        return Response(serializer.data)
+    except Exception as e:
+        return Response(
+            {'error': str(e)},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def get_testimonial(request, testimonial_id):
+    """Get a single testimonial"""
+    if not (request.user.is_staff or request.user.is_superuser):
+        return Response(
+            {'error': 'You do not have permission to view testimonials'},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    try:
+        testimonial = Testimonial.objects.get(id=testimonial_id)
+        from testimonials.serializers import TestimonialSerializer
+        serializer = TestimonialSerializer(testimonial, context={'request': request})
+        return Response(serializer.data)
+    except Testimonial.DoesNotExist:
+        return Response(
+            {'error': 'Testimonial not found'},
+            status=status.HTTP_404_NOT_FOUND
+        )
+    except Exception as e:
+        return Response(
+            {'error': str(e)},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+@csrf_exempt
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+@authentication_classes([CSRFExemptSessionAuthentication])
+def create_testimonial(request):
+    """Create a new testimonial"""
+    if not (request.user.is_staff or request.user.is_superuser):
+        return Response(
+            {'error': 'You do not have permission to create testimonials'},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    try:
+        from testimonials.serializers import TestimonialSerializer
+        
+        # Extract data from request (handles both JSON and FormData)
+        name = request.data.get('name')
+        role = request.data.get('role')
+        content = request.data.get('content')
+        rating = request.data.get('rating', '5')
+        is_active = request.data.get('is_active', 'true')
+        company = request.data.get('company', '')
+        image_file = request.FILES.get('image')
+        
+        # Convert string booleans to actual booleans
+        is_active = str(is_active).lower() == 'true' if is_active else True
+        
+        # Convert rating to int
+        try:
+            rating = int(rating) if rating else 5
+            if rating < 1 or rating > 5:
+                rating = 5
+        except (ValueError, TypeError):
+            rating = 5
+        
+        # Validate required fields
+        if not name or not role or not content:
+            return Response(
+                {'error': 'Name, role, and content are required'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        # Create testimonial
+        testimonial = Testimonial.objects.create(
+            name=name,
+            role=role,
+            content=content,
+            rating=rating,
+            is_active=is_active,
+            company=company,
+            created_by=request.user
+        )
+        
+        # Handle image upload
+        if image_file:
+            testimonial.image = image_file
+            testimonial.save()
+        
+        serializer = TestimonialSerializer(testimonial, context={'request': request})
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+        
+    except Exception as e:
+        return Response(
+            {'error': str(e)},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+@csrf_exempt
+@api_view(['PATCH'])
+@permission_classes([IsAuthenticated])
+@authentication_classes([CSRFExemptSessionAuthentication])
+def update_testimonial(request, testimonial_id):
+    """Update an existing testimonial"""
+    if not (request.user.is_staff or request.user.is_superuser):
+        return Response(
+            {'error': 'You do not have permission to update testimonials'},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    try:
+        testimonial = Testimonial.objects.get(id=testimonial_id)
+        from testimonials.serializers import TestimonialSerializer
+        
+        # Extract data from request (handles both JSON and FormData)
+        name = request.data.get('name')
+        role = request.data.get('role')
+        content = request.data.get('content')
+        rating = request.data.get('rating')
+        is_active = request.data.get('is_active')
+        company = request.data.get('company')
+        image_file = request.FILES.get('image')
+        
+        # Update fields if provided
+        if name is not None:
+            testimonial.name = name
+        if role is not None:
+            testimonial.role = role
+        if content is not None:
+            testimonial.content = content
+        if rating is not None:
+            try:
+                rating_int = int(rating)
+                if 1 <= rating_int <= 5:
+                    testimonial.rating = rating_int
+            except (ValueError, TypeError):
+                pass
+        if is_active is not None:
+            testimonial.is_active = str(is_active).lower() == 'true'
+        if company is not None:
+            testimonial.company = company
+        
+        # Handle image upload
+        if image_file:
+            testimonial.image = image_file
+        
+        # Handle image removal (if empty string is sent)
+        if 'image' in request.data and request.data['image'] == '':
+            testimonial.image = None
+        
+        testimonial.save()
+        
+        serializer = TestimonialSerializer(testimonial, context={'request': request})
+        return Response(serializer.data)
+        
+    except Testimonial.DoesNotExist:
+        return Response(
+            {'error': 'Testimonial not found'},
+            status=status.HTTP_404_NOT_FOUND
+        )
+    except Exception as e:
+        return Response(
+            {'error': str(e)},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+@api_view(['DELETE'])
+@permission_classes([IsAuthenticated])
+def delete_testimonial(request, testimonial_id):
+    """Delete a testimonial"""
+    if not (request.user.is_staff or request.user.is_superuser):
+        return Response(
+            {'error': 'You do not have permission to delete testimonials'},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    try:
+        testimonial = Testimonial.objects.get(id=testimonial_id)
+        testimonial.delete()
+        return Response({
+            'success': True,
+            'message': 'Testimonial deleted successfully'
+        })
+    except Testimonial.DoesNotExist:
+        return Response(
+            {'error': 'Testimonial not found'},
+            status=status.HTTP_404_NOT_FOUND
+        )
+    except Exception as e:
+        return Response(
+            {'error': str(e)},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+# Hero Images Management Endpoints
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def list_hero_images(request):
+    """List all hero images - accessible by staff and superusers"""
+    if not (request.user.is_staff or request.user.is_superuser):
+        return Response(
+            {'error': 'You do not have permission to view hero images'},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    from properties.serializers import HeroImageSerializer
+    hero_images = HeroImage.objects.all().order_by('order', 'created_at')
+    serializer = HeroImageSerializer(hero_images, many=True)
+    return Response(serializer.data)
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def get_hero_image(request, hero_image_id):
+    """Get a single hero image - accessible by staff and superusers"""
+    if not (request.user.is_staff or request.user.is_superuser):
+        return Response(
+            {'error': 'You do not have permission to view hero images'},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    try:
+        hero_image = HeroImage.objects.get(id=hero_image_id)
+        from properties.serializers import HeroImageSerializer
+        serializer = HeroImageSerializer(hero_image)
+        return Response(serializer.data)
+    except HeroImage.DoesNotExist:
+        return Response(
+            {'error': 'Hero image not found'},
+            status=status.HTTP_404_NOT_FOUND
+        )
+
+
+@csrf_exempt
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+@authentication_classes([CSRFExemptSessionAuthentication])
+def create_hero_image(request):
+    """Create a new hero image - accessible by staff and superusers"""
+    if not (request.user.is_staff or request.user.is_superuser):
+        return Response(
+            {'error': 'You do not have permission to create hero images'},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    try:
+        # Extract hero image data
+        hero_image_data = {
+            'alt_text': request.data.get('alt_text', ''),
+            'order': int(request.data.get('order', 0)),
+            'is_active': request.data.get('is_active', 'true').lower() == 'true',
+        }
+        
+        # Handle image file
+        image = request.FILES.get('image')
+        if not image:
+            return Response(
+                {'error': 'Image file is required'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        hero_image_data['image'] = image
+        
+        # Create hero image
+        hero_image = HeroImage.objects.create(**hero_image_data)
+        
+        # Return created hero image
+        from properties.serializers import HeroImageSerializer
+        serializer = HeroImageSerializer(hero_image)
+        
+        return Response({
+            'success': True,
+            'hero_image': serializer.data
+        }, status=status.HTTP_201_CREATED)
+        
+    except Exception as e:
+        return Response(
+            {'error': str(e)},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+@csrf_exempt
+@api_view(['PATCH'])
+@permission_classes([IsAuthenticated])
+@authentication_classes([CSRFExemptSessionAuthentication])
+def update_hero_image(request, hero_image_id):
+    """Update an existing hero image - accessible by staff and superusers"""
+    if not (request.user.is_staff or request.user.is_superuser):
+        return Response(
+            {'error': 'You do not have permission to update hero images'},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    try:
+        hero_image = HeroImage.objects.get(id=hero_image_id)
+        
+        # Update fields
+        if 'alt_text' in request.data:
+            hero_image.alt_text = request.data.get('alt_text', '')
+        if 'order' in request.data:
+            hero_image.order = int(request.data.get('order', 0))
+        if 'is_active' in request.data:
+            hero_image.is_active = request.data.get('is_active', 'true').lower() == 'true'
+        
+        # Handle image file update
+        if 'image' in request.FILES:
+            hero_image.image = request.FILES.get('image')
+        elif 'image' in request.data and request.data.get('image') == '':
+            # If empty string is sent, remove the image (optional - you may want to prevent this)
+            pass
+        
+        hero_image.save()
+        
+        from properties.serializers import HeroImageSerializer
+        serializer = HeroImageSerializer(hero_image)
+        return Response(serializer.data)
+        
+    except HeroImage.DoesNotExist:
+        return Response(
+            {'error': 'Hero image not found'},
+            status=status.HTTP_404_NOT_FOUND
+        )
+    except Exception as e:
+        return Response(
+            {'error': str(e)},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+@api_view(['DELETE'])
+@permission_classes([IsAuthenticated])
+def delete_hero_image(request, hero_image_id):
+    """Delete a hero image - accessible by staff and superusers"""
+    if not (request.user.is_staff or request.user.is_superuser):
+        return Response(
+            {'error': 'You do not have permission to delete hero images'},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    try:
+        hero_image = HeroImage.objects.get(id=hero_image_id)
+        hero_image.delete()
+        return Response({
+            'success': True,
+            'message': 'Hero image deleted successfully'
+        })
+    except HeroImage.DoesNotExist:
+        return Response(
+            {'error': 'Hero image not found'},
+            status=status.HTTP_404_NOT_FOUND
+        )
+    except Exception as e:
+        return Response(
+            {'error': str(e)},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+

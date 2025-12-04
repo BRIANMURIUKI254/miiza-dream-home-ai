@@ -1,10 +1,23 @@
 from django.contrib import admin
-from .models import Property, PropertyImage
+from django.utils.html import format_html
+from .models import Property, PropertyImage, HeroImage
 
 
 class PropertyImageInline(admin.TabularInline):
     model = PropertyImage
     extra = 1
+
+
+@admin.action(description='Mark selected properties as featured')
+def make_featured(modeladmin, request, queryset):
+    queryset.update(featured=True)
+    modeladmin.message_user(request, f'{queryset.count()} property(ies) marked as featured.')
+
+
+@admin.action(description='Remove featured status from selected properties')
+def remove_featured(modeladmin, request, queryset):
+    queryset.update(featured=False)
+    modeladmin.message_user(request, f'{queryset.count()} property(ies) removed from featured.')
 
 
 @admin.register(Property)
@@ -14,6 +27,8 @@ class PropertyAdmin(admin.ModelAdmin):
     search_fields = ['title', 'description', 'address', 'city', 'country']
     inlines = [PropertyImageInline]
     readonly_fields = ['created_at', 'updated_at']
+    actions = [make_featured, remove_featured]
+    list_editable = ['featured']  # Allow quick editing from list view
     fieldsets = (
         ('Basic Information', {
             'fields': ('title', 'description', 'property_type', 'status', 'featured')
@@ -35,3 +50,48 @@ class PropertyAdmin(admin.ModelAdmin):
             'classes': ('collapse',)
         }),
     )
+    
+    def featured_badge(self, obj):
+        if obj.featured:
+            return format_html(
+                '<span style="background-color: #3b82f6; color: white; padding: 3px 8px; border-radius: 3px; font-size: 11px;">★ Featured</span>'
+            )
+        return format_html('<span style="color: #999;">—</span>')
+    featured_badge.short_description = 'Featured'
+    featured_badge.admin_order_field = 'featured'
+
+
+@admin.register(HeroImage)
+class HeroImageAdmin(admin.ModelAdmin):
+    list_display = ['id', 'image_preview', 'alt_text', 'order', 'is_active', 'created_at']
+    list_filter = ['is_active', 'created_at']
+    search_fields = ['alt_text']
+    list_editable = ['order', 'is_active']
+    ordering = ['order', 'created_at']
+    
+    fieldsets = (
+        ('Image', {
+            'fields': ('image', 'alt_text')
+        }),
+        ('Display Settings', {
+            'fields': ('order', 'is_active')
+        }),
+        ('Metadata', {
+            'fields': ('created_at', 'updated_at'),
+            'classes': ('collapse',)
+        }),
+    )
+    readonly_fields = ['created_at', 'updated_at']
+    
+    def image_preview(self, obj):
+        """Display a thumbnail preview of the image"""
+        if obj.image:
+            try:
+                return format_html(
+                    '<img src="{}" style="max-width: 100px; max-height: 100px; object-fit: cover;" />',
+                    obj.image.url
+                )
+            except:
+                return format_html('<span>Image unavailable</span>')
+        return format_html('<span>No image</span>')
+    image_preview.short_description = 'Preview'

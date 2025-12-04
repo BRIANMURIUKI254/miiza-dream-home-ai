@@ -7,6 +7,7 @@ class User(AbstractUser):
     is_agent = models.BooleanField(default=False)
     bio = models.TextField(blank=True)
     profile_picture = models.ImageField(upload_to='profiles/', blank=True, null=True)
+    must_change_password = models.BooleanField(default=False, help_text="Require user to change password on next login")
     
     def __str__(self):
         return self.username

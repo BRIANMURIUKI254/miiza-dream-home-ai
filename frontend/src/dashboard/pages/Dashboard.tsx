@@ -1,13 +1,24 @@
+import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDashboardStats, useRecentActivity } from '../hooks/useDashboardStats';
 import { StatCard } from '../components/StatCard';
 import { ActivityFeed } from '../components/ActivityFeed';
 import { Home, TrendingUp, Users, DollarSign, Building2, Calendar, AlertCircle } from 'lucide-react';
+import { useAuth } from '../hooks/useAuth';
+import { isAgentOnly } from '../utils/roleUtils';
 
 export const Dashboard: React.FC = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const { data: stats, isLoading, error } = useDashboardStats();
   const { data: activity, isLoading: activityLoading } = useRecentActivity();
+
+  // Redirect agents to their specific dashboard
+  useEffect(() => {
+    if (user && isAgentOnly(user)) {
+      navigate('/admin/agent', { replace: true });
+    }
+  }, [user, navigate]);
 
   if (isLoading) {
     return (
@@ -21,9 +32,9 @@ export const Dashboard: React.FC = () => {
   }
 
   return (
-    <div className="p-6 space-y-6 bg-gray-50 min-h-screen">
-      <div>
-        <h1 className="text-3xl font-bold text-gray-900">Dashboard Overview</h1>
+    <div className="p-8 space-y-6 min-h-full">
+      <div className="mb-6">
+        <h1 className="text-3xl font-bold text-gray-900 mb-2">Dashboard Overview</h1>
         <p className="text-gray-600">Welcome back! Here's what's happening today.</p>
       </div>
 

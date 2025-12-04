@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { Send, Phone, Mail, MapPin } from "lucide-react";
+import { Send, Phone, Mail, MapPin, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { Label } from "@/components/ui/label";
 import { motion } from "framer-motion";
+import { contactsApi } from "@/services/api";
 
 const ContactForm = () => {
   const [formData, setFormData] = useState({
@@ -15,11 +16,29 @@ const ContactForm = () => {
     propertyType: "",
     message: "",
   });
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    toast.success("Thank you! We'll contact you soon.");
-    setFormData({ name: "", email: "", phone: "", propertyType: "", message: "" });
+    setIsSubmitting(true);
+
+    try {
+      await contactsApi.submit({
+        name: formData.name,
+        email: formData.email,
+        phone: formData.phone,
+        propertyType: formData.propertyType,
+        message: formData.message,
+      });
+      
+      toast.success("Thank you! We'll contact you soon.");
+      setFormData({ name: "", email: "", phone: "", propertyType: "", message: "" });
+    } catch (error) {
+      console.error("Error submitting contact form:", error);
+      toast.error(error instanceof Error ? error.message : "Failed to submit form. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -172,9 +191,19 @@ const ContactForm = () => {
                 <Button
                   type="submit"
                   className="w-full bg-accent hover:bg-accent/90 mt-2"
+                  disabled={isSubmitting}
                 >
-                  <Send className="mr-2 h-4 w-4" />
-                  Send Message
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Sending...
+                    </>
+                  ) : (
+                    <>
+                      <Send className="mr-2 h-4 w-4" />
+                      Send Message
+                    </>
+                  )}
                 </Button>
               </form>
             </motion.div>

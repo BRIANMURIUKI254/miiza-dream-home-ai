@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
+import { useQueryClient } from '@tanstack/react-query';
 import { Building2, X, Image as ImageIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -36,6 +37,7 @@ interface PropertyFormData {
 export const EditProperty: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [mainImage, setMainImage] = useState<File | null>(null);
   const [images, setImages] = useState<File[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -45,6 +47,17 @@ export const EditProperty: React.FC = () => {
   const propertyType = watch('property_type');
   const isForSale = watch('is_for_sale');
   const isForRent = watch('is_for_rent');
+  const [isAirbnb, setIsAirbnb] = useState(false);
+
+  // Auto-check Airbnb when property type is airbnb
+  useEffect(() => {
+    if (propertyType === 'airbnb') {
+      setIsAirbnb(true);
+      setValue('is_for_rent', true);
+    } else {
+      setIsAirbnb(false);
+    }
+  }, [propertyType, setValue]);
 
   useEffect(() => {
     // Fetch property data
@@ -76,6 +89,11 @@ export const EditProperty: React.FC = () => {
         setValue('is_for_rent', property.is_for_rent || false);
         setValue('featured', property.featured || false);
         setValue('amenities', property.amenities || []);
+        
+        // Set Airbnb state if property type is airbnb
+        if (property.property_type === 'airbnb') {
+          setIsAirbnb(true);
+        }
       } catch (error) {
         toast.error('Failed to load property');
         navigate('/admin/properties');
@@ -144,6 +162,12 @@ export const EditProperty: React.FC = () => {
       const result = await response.json();
 
       if (response.ok) {
+        // Invalidate queries to refresh the properties list
+        queryClient.invalidateQueries({ queryKey: ['dashboard', 'properties'] });
+        queryClient.invalidateQueries({ queryKey: ['dashboard', 'stats'] });
+        queryClient.invalidateQueries({ queryKey: ['dashboard', 'analytics'] });
+        queryClient.invalidateQueries({ queryKey: ['dashboard', 'activity'] });
+        
         toast.success('Property updated successfully!');
         navigate('/admin/properties');
       } else {
@@ -220,11 +244,10 @@ export const EditProperty: React.FC = () => {
                 <SelectContent>
                   <SelectItem value="apartment">Apartment</SelectItem>
                   <SelectItem value="house">House</SelectItem>
-                  <SelectItem value="villa">Villa</SelectItem>
+                  <SelectItem value="airbnb">Airbnb</SelectItem>
                   <SelectItem value="commercial">Commercial</SelectItem>
                   <SelectItem value="office">Office</SelectItem>
-                  <SelectItem value="land">Land</SelectItem>
-                  <SelectItem value="airbnb">Airbnb</SelectItem>
+                  <SelectItem value="traditional_home">Traditional Home</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -242,6 +265,7 @@ export const EditProperty: React.FC = () => {
                   <SelectItem value="sold">Sold</SelectItem>
                   <SelectItem value="rented">Rented</SelectItem>
                   <SelectItem value="pending">Pending</SelectItem>
+                  <SelectItem value="development">Development</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -374,6 +398,20 @@ export const EditProperty: React.FC = () => {
               />
               <Label htmlFor="featured">Featured</Label>
             </div>
+            <div className="flex items-center space-x-2">
+              <Checkbox
+                id="airbnb"
+                checked={isAirbnb}
+                onCheckedChange={(checked) => {
+                  setIsAirbnb(checked as boolean);
+                  if (checked) {
+                    setValue('property_type', 'airbnb');
+                    setValue('is_for_rent', true);
+                  }
+                }}
+              />
+              <Label htmlFor="airbnb">Airbnb</Label>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -386,7 +424,7 @@ export const EditProperty: React.FC = () => {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="KSH">KSh (Kenyan Shilling)</SelectItem>
+                  <SelectItem value="KSH">KSH (Kenyan Shilling)</SelectItem>
                   <SelectItem value="USD">USD (US Dollar)</SelectItem>
                   <SelectItem value="EUR">EUR (Euro)</SelectItem>
                   <SelectItem value="GBP">GBP (British Pound)</SelectItem>
@@ -407,7 +445,9 @@ export const EditProperty: React.FC = () => {
 
             {isForRent && (
               <div>
-                <Label htmlFor="rental_price_per_night">Rental Price per Night</Label>
+                <Label htmlFor="rental_price_per_night">
+                  {isAirbnb ? 'Rental Price per Night' : 'Rental Price per Month'}
+                </Label>
                 <Input
                   id="rental_price_per_night"
                   type="number"
@@ -510,7 +550,7 @@ export const EditProperty: React.FC = () => {
           <Button
             type="button"
             variant="outline"
-            onClick={() => navigate('/dashboard/properties')}
+            onClick={() => navigate('/admin/properties')}
           >
             Cancel
           </Button>

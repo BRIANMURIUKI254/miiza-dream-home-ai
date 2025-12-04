@@ -1,9 +1,12 @@
 from rest_framework import viewsets, filters, status
-from rest_framework.decorators import action
+from rest_framework.decorators import action, api_view
 from rest_framework.response import Response
 from django.db.models import Q
-from .models import Property
-from .serializers import PropertySerializer, PropertyListSerializer
+from django.http import HttpResponse
+from django.views.decorators.cache import cache_control
+import requests
+from .models import Property, HeroImage
+from .serializers import PropertySerializer, PropertyListSerializer, HeroImageSerializer
 
 
 class PropertyViewSet(viewsets.ModelViewSet):
@@ -48,6 +51,11 @@ class PropertyViewSet(viewsets.ModelViewSet):
         featured = self.request.query_params.get('featured', None)
         if featured is not None:
             queryset = queryset.filter(featured=featured.lower() == 'true')
+            # When filtering by featured, order by featured first, then by created_at
+            queryset = queryset.order_by('-featured', '-created_at')
+        else:
+            # Default ordering: featured first, then by created_at
+            queryset = queryset.order_by('-featured', '-created_at')
         
         # Bedroom filter
         bedrooms = self.request.query_params.get('bedrooms', None)
@@ -102,10 +110,31 @@ class PropertyViewSet(viewsets.ModelViewSet):
             return PropertyListSerializer
         return PropertySerializer
     
+    def list(self, request, *args, **kwargs):
+        """Override list to handle limit parameter"""
+        queryset = self.filter_queryset(self.get_queryset())
+        
+        # Handle limit parameter
+        limit = request.query_params.get('limit', None)
+        if limit:
+            try:
+                limit = int(limit)
+                queryset = queryset[:limit]
+            except ValueError:
+                pass
+        
+        page = self.paginate_queryset(queryset)
+        if page is not None:
+            serializer = self.get_serializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
+        
+        serializer = self.get_serializer(queryset, many=True)
+        return Response(serializer.data)
+    
     @action(detail=False, methods=['get'])
     def featured(self, request):
         """Get featured properties"""
-        featured_properties = self.get_queryset().filter(featured=True)
+        featured_properties = self.get_queryset().filter(featured=True).order_by('-created_at')
         serializer = PropertyListSerializer(featured_properties, many=True)
         return Response(serializer.data)
     
@@ -140,3 +169,59 @@ class PropertyViewSet(viewsets.ModelViewSet):
         properties = self.get_queryset().filter(city__iexact=city)
         serializer = PropertyListSerializer(properties, many=True)
         return Response(serializer.data)
+
+
+@api_view(['GET'])
+@cache_control(max_age=3600)  # Cache for 1 hour
+def proxy_image(request, image_path):
+    """
+    Proxy Firebase Storage images to avoid CORS issues
+    """
+    from urllib.parse import quote, unquote
+    import os
+    
+    try:
+        # Django URL routing decodes the path parameter, so we need to re-encode it for Firebase
+        # Decode first to handle any double-encoding, then encode properly for Firebase
+        decoded_path = unquote(image_path)
+        # Re-encode for Firebase Storage URL (Firebase expects URL-encoded paths)
+        encoded_path = quote(decoded_path, safe='')
+        
+        # Construct Firebase Storage URL
+        bucket_name = os.environ.get('FIREBASE_STORAGE_BUCKET', 'automotive-5f3b5.firebasestorage.app')
+        firebase_url = f"https://firebasestorage.googleapis.com/v0/b/{bucket_name}/o/{encoded_path}?alt=media"
+        
+        # Fetch the image from Firebase
+        response = requests.get(firebase_url, timeout=10, stream=True, allow_redirects=True)
+        
+        if response.status_code == 200:
+            # Set CORS headers
+            http_response = HttpResponse(
+                response.content,
+                content_type=response.headers.get('Content-Type', 'image/jpeg')
+            )
+            http_response['Access-Control-Allow-Origin'] = '*'
+            http_response['Access-Control-Allow-Methods'] = 'GET, OPTIONS'
+            http_response['Access-Control-Allow-Headers'] = 'Content-Type'
+            http_response['Cache-Control'] = 'public, max-age=3600'
+            return http_response
+        else:
+            return HttpResponse(f'Image not found (Status: {response.status_code})', status=404)
+    except requests.exceptions.RequestException as e:
+        return HttpResponse(f'Error loading image: {str(e)}', status=500)
+    except Exception as e:
+        return HttpResponse(f'Error: {str(e)}', status=500)
+
+
+class HeroImageViewSet(viewsets.ReadOnlyModelViewSet):
+    """
+    ViewSet for hero section images.
+    Only allows GET requests (read-only) for public access.
+    """
+    queryset = HeroImage.objects.filter(is_active=True)
+    serializer_class = HeroImageSerializer
+    permission_classes = []  # Public access
+    
+    def get_queryset(self):
+        """Return only active hero images, ordered by display order"""
+        return HeroImage.objects.filter(is_active=True).order_by('order', 'created_at')

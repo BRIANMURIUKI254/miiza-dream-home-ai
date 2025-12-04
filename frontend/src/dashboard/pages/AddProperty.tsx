@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
+import { useQueryClient } from '@tanstack/react-query';
 import { Building2, X, Image as ImageIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { dashboardApi } from '../services/dashboardApi';
@@ -36,9 +37,14 @@ interface PropertyFormData {
 
 export const AddProperty: React.FC = () => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [mainImage, setMainImage] = useState<File | null>(null);
+  const [mainImagePreview, setMainImagePreview] = useState<string | null>(null);
   const [images, setImages] = useState<File[]>([]);
+  const [imagePreviews, setImagePreviews] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const mainImagePreviewRef = useRef<string | null>(null);
+  const imagePreviewsRef = useRef<string[]>([]);
   const { register, handleSubmit, formState: { errors }, setValue, watch } = useForm<PropertyFormData>({
     defaultValues: {
       property_type: 'apartment',
@@ -61,22 +67,73 @@ export const AddProperty: React.FC = () => {
   const propertyType = watch('property_type');
   const isForSale = watch('is_for_sale');
   const isForRent = watch('is_for_rent');
+  const [isAirbnb, setIsAirbnb] = useState(false);
+
+  // Auto-check Airbnb when property type is airbnb
+  useEffect(() => {
+    if (propertyType === 'airbnb') {
+      setIsAirbnb(true);
+      setValue('is_for_rent', true);
+    }
+  }, [propertyType, setValue]);
 
   const handleMainImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
-      setMainImage(e.target.files[0]);
+      const file = e.target.files[0];
+      // Clean up previous preview URL
+      if (mainImagePreviewRef.current) {
+        URL.revokeObjectURL(mainImagePreviewRef.current);
+      }
+      setMainImage(file);
+      const previewUrl = URL.createObjectURL(file);
+      setMainImagePreview(previewUrl);
+      mainImagePreviewRef.current = previewUrl;
     }
   };
 
   const handleImagesChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
-      setImages(Array.from(e.target.files));
+      const newImages = Array.from(e.target.files);
+      // Clean up previous preview URLs
+      imagePreviewsRef.current.forEach(url => URL.revokeObjectURL(url));
+      setImages(newImages);
+      const previewUrls = newImages.map(img => URL.createObjectURL(img));
+      setImagePreviews(previewUrls);
+      imagePreviewsRef.current = previewUrls;
     }
   };
 
   const removeImage = (index: number) => {
-    setImages(images.filter((_, i) => i !== index));
+    // Clean up the preview URL
+    if (imagePreviewsRef.current[index]) {
+      URL.revokeObjectURL(imagePreviewsRef.current[index]);
+    }
+    const newImages = images.filter((_, i) => i !== index);
+    const newPreviews = imagePreviews.filter((_, i) => i !== index);
+    setImages(newImages);
+    setImagePreviews(newPreviews);
+    imagePreviewsRef.current = newPreviews;
   };
+
+  const removeMainImage = () => {
+    // Clean up the preview URL
+    if (mainImagePreviewRef.current) {
+      URL.revokeObjectURL(mainImagePreviewRef.current);
+    }
+    setMainImage(null);
+    setMainImagePreview(null);
+    mainImagePreviewRef.current = null;
+  };
+
+  // Cleanup all object URLs on unmount
+  useEffect(() => {
+    return () => {
+      if (mainImagePreviewRef.current) {
+        URL.revokeObjectURL(mainImagePreviewRef.current);
+      }
+      imagePreviewsRef.current.forEach(url => URL.revokeObjectURL(url));
+    };
+  }, []);
 
   const onSubmit = async (data: PropertyFormData) => {
     setIsSubmitting(true);
@@ -111,8 +168,19 @@ export const AddProperty: React.FC = () => {
 
       const result = await dashboardApi.createProperty(formData);
 
-      toast.success('Property created successfully!');
-      navigate('/admin/properties');
+      if (result.success) {
+        // Invalidate queries to refresh the properties list
+        queryClient.invalidateQueries({ queryKey: ['dashboard', 'properties'] });
+        queryClient.invalidateQueries({ queryKey: ['dashboard', 'stats'] });
+        queryClient.invalidateQueries({ queryKey: ['dashboard', 'analytics'] });
+        queryClient.invalidateQueries({ queryKey: ['dashboard', 'activity'] });
+        
+        toast.success('Property created successfully!');
+        // Redirect to properties list page
+        navigate('/admin/properties', { replace: true });
+      } else {
+        throw new Error(result.error || 'Failed to create property');
+      }
     } catch (error: any) {
       toast.error(error.message || 'Failed to create property. Please try again.');
     } finally {
@@ -176,11 +244,10 @@ export const AddProperty: React.FC = () => {
                 <SelectContent>
                   <SelectItem value="apartment">Apartment</SelectItem>
                   <SelectItem value="house">House</SelectItem>
-                  <SelectItem value="villa">Villa</SelectItem>
+                  <SelectItem value="airbnb">Airbnb</SelectItem>
                   <SelectItem value="commercial">Commercial</SelectItem>
                   <SelectItem value="office">Office</SelectItem>
-                  <SelectItem value="land">Land</SelectItem>
-                  <SelectItem value="airbnb">Airbnb</SelectItem>
+                  <SelectItem value="traditional_home">Traditional Home</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -199,6 +266,7 @@ export const AddProperty: React.FC = () => {
                   <SelectItem value="sold">Sold</SelectItem>
                   <SelectItem value="rented">Rented</SelectItem>
                   <SelectItem value="pending">Pending</SelectItem>
+                  <SelectItem value="development">Development</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -331,6 +399,20 @@ export const AddProperty: React.FC = () => {
               />
               <Label htmlFor="featured">Featured</Label>
             </div>
+            <div className="flex items-center space-x-2">
+              <Checkbox
+                id="airbnb"
+                checked={isAirbnb}
+                onCheckedChange={(checked) => {
+                  setIsAirbnb(checked as boolean);
+                  if (checked) {
+                    setValue('property_type', 'airbnb');
+                    setValue('is_for_rent', true);
+                  }
+                }}
+              />
+              <Label htmlFor="airbnb">Airbnb</Label>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -344,7 +426,7 @@ export const AddProperty: React.FC = () => {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="KSH">KSh (Kenyan Shilling)</SelectItem>
+                  <SelectItem value="KSH">KSH (Kenyan Shilling)</SelectItem>
                   <SelectItem value="USD">USD (US Dollar)</SelectItem>
                   <SelectItem value="EUR">EUR (Euro)</SelectItem>
                   <SelectItem value="GBP">GBP (British Pound)</SelectItem>
@@ -365,7 +447,9 @@ export const AddProperty: React.FC = () => {
 
             {isForRent && (
               <div>
-                <Label htmlFor="rental_price_per_night">Rental Price per Night</Label>
+                <Label htmlFor="rental_price_per_night">
+                  {isAirbnb ? 'Rental Price per Night' : 'Rental Price per Month'}
+                </Label>
                 <Input
                   id="rental_price_per_night"
                   type="number"
@@ -390,18 +474,33 @@ export const AddProperty: React.FC = () => {
                 type="file"
                 accept="image/*"
                 onChange={handleMainImageChange}
+                className="cursor-pointer"
               />
               {mainImage && (
-                <div className="mt-2 flex items-center gap-2">
-                  <ImageIcon className="w-5 h-5 text-gray-400" />
-                  <span className="text-sm text-gray-600">{mainImage.name}</span>
-                  <button
-                    type="button"
-                    onClick={() => setMainImage(null)}
-                    className="text-red-500 hover:text-red-700"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
+                <div className="mt-4">
+                  <p className="text-sm font-medium text-gray-700 mb-2">Main Image Preview:</p>
+                  <div className="relative inline-block group">
+                    <div className="w-64 h-64 rounded-lg overflow-hidden border-2 border-gray-200 bg-gray-100">
+                      {mainImagePreview && (
+                        <img
+                          src={mainImagePreview}
+                          alt="Main image preview"
+                          className="w-full h-full object-cover"
+                        />
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={removeMainImage}
+                      className="absolute top-2 right-2 bg-red-500 text-white rounded-full p-2 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-600"
+                      title="Remove image"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                    <p className="text-xs text-gray-600 mt-2 truncate" title={mainImage.name}>
+                      {mainImage.name}
+                    </p>
+                  </div>
                 </div>
               )}
             </div>
@@ -409,6 +508,7 @@ export const AddProperty: React.FC = () => {
 
           <div>
             <Label htmlFor="images">Additional Images</Label>
+            <p className="text-sm text-gray-500 mb-2">You can select multiple images at once</p>
             <div className="mt-2">
               <Input
                 id="images"
@@ -416,22 +516,39 @@ export const AddProperty: React.FC = () => {
                 accept="image/*"
                 multiple
                 onChange={handleImagesChange}
+                className="cursor-pointer"
               />
               {images.length > 0 && (
-                <div className="mt-2 space-y-2">
-                  {images.map((image, index) => (
-                    <div key={index} className="flex items-center gap-2 p-2 bg-gray-50 rounded">
-                      <ImageIcon className="w-4 h-4 text-gray-400" />
-                      <span className="text-sm text-gray-600 flex-1">{image.name}</span>
-                      <button
-                        type="button"
-                        onClick={() => removeImage(index)}
-                        className="text-red-500 hover:text-red-700"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
-                  ))}
+                <div className="mt-4">
+                  <p className="text-sm font-medium text-gray-700 mb-2">
+                    {images.length} image{images.length !== 1 ? 's' : ''} selected:
+                  </p>
+                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                    {images.map((image, index) => (
+                      <div key={index} className="relative group">
+                        <div className="aspect-square rounded-lg overflow-hidden border-2 border-gray-200 bg-gray-100">
+                          {imagePreviews[index] && (
+                            <img
+                              src={imagePreviews[index]}
+                              alt={`Preview ${index + 1}`}
+                              className="w-full h-full object-cover"
+                            />
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => removeImage(index)}
+                          className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-600"
+                          title="Remove image"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                        <p className="text-xs text-gray-600 mt-1 truncate" title={image.name}>
+                          {image.name}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>

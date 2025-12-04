@@ -6,6 +6,7 @@ import ContactForm from "@/components/ContactForm";
 import TestimonialsSection from "@/components/TestimonialsSection";
 import Footer from "@/components/Footer";
 import Chatbot from "@/components/Chatbot";
+import { AnnouncementPopup } from "@/components/AnnouncementPopup";
 
 const Index = () => {
   return (
@@ -18,6 +19,7 @@ const Index = () => {
       <TestimonialsSection />
       <Footer />
       <Chatbot />
+      <AnnouncementPopup />
     </div>
   );
 };

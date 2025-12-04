@@ -40,6 +40,10 @@ db.sqlite3-journal
 .env
 .env.local
 
+# Firebase credentials
+firebase-credentials.json
+*firebase*.json
+
 # IDE
 .vscode/
 .idea/

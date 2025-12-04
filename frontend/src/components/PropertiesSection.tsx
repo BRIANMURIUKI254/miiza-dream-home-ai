@@ -1,169 +1,34 @@
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import PropertyCard from "./PropertyCard";
 import { motion } from "framer-motion";
-import heroImage1 from "@/assets/hero-property-1.jpg";
-import heroImage2 from "@/assets/hero-property-2.jpg";
-import heroImage3 from "@/assets/hero-property-3.jpg";
-
-const properties = [
-  {
-    id: 1,
-    image: heroImage1,
-    title: "Langata Heritage House",
-    location: "Nairobi, Kenya",
-    price: "USD 150 /night",
-    bedrooms: 3,
-    bathrooms: 2,
-    area: "1,800 sqft",
-    type: "rent" as const,
-    propertyType: "House",
-    guests: 6,
-  },
-  {
-    id: 2,
-    image: heroImage2,
-    title: "Kasarani Family Villa",
-    location: "Nairobi, Kenya",
-    price: "USD 200 /night",
-    bedrooms: 5,
-    bathrooms: 3,
-    area: "2,500 sqft",
-    type: "rent" as const,
-    propertyType: "Villa",
-    guests: 10,
-  },
-  {
-    id: 3,
-    image: heroImage3,
-    title: "Westlands Business Suite",
-    location: "Nairobi, Kenya",
-    price: "USD 180 /night",
-    bedrooms: 2,
-    bathrooms: 2,
-    area: "1,200 sqft",
-    type: "rent" as const,
-    propertyType: "Apartment",
-    guests: 4,
-  },
-  {
-    id: 4,
-    image: heroImage1,
-    title: "Historic Swahili House",
-    location: "Mombasa, Kenya",
-    price: "USD 120 /night",
-    bedrooms: 3,
-    bathrooms: 2,
-    area: "1,600 sqft",
-    type: "rent" as const,
-    propertyType: "Traditional_home",
-    guests: 6,
-  },
-  {
-    id: 5,
-    image: heroImage2,
-    title: "Nyali Beach Villa",
-    location: "Mombasa, Kenya",
-    price: "USD 250 /night",
-    bedrooms: 4,
-    bathrooms: 3,
-    area: "2,200 sqft",
-    type: "rent" as const,
-    propertyType: "Villa",
-    guests: 8,
-  },
-  {
-    id: 6,
-    image: heroImage3,
-    title: "Umoja Wellness Retreat",
-    location: "Nairobi, Kenya",
-    price: "USD 130 /night",
-    bedrooms: 2,
-    bathrooms: 2,
-    area: "1,100 sqft",
-    type: "rent" as const,
-    propertyType: "House",
-    guests: 4,
-  },
-  {
-    id: 7,
-    image: heroImage1,
-    title: "Mayfair Luxury Apartment",
-    location: "London, United Kingdom",
-    price: "USD 450 /night",
-    bedrooms: 3,
-    bathrooms: 2,
-    area: "1,500 sqft",
-    type: "rent" as const,
-    propertyType: "Apartment",
-    guests: 6,
-  },
-  {
-    id: 8,
-    image: heroImage2,
-    title: "Dubai Marina Penthouse",
-    location: "Dubai, UAE",
-    price: "USD 800 /night",
-    bedrooms: 4,
-    bathrooms: 3,
-    area: "3,200 sqft",
-    type: "rent" as const,
-    propertyType: "Apartment",
-    guests: 8,
-  },
-  {
-    id: 9,
-    image: heroImage3,
-    title: "Manhattan Skyline Suite",
-    location: "New York, USA",
-    price: "USD 650 /night",
-    bedrooms: 2,
-    bathrooms: 2,
-    area: "1,200 sqft",
-    type: "rent" as const,
-    propertyType: "Apartment",
-    guests: 4,
-  },
-  {
-    id: 10,
-    image: heroImage1,
-    title: "Cape Town Waterfront Villa",
-    location: "Cape Town, South Africa",
-    price: "USD 320 /night",
-    bedrooms: 4,
-    bathrooms: 3,
-    area: "2,800 sqft",
-    type: "rent" as const,
-    propertyType: "Villa",
-    guests: 8,
-  },
-  {
-    id: 11,
-    image: heroImage2,
-    title: "Lagos Island Penthouse",
-    location: "Lagos, Nigeria",
-    price: "USD 280 /night",
-    bedrooms: 3,
-    bathrooms: 2,
-    area: "2,100 sqft",
-    type: "rent" as const,
-    propertyType: "Apartment",
-    guests: 6,
-  },
-  {
-    id: 12,
-    image: heroImage3,
-    title: "Cairo Nile View Apartment",
-    location: "Cairo, Egypt",
-    price: "USD 180 /night",
-    bedrooms: 2,
-    bathrooms: 2,
-    area: "1,400 sqft",
-    type: "rent" as const,
-    propertyType: "Apartment",
-    guests: 4,
-  },
-];
+import { propertiesApi, getPropertyImageUrl, formatPropertyPrice, type Property } from "@/services/api";
+import { Loader2, ArrowRight, Star } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 const PropertiesSection = () => {
+  const navigate = useNavigate();
+  const [properties, setProperties] = useState<Property[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchFeaturedProperties = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        const featuredProperties = await propertiesApi.getFeatured(8);
+        setProperties(featuredProperties);
+      } catch (err) {
+        console.error("Error fetching featured properties:", err);
+        setError(err instanceof Error ? err.message : "Failed to load properties");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchFeaturedProperties();
+  }, []);
   const containerVariants = {
     hidden: { opacity: 0 },
     visible: {
@@ -184,25 +49,93 @@ const PropertiesSection = () => {
           transition={{ duration: 0.6 }}
           className="text-center mb-12 sm:mb-16"
         >
-          <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-4 sm:mb-6 text-foreground">
-            Featured Properties
-          </h2>
-          <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto">
+          <div className="flex items-center justify-center gap-2 mb-4">
+            <Star className="h-6 w-6 text-primary fill-primary" />
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-foreground">
+              Featured Properties
+            </h2>
+            <Star className="h-6 w-6 text-primary fill-primary" />
+          </div>
+          <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto mb-6">
             Discover our handpicked selection of premium properties
           </p>
+          {properties.length > 0 && (
+            <Button
+              onClick={() => navigate("/properties")}
+              variant="outline"
+              className="mt-4"
+            >
+              View All Properties
+              <ArrowRight className="ml-2 h-4 w-4" />
+            </Button>
+          )}
         </motion.div>
 
-        <motion.div
-          variants={containerVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: "-100px" }}
-          className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 max-w-7xl mx-auto"
-        >
-          {properties.map((property) => (
-            <PropertyCard key={property.id} {...property} />
-          ))}
-        </motion.div>
+        {loading ? (
+          <div className="flex justify-center items-center py-12">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          </div>
+        ) : error ? (
+          <div className="text-center py-12">
+            <p className="text-muted-foreground">Unable to load properties. Please try again later.</p>
+          </div>
+        ) : properties.length === 0 ? (
+          <div className="text-center py-12">
+            <p className="text-muted-foreground mb-4">No featured properties available at the moment.</p>
+            <Button
+              onClick={() => navigate("/properties")}
+              variant="outline"
+            >
+              Browse All Properties
+              <ArrowRight className="ml-2 h-4 w-4" />
+            </Button>
+          </div>
+        ) : (
+          <>
+            <motion.div
+              variants={containerVariants}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, margin: "-100px" }}
+              className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 max-w-7xl mx-auto"
+            >
+              {properties.map((property) => (
+                <PropertyCard
+                  key={property.id}
+                  id={property.id}
+                  image={getPropertyImageUrl(property)}
+                  title={property.title}
+                  location={property.location}
+                  price={formatPropertyPrice(property)}
+                  bedrooms={property.bedrooms}
+                  bathrooms={property.bathrooms}
+                  area={property.area}
+                  type={property.type}
+                  propertyType={property.property_type}
+                  guests={property.guests || property.max_guests}
+                />
+              ))}
+            </motion.div>
+            {properties.length >= 8 && (
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.6, delay: 0.3 }}
+                className="text-center mt-12"
+              >
+                <Button
+                  onClick={() => navigate("/properties")}
+                  size="lg"
+                  className="px-8"
+                >
+                  View All Properties
+                  <ArrowRight className="ml-2 h-5 w-5" />
+                </Button>
+              </motion.div>
+            )}
+          </>
+        )}
       </div>
     </section>
   );

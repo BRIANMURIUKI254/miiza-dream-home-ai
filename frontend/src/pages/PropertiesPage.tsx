@@ -39,7 +39,7 @@ import {
   Landmark,
   Hotel
 } from "lucide-react";
-import { mockProperties } from "@/data/mockProperties";
+import { propertiesApi, viewingRequestsApi, getPropertyImageUrl, formatPropertyPrice, type Property } from "@/services/api";
 
 // Mock data for properties (using shared data from @/data/mockProperties)
 
@@ -73,6 +73,17 @@ const locations = [
   "Mayfair", "Marina", "Manhattan", "Waterfront", "Island", "Nile View"
 ];
 
+const neighbourhoods = [
+  "Westlands", "Karen", "Kilimani", "CBD", "Runda", "Kileleshwa", 
+  "Lavington", "Muthaiga", "Spring Valley", "Nyari", "Parklands",
+  "Ngong Road", "Langata", "South B", "South C", "Embakasi", "Eastleigh"
+];
+
+const developments = [
+  "New Development", "Off-Plan", "Pre-Launch", "Under Construction", 
+  "Completed", "Gated Community", "Mixed-Use Development"
+];
+
 const amenities = [
   "Security", "Parking", "Pool", "Gym", "Garden", "Balcony", 
   "Pet-friendly", "Air Conditioning", "Furnished", "WiFi"
@@ -80,9 +91,10 @@ const amenities = [
 
 const PropertiesPage = () => {
   const navigate = useNavigate();
-  const [properties, setProperties] = useState(mockProperties);
-  const [filteredProperties, setFilteredProperties] = useState(mockProperties);
-  const [loading, setLoading] = useState(false);
+  const [properties, setProperties] = useState<Property[]>([]);
+  const [filteredProperties, setFilteredProperties] = useState<Property[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [initialLoad, setInitialLoad] = useState(true);
   const [viewMode, setViewMode] = useState<'grid' | 'list' | 'map'>('grid');
   const [showFilters, setShowFilters] = useState(false);
   const [savedProperties, setSavedProperties] = useState<number[]>([]);
@@ -98,7 +110,10 @@ const PropertiesPage = () => {
     bedrooms: [] as number[],
     bathrooms: [] as number[],
     amenities: [] as string[],
-    sortBy: "newest"
+    sortBy: "newest",
+    buySell: "" as "" | "buy" | "sell" | "rent",
+    neighbourhood: [] as string[],
+    development: [] as string[]
   });
 
   const [currentImageIndex, setCurrentImageIndex] = useState<{[key: number]: number}>({});
@@ -116,23 +131,66 @@ const PropertiesPage = () => {
   const [showPhotoGallery, setShowPhotoGallery] = useState<number | null>(null);
   const [galleryImageIndex, setGalleryImageIndex] = useState(0);
 
+  // Fetch properties from API
+  useEffect(() => {
+    const fetchProperties = async () => {
+      try {
+        setLoading(true);
+        const fetchedProperties = await propertiesApi.getAll();
+        // Debug: Check first property's image data
+        if (fetchedProperties.length > 0 && process.env.NODE_ENV === 'development') {
+          const firstProp = fetchedProperties[0];
+          const imageUrl = getPropertyImageUrl(firstProp);
+          console.log('First property image data:', {
+            id: firstProp.id,
+            title: firstProp.title,
+            image: firstProp.image,
+            main_image: firstProp.main_image,
+            images: firstProp.images,
+            imageUrl: imageUrl,
+            imageUrlLength: imageUrl.length,
+            isValidUrl: imageUrl.startsWith('http'),
+          });
+          
+          // Test if image URL is accessible
+          if (imageUrl.startsWith('http')) {
+            const testImg = new Image();
+            testImg.onload = () => console.log('✅ Image URL is valid and accessible:', imageUrl);
+            testImg.onerror = () => console.error('❌ Image URL failed to load:', imageUrl);
+            testImg.src = imageUrl;
+          }
+        }
+        setProperties(fetchedProperties);
+        setFilteredProperties(fetchedProperties);
+      } catch (error) {
+        console.error("Error fetching properties:", error);
+        toast.error("Failed to load properties. Please try again later.");
+      } finally {
+        setLoading(false);
+        setInitialLoad(false);
+      }
+    };
+
+    fetchProperties();
+  }, []);
+
   // Handle image carousel
   const nextImage = (propertyId: number) => {
     const property = properties.find(p => p.id === propertyId);
-    if (property) {
+    if (property && property.images && property.images.length > 0) {
       setCurrentImageIndex(prev => ({
         ...prev,
-        [propertyId]: ((prev[propertyId] || 0) + 1) % property.images.length
+        [propertyId]: ((prev[propertyId] || 0) + 1) % property.images!.length
       }));
     }
   };
 
   const prevImage = (propertyId: number) => {
     const property = properties.find(p => p.id === propertyId);
-    if (property) {
+    if (property && property.images && property.images.length > 0) {
       setCurrentImageIndex(prev => ({
         ...prev,
-        [propertyId]: prev[propertyId] === 0 ? property.images.length - 1 : (prev[propertyId] || 0) - 1
+        [propertyId]: prev[propertyId] === 0 ? property.images!.length - 1 : (prev[propertyId] || 0) - 1
       }));
     }
   };
@@ -197,18 +255,32 @@ const PropertiesPage = () => {
     setShowScheduleModal(true);
   };
 
-  const handleScheduleSubmit = (e: React.FormEvent) => {
+  const handleScheduleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    toast.success("Viewing scheduled successfully! We'll contact you soon to confirm.");
-    setShowScheduleModal(false);
-    setScheduleForm({
-      name: "",
-      email: "",
-      phone: "",
-      preferredDate: "",
-      preferredTime: "",
-      message: ""
-    });
+    try {
+      await viewingRequestsApi.submit({
+        name: scheduleForm.name,
+        email: scheduleForm.email,
+        phone: scheduleForm.phone,
+        preferred_date: scheduleForm.preferredDate,
+        preferred_time: scheduleForm.preferredTime,
+        message: scheduleForm.message,
+      });
+      
+      toast.success("Viewing scheduled successfully! We'll contact you soon to confirm.");
+      setShowScheduleModal(false);
+      setScheduleForm({
+        name: "",
+        email: "",
+        phone: "",
+        preferredDate: "",
+        preferredTime: "",
+        message: ""
+      });
+    } catch (error) {
+      console.error("Error submitting viewing request:", error);
+      toast.error(error instanceof Error ? error.message : "Failed to schedule viewing. Please try again.");
+    }
   };
 
   const closeScheduleModal = () => {
@@ -250,12 +322,15 @@ const PropertiesPage = () => {
     toast.success(`Price range set to ${range}`);
   };
 
-  const handleLoadMore = () => {
-    toast.info("Loading more properties...");
-    // In a real app, this would fetch more properties from an API
-    setTimeout(() => {
-      toast.success("More properties loaded!");
-    }, 1000);
+  const handleLoadMore = async () => {
+    try {
+      toast.info("Loading more properties...");
+      // For now, we'll just show a message since pagination is handled by the API
+      // In the future, you can implement pagination with offset/limit
+      toast.success("All available properties are displayed.");
+    } catch (error) {
+      toast.error("Failed to load more properties.");
+    }
   };
 
   const handleMobileSearch = () => {
@@ -280,15 +355,15 @@ const PropertiesPage = () => {
   // Photo gallery handlers
   const nextGalleryImage = () => {
     const property = properties.find(p => p.id === showPhotoGallery);
-    if (property) {
-      setGalleryImageIndex(prev => (prev + 1) % property.images.length);
+    if (property && property.images && property.images.length > 0) {
+      setGalleryImageIndex(prev => (prev + 1) % property.images!.length);
     }
   };
 
   const prevGalleryImage = () => {
     const property = properties.find(p => p.id === showPhotoGallery);
-    if (property) {
-      setGalleryImageIndex(prev => prev === 0 ? property.images.length - 1 : prev - 1);
+    if (property && property.images && property.images.length > 0) {
+      setGalleryImageIndex(prev => prev === 0 ? property.images!.length - 1 : prev - 1);
     }
   };
 
@@ -297,104 +372,161 @@ const PropertiesPage = () => {
     setGalleryImageIndex(0);
   };
 
-  // Apply filters
+  // Apply filters and fetch from API
   useEffect(() => {
-    setLoading(true);
+    if (initialLoad) return; // Wait for initial load
     
-    let filtered = properties.filter(property => {
-      // Search filter
-      if (filters.search && !property.title.toLowerCase().includes(filters.search.toLowerCase()) &&
-          !property.location.toLowerCase().includes(filters.search.toLowerCase())) {
-        return false;
+    const applyFilters = async () => {
+      try {
+        setLoading(true);
+        
+        // Build API params from filters
+        const apiParams: Record<string, any> = {};
+        
+        if (filters.search) {
+          apiParams.search = filters.search;
+        }
+        
+        if (filters.country.length > 0) {
+          apiParams.country = filters.country[0];
+        }
+        
+        if (filters.city.length > 0) {
+          apiParams.city = filters.city[0];
+        }
+        
+        if (filters.propertyType.length > 0) {
+          // Map frontend property types to backend property types
+          const propertyTypeMap: Record<string, string> = {
+            'apartment': 'apartment',
+            'house': 'house',
+            'villa': 'villa',
+            'commercial': 'commercial',
+            'office': 'office',
+            'land': 'land',
+            'airbnb': 'airbnb',
+          };
+          apiParams.property_type = propertyTypeMap[filters.propertyType[0]] || filters.propertyType[0];
+        }
+        
+        // Buy/Sell filter
+        if (filters.buySell === "buy" || filters.buySell === "sell") {
+          apiParams.is_for_sale = true;
+        } else if (filters.buySell === "rent") {
+          apiParams.is_for_rent = true;
+        }
+        
+        // Note: Neighbourhood and Development filters are handled client-side
+        // to avoid conflicts with the main search query
+        
+        // Price range filters - convert to numbers for API
+        if (filters.priceRange[0] > 0) {
+          apiParams.min_price = filters.priceRange[0];
+        }
+        
+        if (filters.priceRange[1] < 100000000) {
+          apiParams.max_price = filters.priceRange[1];
+        }
+        
+        if (filters.bedrooms.length > 0) {
+          apiParams.bedrooms = filters.bedrooms[0];
+        }
+        
+        if (filters.bathrooms.length > 0) {
+          apiParams.min_bathrooms = filters.bathrooms[0];
+        }
+        
+        // Add ordering
+        const orderingMap: Record<string, string> = {
+          'price-low': 'price',
+          'price-high': '-price',
+          'newest': '-created_at',
+          'featured': '-featured',
+        };
+        apiParams.ordering = orderingMap[filters.sortBy] || '-created_at';
+        
+        // Fetch filtered properties
+        const filtered = await propertiesApi.getAll(apiParams);
+        
+        // Apply client-side filters that aren't supported by API
+        let finalFiltered = filtered;
+        
+        // Region filter (client-side as it's not in API)
+        if (filters.region.length > 0) {
+          finalFiltered = finalFiltered.filter(property => 
+            filters.region.some(region => 
+              property.location?.toLowerCase().includes(region.toLowerCase())
+            )
+          );
+        }
+        
+        // Neighbourhood filter (client-side refinement)
+        if (filters.neighbourhood.length > 0) {
+          finalFiltered = finalFiltered.filter(property => 
+            filters.neighbourhood.some(neighbourhood => {
+              const neighbourhoodLower = neighbourhood.toLowerCase();
+              return (
+                property.address?.toLowerCase().includes(neighbourhoodLower) ||
+                property.location?.toLowerCase().includes(neighbourhoodLower) ||
+                property.city?.toLowerCase().includes(neighbourhoodLower)
+              );
+            })
+          );
+        }
+        
+        // Development filter (client-side refinement)
+        if (filters.development.length > 0) {
+          finalFiltered = finalFiltered.filter(property => {
+            const titleLower = property.title?.toLowerCase() || '';
+            const descLower = property.description?.toLowerCase() || '';
+            return filters.development.some(development => {
+              const devLower = development.toLowerCase();
+              return titleLower.includes(devLower) || descLower.includes(devLower);
+            });
+          });
+        }
+        
+        setFilteredProperties(finalFiltered);
+      } catch (error) {
+        console.error("Error filtering properties:", error);
+        toast.error("Failed to filter properties. Please try again.");
+      } finally {
+        setLoading(false);
       }
+    };
 
-      // Country filter
-      if (filters.country.length > 0 && !filters.country.some(country => 
-        property.location.toLowerCase().includes(country.toLowerCase()))) {
-        return false;
-      }
+    applyFilters();
+  }, [filters, initialLoad]);
 
-      // Region filter
-      if (filters.region.length > 0 && !filters.region.some(region => 
-        property.location.toLowerCase().includes(region.toLowerCase()))) {
-        return false;
-      }
-
-      // City filter
-      if (filters.city.length > 0 && !filters.city.some(city => 
-        property.location.toLowerCase().includes(city.toLowerCase()))) {
-        return false;
-      }
-
-      // Property type filter
-      if (filters.propertyType.length > 0 && !filters.propertyType.includes(property.type)) {
-        return false;
-      }
-
-      // Price range filter
-      if (property.price < filters.priceRange[0] || property.price > filters.priceRange[1]) {
-        return false;
-      }
-
-      // Bedrooms filter
-      if (filters.bedrooms.length > 0 && !filters.bedrooms.includes(property.bedrooms)) {
-        return false;
-      }
-
-      // Bathrooms filter
-      if (filters.bathrooms.length > 0 && !filters.bathrooms.includes(property.bathrooms)) {
-        return false;
-      }
-
-      return true;
-    });
-
-    // Sort properties
-    switch (filters.sortBy) {
-      case "price-low":
-        filtered.sort((a, b) => a.price - b.price);
-        break;
-      case "price-high":
-        filtered.sort((a, b) => b.price - a.price);
-        break;
-      case "most-viewed":
-        filtered.sort((a, b) => b.views - a.views);
-        break;
-      case "featured":
-        filtered.sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0));
-        break;
-      default: // newest
-        filtered.sort((a, b) => b.id - a.id);
-    }
-
-    setTimeout(() => {
-      setFilteredProperties(filtered);
-      setLoading(false);
-    }, 500);
-  }, [filters, properties]);
-
-  const formatPrice = (price: number, type: string) => {
-    if (type === "rent") {
-      return `KSh ${price.toLocaleString()}/month`;
-    }
-    return `KSh ${price.toLocaleString()}`;
-  };
-
-  const PropertyCard = ({ property }: { property: typeof mockProperties[0] }) => {
+  const PropertyCard = ({ property }: { property: Property }) => {
     const currentImage = currentImageIndex[property.id] || 0;
     const isSaved = savedProperties.includes(property.id);
 
     return (
       <Card className="group overflow-hidden shadow-md hover:shadow-lg transition-all duration-300 cursor-pointer transform hover:-translate-y-1 rounded-lg">
-        <div className="relative overflow-hidden h-32 sm:h-36">
+        <div className="relative overflow-hidden h-32 sm:h-36 bg-gray-200">
           <img
-            src={property.images[currentImage]}
+            src={getPropertyImageUrl(property, currentImage)}
             alt={property.title}
             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+            loading="lazy"
+            onError={(e) => {
+              // Fallback to placeholder if image fails to load
+              const target = e.target as HTMLImageElement;
+              console.error('Image failed to load:', {
+                propertyId: property.id,
+                attemptedUrl: target.src,
+                imageField: property.image,
+                mainImageField: property.main_image,
+              });
+              if (target.src !== '/placeholder.svg' && !target.src.includes('placeholder')) {
+                target.src = '/placeholder.svg';
+              }
+            }}
           />
           
           {/* Image navigation dots */}
-          {property.images.length > 1 && (
+          {property.images && property.images.length > 1 && (
             <div className="absolute bottom-3 left-1/2 transform -translate-x-1/2 flex gap-1">
               {property.images.map((_, index) => (
                 <button
@@ -457,7 +589,7 @@ const PropertiesPage = () => {
               {property.title}
             </h3>
             <p className="text-xs text-gray-500 mb-1 capitalize">
-              {property.type}
+              {property.property_type?.replace('_', ' ') || property.type}
             </p>
             <p className="text-xs text-gray-600 flex items-center">
               <MapPin className="w-3 h-3 mr-1" />
@@ -480,7 +612,7 @@ const PropertiesPage = () => {
 
           <div className="flex items-center justify-between pt-2 border-t border-gray-100">
             <span className="text-sm font-bold text-blue-600">
-              {formatPrice(property.price, property.priceType)}
+              {formatPropertyPrice(property)}
             </span>
             <Button 
               size="sm" 
@@ -749,6 +881,102 @@ const PropertiesPage = () => {
               </div>
             </div>
 
+            {/* New Filters Row: Buy/Sell, Neighbourhood, Development */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-6">
+              {/* Buy/Sell Filter */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Buy / Sell / Rent
+                </label>
+                <div className="flex gap-2">
+                  {[
+                    { id: "buy", label: "Buy" },
+                    { id: "sell", label: "Sell" },
+                    { id: "rent", label: "Rent" }
+                  ].map(option => (
+                    <button
+                      key={option.id}
+                      onClick={() => {
+                        setFilters(prev => ({ 
+                          ...prev, 
+                          buySell: prev.buySell === option.id ? "" : option.id as "buy" | "sell" | "rent"
+                        }));
+                      }}
+                      className={`flex-1 px-3 py-2 rounded-lg text-sm transition-colors ${
+                        filters.buySell === option.id
+                          ? "bg-blue-600 text-white"
+                          : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Neighbourhood Filter */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Neighbourhood
+                </label>
+                <div className="relative">
+                  <div className="flex items-center border border-gray-300 rounded-lg bg-white px-3 py-2 hover:border-gray-400 transition-colors">
+                    <MapPin className="h-4 w-4 text-teal-600 mr-2 flex-shrink-0" />
+                    <select
+                      value={filters.neighbourhood[0] || ""}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        setFilters(prev => ({ 
+                          ...prev, 
+                          neighbourhood: value ? [value] : []
+                        }));
+                      }}
+                      className="flex-1 bg-transparent text-gray-900 text-sm font-medium focus:outline-none cursor-pointer"
+                    >
+                      <option value="">Select Neighbourhood</option>
+                      {neighbourhoods.map(neighbourhood => (
+                        <option key={neighbourhood} value={neighbourhood}>
+                          {neighbourhood}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="h-4 w-4 text-gray-500 flex-shrink-0" />
+                  </div>
+                </div>
+              </div>
+
+              {/* Development Filter */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Development
+                </label>
+                <div className="relative">
+                  <div className="flex items-center border border-gray-300 rounded-lg bg-white px-3 py-2 hover:border-gray-400 transition-colors">
+                    <Building2 className="h-4 w-4 text-teal-600 mr-2 flex-shrink-0" />
+                    <select
+                      value={filters.development[0] || ""}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        setFilters(prev => ({ 
+                          ...prev, 
+                          development: value ? [value] : []
+                        }));
+                      }}
+                      className="flex-1 bg-transparent text-gray-900 text-sm font-medium focus:outline-none cursor-pointer"
+                    >
+                      <option value="">Select Development</option>
+                      {developments.map(development => (
+                        <option key={development} value={development}>
+                          {development}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="h-4 w-4 text-gray-500 flex-shrink-0" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
             {/* Clear Filters */}
             <div className="mt-4 flex justify-between items-center">
               <Button
@@ -763,7 +991,10 @@ const PropertiesPage = () => {
                   bedrooms: [],
                   bathrooms: [],
                   amenities: [],
-                  sortBy: "newest"
+                  sortBy: "newest",
+                  buySell: "",
+                  neighbourhood: [],
+                  development: []
                 })}
               >
                 <X className="w-4 h-4 mr-2" />
@@ -863,7 +1094,10 @@ const PropertiesPage = () => {
                 bedrooms: [],
                 bathrooms: [],
                 amenities: [],
-                sortBy: "newest"
+                sortBy: "newest",
+                buySell: "",
+                neighbourhood: [],
+                development: []
               })}
             >
               Clear All Filters
@@ -1084,7 +1318,7 @@ const PropertiesPage = () => {
             </button>
 
             {/* Navigation arrows */}
-            {properties.find(p => p.id === showPhotoGallery)?.images.length > 1 && (
+            {properties.find(p => p.id === showPhotoGallery)?.images && properties.find(p => p.id === showPhotoGallery)!.images!.length > 1 && (
               <>
                 <button
                   onClick={prevGalleryImage}
@@ -1104,21 +1338,23 @@ const PropertiesPage = () => {
             {/* Main image */}
             <div className="relative">
               <img
-                src={properties.find(p => p.id === showPhotoGallery)?.images[galleryImageIndex]}
+                src={getPropertyImageUrl(properties.find(p => p.id === showPhotoGallery)!, galleryImageIndex)}
                 alt={`Property ${showPhotoGallery} - Image ${galleryImageIndex + 1}`}
                 className="w-full h-auto max-h-[80vh] object-contain rounded-lg"
               />
               
               {/* Image counter */}
-              <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-black/50 text-white px-3 py-1 rounded-full text-sm">
-                {galleryImageIndex + 1} / {properties.find(p => p.id === showPhotoGallery)?.images.length}
-              </div>
+              {properties.find(p => p.id === showPhotoGallery)?.images && (
+                <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-black/50 text-white px-3 py-1 rounded-full text-sm">
+                  {galleryImageIndex + 1} / {properties.find(p => p.id === showPhotoGallery)!.images!.length}
+                </div>
+              )}
             </div>
 
             {/* Thumbnail navigation */}
-            {properties.find(p => p.id === showPhotoGallery)?.images.length > 1 && (
+            {properties.find(p => p.id === showPhotoGallery)?.images && properties.find(p => p.id === showPhotoGallery)!.images!.length > 1 && (
               <div className="flex gap-2 mt-4 justify-center overflow-x-auto">
-                {properties.find(p => p.id === showPhotoGallery)?.images.map((image, index) => (
+                {properties.find(p => p.id === showPhotoGallery)!.images!.map((imageObj, index) => (
                   <button
                     key={index}
                     onClick={() => setGalleryImageIndex(index)}
@@ -1127,7 +1363,7 @@ const PropertiesPage = () => {
                     }`}
                   >
                     <img
-                      src={image}
+                      src={imageObj.image || getPropertyImageUrl(properties.find(p => p.id === showPhotoGallery)!, index)}
                       alt={`Thumbnail ${index + 1}`}
                       className="w-full h-full object-cover"
                     />
