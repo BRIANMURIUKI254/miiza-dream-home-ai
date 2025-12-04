@@ -31,7 +31,7 @@ export const Dashboard: React.FC = () => {
   }
 
   return (
-    <div className="p-8 space-y-8 min-h-full bg-gradient-to-b from-gray-50 to-white">
+    <div className="p-8 space-y-8 min-h-full">
       <div className="mb-8">
         <h1 className="text-4xl font-light text-gray-900 mb-3 tracking-tight">Dashboard</h1>
         <p className="text-gray-500 text-lg">Welcome back! Here's an overview of your operations.</p>
@@ -102,36 +102,36 @@ export const Dashboard: React.FC = () => {
         <ActivityFeed data={activity} />
         
         {/* Quick Actions */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+        <div className="bg-gradient-to-br from-blue-50/50 to-white rounded-2xl border border-blue-200/60 shadow-md p-6">
           <h2 className="text-xl font-light text-gray-900 mb-6">Quick Actions</h2>
           <div className="space-y-2">
             <button
               onClick={() => navigate('/admin/properties/add')}
-              className="w-full text-left p-4 border border-gray-100 rounded-xl hover:bg-blue-50 hover:border-blue-200 transition-all duration-200 group"
+              className="w-full text-left p-4 border border-blue-200/50 rounded-xl hover:bg-blue-100/50 hover:border-blue-300/70 transition-all duration-200 group"
             >
-              <div className="font-medium text-gray-900 group-hover:text-blue-700">Add New Property</div>
-              <div className="text-sm text-gray-500 mt-1">Create a new property listing</div>
+              <div className="font-medium text-gray-900 group-hover:text-blue-800">Add New Property</div>
+              <div className="text-sm text-gray-600 mt-1">Create a new property listing</div>
             </button>
             <button
               onClick={() => navigate('/admin/viewings')}
-              className="w-full text-left p-4 border border-gray-100 rounded-xl hover:bg-blue-50 hover:border-blue-200 transition-all duration-200 group"
+              className="w-full text-left p-4 border border-blue-200/50 rounded-xl hover:bg-blue-100/50 hover:border-blue-300/70 transition-all duration-200 group"
             >
-              <div className="font-medium text-gray-900 group-hover:text-blue-700">View Pending Viewings</div>
-              <div className="text-sm text-gray-500 mt-1">Manage viewing requests</div>
+              <div className="font-medium text-gray-900 group-hover:text-blue-800">View Pending Viewings</div>
+              <div className="text-sm text-gray-600 mt-1">Manage viewing requests</div>
             </button>
             <button
               onClick={() => navigate('/admin/agents')}
-              className="w-full text-left p-4 border border-gray-100 rounded-xl hover:bg-blue-50 hover:border-blue-200 transition-all duration-200 group"
+              className="w-full text-left p-4 border border-blue-200/50 rounded-xl hover:bg-blue-100/50 hover:border-blue-300/70 transition-all duration-200 group"
             >
-              <div className="font-medium text-gray-900 group-hover:text-blue-700">Manage Agents</div>
-              <div className="text-sm text-gray-500 mt-1">View and edit agent profiles</div>
+              <div className="font-medium text-gray-900 group-hover:text-blue-800">Manage Agents</div>
+              <div className="text-sm text-gray-600 mt-1">View and edit agent profiles</div>
             </button>
             <button
               onClick={() => navigate('/admin/contacts')}
-              className="w-full text-left p-4 border border-gray-100 rounded-xl hover:bg-blue-50 hover:border-blue-200 transition-all duration-200 group"
+              className="w-full text-left p-4 border border-blue-200/50 rounded-xl hover:bg-blue-100/50 hover:border-blue-300/70 transition-all duration-200 group"
             >
-              <div className="font-medium text-gray-900 group-hover:text-blue-700">View Contacts</div>
-              <div className="text-sm text-gray-500 mt-1">Manage contact inquiries</div>
+              <div className="font-medium text-gray-900 group-hover:text-blue-800">View Contacts</div>
+              <div className="text-sm text-gray-600 mt-1">Manage contact inquiries</div>
             </button>
           </div>
         </div>

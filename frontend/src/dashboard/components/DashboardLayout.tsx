@@ -108,11 +108,11 @@ export const DashboardLayout: React.FC = () => {
   const navGroups = groupedNavItems();
 
   return (
-    <div className="flex h-screen bg-gray-50 overflow-hidden">
+    <div className="flex h-screen bg-gradient-to-br from-blue-50/60 via-blue-50/40 to-gray-50/70 overflow-hidden">
       {/* Sticky Sidebar */}
-      <aside className="w-64 bg-white border-r border-gray-100 flex flex-col fixed left-0 top-0 bottom-0 z-10">
+      <aside className="w-64 bg-gradient-to-b from-blue-100/50 to-blue-50/60 border-r border-blue-200/60 flex flex-col fixed left-0 top-0 bottom-0 z-10 shadow-lg">
         {/* Header */}
-        <div className="p-6 border-b border-gray-100">
+        <div className="p-6 border-b border-blue-200/60 bg-gradient-to-r from-blue-100/60 to-blue-50/40">
           <Link to="/admin" className="flex items-center gap-3 hover:opacity-90 transition-opacity group">
             <img
               src="/Miiza-02.png"
@@ -146,8 +146,8 @@ export const DashboardLayout: React.FC = () => {
                       to={item.path}
                       className={`block px-3 py-2.5 rounded-lg transition-all duration-200 text-sm font-medium ${
                         isActive
-                          ? 'bg-blue-50 text-blue-700'
-                          : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                          ? 'bg-blue-200/70 text-blue-800 shadow-md font-semibold'
+                          : 'text-gray-700 hover:bg-blue-100/50 hover:text-blue-900'
                       }`}
                     >
                       {item.label}
@@ -161,9 +161,9 @@ export const DashboardLayout: React.FC = () => {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 ml-64 flex flex-col overflow-hidden bg-gray-50/30">
+      <main className="flex-1 ml-64 flex flex-col overflow-hidden bg-gradient-to-br from-blue-50/40 via-blue-50/30 to-gray-50/50">
         {/* Top Header Bar */}
-        <div className="sticky top-0 z-20 bg-white/80 backdrop-blur-sm border-b border-gray-100 px-8 py-4">
+        <div className="sticky top-0 z-20 bg-gradient-to-r from-blue-50/70 via-blue-100/40 to-blue-50/70 backdrop-blur-sm border-b border-blue-200/60 px-8 py-4 shadow-sm">
           <div className="flex items-center justify-end">
             {user && (
               <div className="relative">
@@ -192,8 +192,8 @@ export const DashboardLayout: React.FC = () => {
                       className="fixed inset-0 z-30" 
                       onClick={() => setIsUserMenuOpen(false)}
                     />
-                    <div className="absolute right-0 mt-2 w-64 bg-white rounded-xl border border-gray-100 shadow-lg z-40 py-2">
-                      <div className="px-4 py-3 border-b border-gray-100">
+                    <div className="absolute right-0 mt-2 w-64 bg-gradient-to-br from-blue-50/90 to-white rounded-xl border border-blue-200/60 shadow-lg z-40 py-2">
+                      <div className="px-4 py-3 border-b border-blue-200/60 bg-blue-50/30">
                         <div className="flex items-center gap-3">
                           <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center flex-shrink-0 text-white font-semibold text-sm">
                             {user.first_name ? user.first_name[0].toUpperCase() : user.username[0].toUpperCase()}

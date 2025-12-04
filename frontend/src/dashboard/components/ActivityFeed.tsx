@@ -68,12 +68,12 @@ export const ActivityFeed: React.FC<ActivityFeedProps> = ({ data }) => {
   ].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).slice(0, 10);
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+    <div className="bg-gradient-to-br from-blue-50/50 to-white rounded-2xl border border-blue-200/60 shadow-md p-6">
       <h2 className="text-xl font-light text-gray-900 mb-6">Recent Activity</h2>
       <div className="space-y-3 max-h-[500px] overflow-y-auto">
         {allActivities.length > 0 ? (
           allActivities.map((activity, index) => (
-            <div key={`${activity.type}-${activity.id}`} className="flex items-start gap-4 p-4 border border-gray-100 rounded-xl hover:bg-gray-50 hover:border-gray-200 transition-all duration-200">
+            <div key={`${activity.type}-${activity.id}`} className="flex items-start gap-4 p-4 border border-blue-200/50 rounded-xl hover:bg-blue-100/40 hover:border-blue-300/60 transition-all duration-200">
               <div className="flex-1 min-w-0">
                 {activity.type === 'property' && (
                   <>
