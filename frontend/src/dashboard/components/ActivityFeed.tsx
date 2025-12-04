@@ -1,5 +1,4 @@
 import React from 'react';
-import { Building2, Mail, Calendar } from 'lucide-react';
 
 interface ActivityData {
   properties?: Array<{
@@ -32,61 +31,95 @@ interface ActivityFeedProps {
 export const ActivityFeed: React.FC<ActivityFeedProps> = ({ data }) => {
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
+    const now = new Date();
+    const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
+    
+    if (diffInSeconds < 60) return 'Just now';
+    if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)}m ago`;
+    if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)}h ago`;
+    if (diffInSeconds < 604800) return `${Math.floor(diffInSeconds / 86400)}d ago`;
+    
     return date.toLocaleDateString('en-US', { 
       month: 'short', 
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
+      day: 'numeric'
     });
   };
 
+  const getStatusColor = (status: string) => {
+    switch (status.toLowerCase()) {
+      case 'available':
+      case 'active':
+      case 'confirmed':
+        return 'text-green-600 bg-green-50';
+      case 'pending':
+        return 'text-yellow-600 bg-yellow-50';
+      case 'sold':
+      case 'completed':
+        return 'text-blue-600 bg-blue-50';
+      default:
+        return 'text-gray-600 bg-gray-50';
+    }
+  };
+
+  const allActivities = [
+    ...(data?.properties?.map(prop => ({ ...prop, type: 'property' as const })) || []),
+    ...(data?.contacts?.map(contact => ({ ...contact, type: 'contact' as const })) || []),
+    ...(data?.viewings?.map(viewing => ({ ...viewing, type: 'viewing' as const })) || []),
+  ].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).slice(0, 10);
+
   return (
-    <div className="bg-white rounded-lg shadow p-6">
-      <h2 className="text-xl font-bold mb-4">Recent Activity</h2>
-      <div className="space-y-4 max-h-96 overflow-y-auto">
-        {/* Properties */}
-        {data?.properties?.map((property) => (
-          <div key={`prop-${property.id}`} className="flex items-start gap-3 p-3 border rounded-lg hover:bg-gray-50">
-            <Building2 className="w-5 h-5 text-blue-600 mt-1 flex-shrink-0" />
-            <div className="flex-1">
-              <p className="font-semibold text-gray-900">{property.title}</p>
-              <p className="text-sm text-gray-600">{property.city} • {property.status}</p>
-              <p className="text-xs text-gray-500 mt-1">{formatDate(property.created_at)}</p>
+    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+      <h2 className="text-xl font-light text-gray-900 mb-6">Recent Activity</h2>
+      <div className="space-y-3 max-h-[500px] overflow-y-auto">
+        {allActivities.length > 0 ? (
+          allActivities.map((activity, index) => (
+            <div key={`${activity.type}-${activity.id}`} className="flex items-start gap-4 p-4 border border-gray-100 rounded-xl hover:bg-gray-50 hover:border-gray-200 transition-all duration-200">
+              <div className="flex-1 min-w-0">
+                {activity.type === 'property' && (
+                  <>
+                    <p className="font-medium text-gray-900 truncate">{activity.title}</p>
+                    <div className="flex items-center gap-2 mt-1">
+                      <span className="text-sm text-gray-500">{activity.city}</span>
+                      <span className="text-xs text-gray-400">•</span>
+                      <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${getStatusColor(activity.status)}`}>
+                        {activity.status}
+                      </span>
+                    </div>
+                  </>
+                )}
+                {activity.type === 'contact' && (
+                  <>
+                    <p className="font-medium text-gray-900 truncate">{activity.name}</p>
+                    <p className="text-sm text-gray-500 truncate mt-1">{activity.email}</p>
+                    <p className="text-sm text-gray-600 mt-1">{activity.subject}</p>
+                  </>
+                )}
+                {activity.type === 'viewing' && (
+                  <>
+                    <p className="font-medium text-gray-900 truncate">{activity.property_title}</p>
+                    <div className="flex items-center gap-2 mt-1">
+                      {activity.preferred_date && (
+                        <>
+                          <span className="text-sm text-gray-500">{activity.preferred_date}</span>
+                          <span className="text-xs text-gray-400">•</span>
+                        </>
+                      )}
+                      <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${getStatusColor(activity.status)}`}>
+                        {activity.status}
+                      </span>
+                    </div>
+                  </>
+                )}
+                <p className="text-xs text-gray-400 mt-2">{formatDate(activity.created_at)}</p>
+              </div>
             </div>
+          ))
+        ) : (
+          <div className="text-center py-12">
+            <p className="text-gray-400 text-sm">No recent activity</p>
           </div>
-        ))}
-
-        {/* Contacts */}
-        {data?.contacts?.map((contact) => (
-          <div key={`contact-${contact.id}`} className="flex items-start gap-3 p-3 border rounded-lg hover:bg-gray-50">
-            <Mail className="w-5 h-5 text-green-600 mt-1 flex-shrink-0" />
-            <div className="flex-1">
-              <p className="font-semibold text-gray-900">{contact.name}</p>
-              <p className="text-sm text-gray-600">{contact.email} • {contact.subject}</p>
-              <p className="text-xs text-gray-500 mt-1">{formatDate(contact.created_at)}</p>
-            </div>
-          </div>
-        ))}
-
-        {/* Viewings */}
-        {data?.viewings?.map((viewing) => (
-          <div key={`viewing-${viewing.id}`} className="flex items-start gap-3 p-3 border rounded-lg hover:bg-gray-50">
-            <Calendar className="w-5 h-5 text-purple-600 mt-1 flex-shrink-0" />
-            <div className="flex-1">
-              <p className="font-semibold text-gray-900">{viewing.property_title}</p>
-              <p className="text-sm text-gray-600">
-                {viewing.preferred_date ? `Viewing: ${viewing.preferred_date}` : 'No date set'} • {viewing.status}
-              </p>
-              <p className="text-xs text-gray-500 mt-1">{formatDate(viewing.created_at)}</p>
-            </div>
-          </div>
-        ))}
-
-        {(!data?.properties?.length && !data?.contacts?.length && !data?.viewings?.length) && (
-          <p className="text-gray-500 text-center py-8">No recent activity</p>
         )}
       </div>
     </div>
   );
 };
-

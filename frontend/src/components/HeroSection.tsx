@@ -79,7 +79,7 @@ const HeroSection = () => {
   // Don't render if loading and no images yet
   if (loading && heroImages.length === 0) {
     return (
-      <section id="home" className="relative h-screen w-full overflow-hidden">
+      <section id="home" className="relative h-[100vh] w-full overflow-hidden">
         <div className="absolute inset-0 bg-secondary flex items-center justify-center">
           <div className="text-muted-foreground">Loading...</div>
         </div>
@@ -90,7 +90,7 @@ const HeroSection = () => {
   // If no images available, show a placeholder
   if (heroImages.length === 0) {
     return (
-      <section id="home" className="relative h-screen w-full overflow-hidden">
+      <section id="home" className="relative h-[100vh] w-full overflow-hidden">
         <div className="absolute inset-0 bg-secondary flex items-center justify-center">
           <div className="text-center text-muted-foreground">
             <p>No hero images available</p>
@@ -101,7 +101,7 @@ const HeroSection = () => {
   }
 
   return (
-    <section id="home" className="relative h-screen w-full overflow-hidden">
+    <section id="home" className="relative h-[100vh] w-full overflow-hidden">
       <AnimatePresence custom={direction} initial={false}>
         {heroImages.map((image, index) => (
           index === currentSlide && (

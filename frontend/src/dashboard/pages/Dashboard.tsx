@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { useDashboardStats, useRecentActivity } from '../hooks/useDashboardStats';
 import { StatCard } from '../components/StatCard';
 import { ActivityFeed } from '../components/ActivityFeed';
-import { Home, TrendingUp, Users, DollarSign, Building2, Calendar, AlertCircle } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { isAgentOnly } from '../utils/roleUtils';
 
@@ -22,30 +21,27 @@ export const Dashboard: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-screen">
+      <div className="flex items-center justify-center h-screen bg-gray-50/30">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading dashboard...</p>
+          <div className="animate-spin rounded-full h-8 w-8 border-2 border-gray-200 border-t-blue-600 mx-auto"></div>
+          <p className="mt-4 text-gray-500 text-sm">Loading dashboard...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="p-8 space-y-6 min-h-full">
-      <div className="mb-6">
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">Dashboard Overview</h1>
-        <p className="text-gray-600">Welcome back! Here's what's happening today.</p>
+    <div className="p-8 space-y-8 min-h-full bg-gradient-to-b from-gray-50 to-white">
+      <div className="mb-8">
+        <h1 className="text-4xl font-light text-gray-900 mb-3 tracking-tight">Dashboard</h1>
+        <p className="text-gray-500 text-lg">Welcome back! Here's an overview of your operations.</p>
       </div>
 
       {error && (
-        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 flex items-start gap-3">
-          <AlertCircle className="w-5 h-5 text-yellow-600 mt-0.5 flex-shrink-0" />
-          <div className="flex-1">
-            <p className="text-sm text-yellow-800">
-              Unable to load some dashboard data. Please refresh the page or check your connection.
-            </p>
-          </div>
+        <div className="bg-yellow-50/50 border border-yellow-200/50 rounded-xl p-4">
+          <p className="text-sm text-yellow-800">
+            Unable to load some dashboard data. Please refresh the page or check your connection.
+          </p>
         </div>
       )}
 
@@ -54,9 +50,7 @@ export const Dashboard: React.FC = () => {
         <StatCard
           title="Total Properties"
           value={stats?.properties.total || 0}
-          subtitle={`${stats?.properties.available || 0} Available`}
-          icon={<Building2 />}
-          gradient="from-blue-500 to-purple-600"
+          subtitle={`${stats?.properties.available || 0} available for viewing`}
           trend={{
             value: stats?.properties.growth_percentage || 0,
             isPositive: (stats?.properties.growth_percentage || 0) > 0,
@@ -66,25 +60,19 @@ export const Dashboard: React.FC = () => {
         <StatCard
           title="Featured Properties"
           value={stats?.properties.featured || 0}
-          subtitle="Highlighted Listings"
-          icon={<TrendingUp />}
-          gradient="from-pink-500 to-rose-600"
+          subtitle="Highlighted listings"
         />
         
         <StatCard
           title="Total Contacts"
           value={stats?.contacts.total || 0}
-          subtitle={`${stats?.contacts.pending_viewings || 0} Pending Viewings`}
-          icon={<Users />}
-          gradient="from-cyan-500 to-blue-600"
+          subtitle={`${stats?.contacts.pending_viewings || 0} pending viewings`}
         />
         
         <StatCard
           title="Monthly Revenue"
           value={`KSh ${(stats?.revenue.monthly_rentals || 0).toLocaleString()}`}
-          subtitle="Rental Income"
-          icon={<DollarSign />}
-          gradient="from-green-500 to-emerald-600"
+          subtitle="Rental income this month"
         />
       </div>
 
@@ -93,25 +81,19 @@ export const Dashboard: React.FC = () => {
         <StatCard
           title="Properties This Month"
           value={stats?.properties.this_month || 0}
-          subtitle="New Listings"
-          icon={<Calendar />}
-          gradient="from-orange-500 to-red-600"
+          subtitle="New listings added"
         />
         
         <StatCard
           title="Sold Properties"
           value={stats?.properties.sold || 0}
-          subtitle="Completed Sales"
-          icon={<TrendingUp />}
-          gradient="from-indigo-500 to-purple-600"
+          subtitle="Completed sales"
         />
         
         <StatCard
           title="Active Agents"
           value={stats?.users.agents || 0}
-          subtitle="Licensed Professionals"
-          icon={<Users />}
-          gradient="from-teal-500 to-cyan-600"
+          subtitle="Licensed professionals"
         />
       </div>
 
@@ -120,48 +102,36 @@ export const Dashboard: React.FC = () => {
         <ActivityFeed data={activity} />
         
         {/* Quick Actions */}
-        <div className="bg-white rounded-lg shadow p-6">
-          <h2 className="text-xl font-bold mb-4">Quick Actions</h2>
-          <div className="space-y-3">
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+          <h2 className="text-xl font-light text-gray-900 mb-6">Quick Actions</h2>
+          <div className="space-y-2">
             <button
               onClick={() => navigate('/admin/properties/add')}
-              className="w-full text-left p-4 border rounded-lg hover:bg-gray-50 transition-colors flex items-center gap-3"
+              className="w-full text-left p-4 border border-gray-100 rounded-xl hover:bg-blue-50 hover:border-blue-200 transition-all duration-200 group"
             >
-              <Home className="text-blue-600" />
-              <div>
-                <div className="font-semibold">Add New Property</div>
-                <div className="text-sm text-gray-500">Create a new property listing</div>
-              </div>
+              <div className="font-medium text-gray-900 group-hover:text-blue-700">Add New Property</div>
+              <div className="text-sm text-gray-500 mt-1">Create a new property listing</div>
             </button>
             <button
               onClick={() => navigate('/admin/viewings')}
-              className="w-full text-left p-4 border rounded-lg hover:bg-gray-50 transition-colors flex items-center gap-3"
+              className="w-full text-left p-4 border border-gray-100 rounded-xl hover:bg-blue-50 hover:border-blue-200 transition-all duration-200 group"
             >
-              <Calendar className="text-green-600" />
-              <div>
-                <div className="font-semibold">View Pending Viewings</div>
-                <div className="text-sm text-gray-500">Manage viewing requests</div>
-              </div>
+              <div className="font-medium text-gray-900 group-hover:text-blue-700">View Pending Viewings</div>
+              <div className="text-sm text-gray-500 mt-1">Manage viewing requests</div>
             </button>
             <button
               onClick={() => navigate('/admin/agents')}
-              className="w-full text-left p-4 border rounded-lg hover:bg-gray-50 transition-colors flex items-center gap-3"
+              className="w-full text-left p-4 border border-gray-100 rounded-xl hover:bg-blue-50 hover:border-blue-200 transition-all duration-200 group"
             >
-              <Users className="text-purple-600" />
-              <div>
-                <div className="font-semibold">Manage Agents</div>
-                <div className="text-sm text-gray-500">View and edit agent profiles</div>
-              </div>
+              <div className="font-medium text-gray-900 group-hover:text-blue-700">Manage Agents</div>
+              <div className="text-sm text-gray-500 mt-1">View and edit agent profiles</div>
             </button>
             <button
               onClick={() => navigate('/admin/contacts')}
-              className="w-full text-left p-4 border rounded-lg hover:bg-gray-50 transition-colors flex items-center gap-3"
+              className="w-full text-left p-4 border border-gray-100 rounded-xl hover:bg-blue-50 hover:border-blue-200 transition-all duration-200 group"
             >
-              <Users className="text-orange-600" />
-              <div>
-                <div className="font-semibold">View Contacts</div>
-                <div className="text-sm text-gray-500">Manage contact inquiries</div>
-              </div>
+              <div className="font-medium text-gray-900 group-hover:text-blue-700">View Contacts</div>
+              <div className="text-sm text-gray-500 mt-1">Manage contact inquiries</div>
             </button>
           </div>
         </div>

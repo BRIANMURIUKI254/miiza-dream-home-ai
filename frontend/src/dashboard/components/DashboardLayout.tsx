@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, BarChart3, Building2, Users, LogOut, Home, User, FileText, Briefcase, Newspaper, Scale, HelpCircle, MessageSquare, BookOpen, Megaphone, Image, Calendar } from 'lucide-react';
+import { LogOut, Home, ChevronDown } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { isAdmin, isAgentOnly } from '../utils/roleUtils';
 
@@ -7,35 +8,36 @@ export const DashboardLayout: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
 
   // Base navigation items available to all users
   const baseNavItems = [
-    { path: '/admin', label: 'Overview', icon: LayoutDashboard, roles: ['all'] },
-    { path: '/admin/properties', label: 'Properties', icon: Building2, roles: ['all'] },
-    { path: '/admin/viewings', label: 'Viewings', icon: LayoutDashboard, roles: ['all'] },
-    { path: '/admin/contacts', label: 'Contacts', icon: Users, roles: ['all'] },
+    { path: '/admin', label: 'Overview', roles: ['all'] },
+    { path: '/admin/properties', label: 'Properties', roles: ['all'] },
+    { path: '/admin/viewings', label: 'Viewings', roles: ['all'] },
+    { path: '/admin/contacts', label: 'Contacts', roles: ['all'] },
   ];
 
   // Admin-only navigation items
   const adminNavItems = [
-    { path: '/admin/analytics', label: 'Analytics', icon: BarChart3, roles: ['admin'] },
-    { path: '/admin/users', label: 'Users', icon: Users, roles: ['admin'] },
-    { path: '/admin/agents', label: 'Agents', icon: Users, roles: ['admin'] },
+    { path: '/admin/analytics', label: 'Analytics', roles: ['admin'] },
+    { path: '/admin/users', label: 'Users', roles: ['admin'] },
+    { path: '/admin/agents', label: 'Agents', roles: ['admin'] },
   ];
 
   // Content management navigation items (admin only)
   const contentNavItems = [
-    { path: '/admin/careers', label: 'Careers', icon: Briefcase, roles: ['admin'] },
-    { path: '/admin/articles', label: 'Article & News', icon: Newspaper, roles: ['admin'] },
-    { path: '/admin/legal', label: 'Legal Notice', icon: Scale, roles: ['admin'] },
+    { path: '/admin/careers', label: 'Careers', roles: ['admin'] },
+    { path: '/admin/articles', label: 'Article & News', roles: ['admin'] },
+    { path: '/admin/legal', label: 'Legal Notice', roles: ['admin'] },
   ];
 
   // Company section navigation items (admin only)
   const companyNavItems = [
-    { path: '/admin/announcements', label: 'Announcements', icon: Megaphone, roles: ['admin'] },
-    { path: '/admin/testimonials', label: 'Testimonials', icon: MessageSquare, roles: ['admin'] },
-    { path: '/admin/hero-images', label: 'Hero Images', icon: Image, roles: ['admin'] },
-    { path: '/admin/events', label: 'Events', icon: Calendar, roles: ['admin'] },
+    { path: '/admin/announcements', label: 'Announcements', roles: ['admin'] },
+    { path: '/admin/testimonials', label: 'Testimonials', roles: ['admin'] },
+    { path: '/admin/hero-images', label: 'Hero Images', roles: ['admin'] },
+    { path: '/admin/events', label: 'Events', roles: ['admin'] },
   ];
 
   // Filter navigation items based on user role
@@ -108,88 +110,136 @@ export const DashboardLayout: React.FC = () => {
   return (
     <div className="flex h-screen bg-gray-50 overflow-hidden">
       {/* Sticky Sidebar */}
-      <aside className="w-64 bg-white shadow-xl flex flex-col fixed left-0 top-0 bottom-0 z-10">
+      <aside className="w-64 bg-white border-r border-gray-100 flex flex-col fixed left-0 top-0 bottom-0 z-10">
         {/* Header */}
-        <div className="p-6 border-b border-gray-200 bg-gradient-to-r from-blue-600 to-blue-700">
-          <h1 className="text-2xl font-bold text-white">MiiZA {isAdmin(user) ? 'Admin' : 'Agent'}</h1>
-          <p className="text-sm text-blue-100 mt-1">{isAdmin(user) ? 'Dashboard' : 'Agent Portal'}</p>
+        <div className="p-6 border-b border-gray-100">
+          <Link to="/admin" className="flex items-center gap-3 hover:opacity-90 transition-opacity group">
+            <img
+              src="/Miiza-02.png"
+              alt="MIIZA REALTORS"
+              className="h-10 w-auto object-contain transition-transform group-hover:scale-105"
+            />
+            <div className="hidden sm:block">
+              <p className="text-xs text-gray-500 font-medium">{isAdmin(user) ? 'Admin Dashboard' : 'Agent Portal'}</p>
+            </div>
+          </Link>
         </div>
         
         {/* Navigation - Scrollable */}
-        <nav className="flex-1 overflow-y-auto py-4">
+        <nav className="flex-1 overflow-y-auto py-6 px-4">
           {navGroups.map((group, groupIndex) => (
-            <div key={groupIndex} className="mb-6">
+            <div key={groupIndex} className="mb-8 last:mb-0">
               {group.title && (
-                <div className="px-6 mb-2">
-                  <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                <div className="px-3 mb-3">
+                  <h3 className="text-[10px] font-semibold text-gray-400 uppercase tracking-widest">
                     {group.title}
                   </h3>
                 </div>
               )}
               <div className="space-y-1">
                 {group.items.map((item) => {
-            const Icon = item.icon;
                   const isActive = location.pathname === item.path || 
                     (item.path !== '/admin' && location.pathname.startsWith(item.path));
-            return (
-              <Link
-                key={item.path}
-                to={item.path}
-                      className={`flex items-center px-6 py-2.5 mx-2 rounded-lg transition-all duration-200 ${
-                  isActive
-                          ? 'bg-blue-50 text-blue-700 font-semibold shadow-sm'
-                          : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900'
-                }`}
-              >
-                      <Icon className={`mr-3 w-5 h-5 flex-shrink-0 ${isActive ? 'text-blue-600' : 'text-gray-500'}`} />
-                      <span className="text-sm">{item.label}</span>
-              </Link>
-            );
-          })}
+                  return (
+                    <Link
+                      key={item.path}
+                      to={item.path}
+                      className={`block px-3 py-2.5 rounded-lg transition-all duration-200 text-sm font-medium ${
+                        isActive
+                          ? 'bg-blue-50 text-blue-700'
+                          : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                      }`}
+                    >
+                      {item.label}
+                    </Link>
+                  );
+                })}
               </div>
             </div>
           ))}
         </nav>
-        
-        {/* Footer - User Info & Actions */}
-        <div className="p-4 border-t border-gray-200 bg-gray-50 space-y-2">
-          {user && (
-            <div className="px-4 py-3 mb-2 bg-white rounded-lg border border-gray-200">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
-                  <User className="w-5 h-5 text-blue-600" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="font-medium text-gray-900 truncate text-sm">
-                    {user.first_name && user.last_name
-                      ? `${user.first_name} ${user.last_name}`
-                      : user.username}
-                  </p>
-                  <p className="text-xs text-gray-500 truncate">{user.email}</p>
-                </div>
-              </div>
-            </div>
-          )}
-          <Link
-            to="/"
-            className="flex items-center px-4 py-2.5 text-gray-700 hover:bg-white rounded-lg transition-colors text-sm font-medium border border-gray-200"
-          >
-            <Home className="mr-3 w-4 h-4" />
-            Back to Site
-          </Link>
-          <button
-            onClick={handleLogout}
-            className="w-full flex items-center px-4 py-2.5 text-red-600 hover:bg-red-50 rounded-lg transition-colors text-sm font-medium border border-red-200"
-          >
-            <LogOut className="mr-3 w-4 h-4" />
-            Logout
-          </button>
-        </div>
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 ml-64 overflow-y-auto bg-gray-50">
-        <Outlet />
+      <main className="flex-1 ml-64 flex flex-col overflow-hidden bg-gray-50/30">
+        {/* Top Header Bar */}
+        <div className="sticky top-0 z-20 bg-white/80 backdrop-blur-sm border-b border-gray-100 px-8 py-4">
+          <div className="flex items-center justify-end">
+            {user && (
+              <div className="relative">
+                <button
+                  onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
+                  className="flex items-center gap-3 px-4 py-2 rounded-xl hover:bg-gray-50 transition-all duration-200 group"
+                >
+                  <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center flex-shrink-0 text-white font-semibold text-sm">
+                    {user.first_name ? user.first_name[0].toUpperCase() : user.username[0].toUpperCase()}
+                  </div>
+                  <div className="text-left hidden sm:block">
+                    <p className="font-medium text-gray-900 text-sm">
+                      {user.first_name && user.last_name
+                        ? `${user.first_name} ${user.last_name}`
+                        : user.username}
+                    </p>
+                    <p className="text-xs text-gray-500 truncate max-w-[150px]">{user.email}</p>
+                  </div>
+                  <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform duration-200 ${isUserMenuOpen ? 'rotate-180' : ''}`} />
+                </button>
+                
+                {/* Dropdown Menu */}
+                {isUserMenuOpen && (
+                  <>
+                    <div 
+                      className="fixed inset-0 z-30" 
+                      onClick={() => setIsUserMenuOpen(false)}
+                    />
+                    <div className="absolute right-0 mt-2 w-64 bg-white rounded-xl border border-gray-100 shadow-lg z-40 py-2">
+                      <div className="px-4 py-3 border-b border-gray-100">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center flex-shrink-0 text-white font-semibold text-sm">
+                            {user.first_name ? user.first_name[0].toUpperCase() : user.username[0].toUpperCase()}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="font-medium text-gray-900 truncate text-sm">
+                              {user.first_name && user.last_name
+                                ? `${user.first_name} ${user.last_name}`
+                                : user.username}
+                            </p>
+                            <p className="text-xs text-gray-500 truncate">{user.email}</p>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="py-2">
+                        <Link
+                          to="/"
+                          onClick={() => setIsUserMenuOpen(false)}
+                          className="flex items-center px-4 py-2.5 text-gray-700 hover:bg-gray-50 transition-colors text-sm font-medium"
+                        >
+                          <Home className="mr-3 w-4 h-4" />
+                          Back to Site
+                        </Link>
+                        <button
+                          onClick={() => {
+                            setIsUserMenuOpen(false);
+                            handleLogout();
+                          }}
+                          className="w-full flex items-center px-4 py-2.5 text-gray-700 hover:bg-gray-50 transition-colors text-sm font-medium"
+                        >
+                          <LogOut className="mr-3 w-4 h-4" />
+                          Sign Out
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+        
+        {/* Content Area */}
+        <div className="flex-1 overflow-y-auto">
+          <Outlet />
+        </div>
       </main>
     </div>
   );

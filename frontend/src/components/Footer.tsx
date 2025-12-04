@@ -120,7 +120,7 @@ const Footer = () => {
         >
           <div className="col-span-1 sm:col-span-2 lg:col-span-2">
             <img 
-              src="/logo2.png" 
+              src="/Miiza-04.png" 
               alt="MIIZA REALTORS" 
               className="h-16 sm:h-24 w-auto mb-4 object-contain" 
             />
