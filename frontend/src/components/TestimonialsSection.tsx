@@ -1,17 +1,7 @@
 import { useState, useEffect } from "react";
-import { ChevronLeft, ChevronRight, Star } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { motion, AnimatePresence } from "framer-motion";
-
-interface Testimonial {
-  id: number;
-  name: string;
-  role: string;
-  content: string;
-  rating: number;
-  image?: string | null;
-  company?: string | null;
-}
+import { testimonialsApi, type Testimonial } from "@/services/api";
 
 const TestimonialsSection = () => {
   const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
@@ -25,13 +15,10 @@ const TestimonialsSection = () => {
   const fetchTestimonials = async () => {
     try {
       setLoading(true);
-      const response = await fetch('http://localhost:8000/api/dashboard/testimonials/public/');
-      if (response.ok) {
-        const data = await response.json();
-        setTestimonials(data);
-        if (data.length > 0) {
-          setCurrent(0);
-        }
+      const data = await testimonialsApi.getAll();
+      setTestimonials(data);
+      if (data.length > 0) {
+        setCurrent(0);
       }
     } catch (error) {
       console.error('Error fetching testimonials:', error);
@@ -152,29 +139,14 @@ const TestimonialsSection = () => {
                     "{testimonials[current].content}"
                   </motion.p>
                   
-                  {/* Rating Stars */}
+                  {/* Rating */}
                   <motion.div
-                    initial={{ opacity: 0, scale: 0.8 }}
-                    animate={{ opacity: 1, scale: 1 }}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
                     transition={{ delay: 0.5 }}
-                    className="flex gap-1 justify-center"
+                    className="text-accent font-semibold"
                   >
-                    {Array.from({ length: 5 }).map((_, i) => (
-                      <motion.div
-                        key={i}
-                        initial={{ opacity: 0, scale: 0 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        transition={{ delay: 0.5 + i * 0.1 }}
-                      >
-                        <Star
-                          className={`h-5 w-5 ${
-                            i < testimonials[current].rating
-                              ? 'fill-accent text-accent'
-                              : 'text-gray-300'
-                          }`}
-                        />
-                      </motion.div>
-                    ))}
+                    {testimonials[current].rating}/5
                   </motion.div>
                 </div>
               </Card>
@@ -182,25 +154,20 @@ const TestimonialsSection = () => {
           </AnimatePresence>
 
           {testimonials.length > 1 && (
-            <>
-              <motion.button
-                onClick={prev}
-                whileHover={{ scale: 1.1 }}
-                whileTap={{ scale: 0.9 }}
-                className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-12 bg-primary text-primary-foreground hover:bg-primary/90 p-3 rounded-full shadow-glow transition-all"
-              >
-                <ChevronLeft className="h-6 w-6" />
-              </motion.button>
-              
-              <motion.button
-                onClick={next}
-                whileHover={{ scale: 1.1 }}
-                whileTap={{ scale: 0.9 }}
-                className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-12 bg-primary text-primary-foreground hover:bg-primary/90 p-3 rounded-full shadow-glow transition-all"
-              >
-                <ChevronRight className="h-6 w-6" />
-              </motion.button>
-            </>
+            <div className="flex justify-center gap-2 mt-8">
+              {testimonials.map((_, index) => (
+                <button
+                  key={index}
+                  onClick={() => setCurrent(index)}
+                  className={`h-2 rounded-full transition-all ${
+                    index === current
+                      ? "w-8 bg-accent"
+                      : "w-2 bg-gray-400"
+                  }`}
+                  aria-label={`Go to testimonial ${index + 1}`}
+                />
+              ))}
+            </div>
           )}
         </div>
       </div>

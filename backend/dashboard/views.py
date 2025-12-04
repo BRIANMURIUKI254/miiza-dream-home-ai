@@ -16,6 +16,7 @@ from accounts.models import User, Agent
 from pages.models import Page, Article
 from announcements.models import Announcement
 from testimonials.models import Testimonial
+from events.models import Event, EventMedia
 
 
 # Custom authentication class that doesn't require CSRF
@@ -1162,7 +1163,7 @@ def get_page(request, page_id):
 @permission_classes([IsAuthenticated])
 @authentication_classes([CSRFExemptSessionAuthentication])
 def create_page(request):
-    """Create a new page"""
+    """Create a new page with support for type-specific fields and file uploads"""
     if not (request.user.is_staff or request.user.is_superuser):
         return Response(
             {'error': 'You do not have permission to create pages'},
@@ -1171,7 +1172,49 @@ def create_page(request):
     
     try:
         from pages.serializers import PageSerializer
-        serializer = PageSerializer(data=request.data)
+        import json
+        
+        # Handle both FormData (with files) and JSON
+        data = request.data.copy() if hasattr(request.data, 'copy') else dict(request.data)
+        
+        # Parse JSON fields if they come as strings
+        if 'faq_items' in data:
+            if isinstance(data['faq_items'], str):
+                try:
+                    data['faq_items'] = json.loads(data['faq_items'])
+                except:
+                    data['faq_items'] = []
+        
+        # Handle related_pages (can come as multiple form fields or list)
+        if 'related_pages' in data:
+            if isinstance(data['related_pages'], list):
+                # Already a list, convert to integers
+                try:
+                    data['related_pages'] = [int(x) for x in data['related_pages'] if x]
+                except:
+                    data['related_pages'] = []
+            elif isinstance(data['related_pages'], str):
+                # Single value as string
+                try:
+                    data['related_pages'] = [int(data['related_pages'])]
+                except:
+                    data['related_pages'] = []
+            else:
+                # Single value
+                try:
+                    data['related_pages'] = [int(data['related_pages'])] if data['related_pages'] else []
+                except:
+                    data['related_pages'] = []
+        
+        # Convert boolean strings to actual booleans
+        if 'is_published' in data:
+            if isinstance(data['is_published'], str):
+                data['is_published'] = data['is_published'].lower() == 'true'
+        if 'allow_comments' in data:
+            if isinstance(data['allow_comments'], str):
+                data['allow_comments'] = data['allow_comments'].lower() == 'true'
+        
+        serializer = PageSerializer(data=data, context={'request': request})
         if serializer.is_valid():
             serializer.save()
             return Response({
@@ -1180,8 +1223,9 @@ def create_page(request):
             }, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
     except Exception as e:
+        import traceback
         return Response(
-            {'error': str(e)},
+            {'error': str(e), 'traceback': traceback.format_exc()},
             status=status.HTTP_400_BAD_REQUEST
         )
 
@@ -1191,7 +1235,7 @@ def create_page(request):
 @permission_classes([IsAuthenticated])
 @authentication_classes([CSRFExemptSessionAuthentication])
 def update_page(request, page_id):
-    """Update an existing page"""
+    """Update an existing page with support for type-specific fields and file uploads"""
     if not (request.user.is_staff or request.user.is_superuser):
         return Response(
             {'error': 'You do not have permission to update pages'},
@@ -1201,7 +1245,49 @@ def update_page(request, page_id):
     try:
         page = Page.objects.get(id=page_id)
         from pages.serializers import PageSerializer
-        serializer = PageSerializer(page, data=request.data, partial=True)
+        import json
+        
+        # Handle both FormData (with files) and JSON
+        data = request.data.copy() if hasattr(request.data, 'copy') else dict(request.data)
+        
+        # Parse JSON fields if they come as strings
+        if 'faq_items' in data:
+            if isinstance(data['faq_items'], str):
+                try:
+                    data['faq_items'] = json.loads(data['faq_items'])
+                except:
+                    data['faq_items'] = []
+        
+        # Handle related_pages (can come as multiple form fields or list)
+        if 'related_pages' in data:
+            if isinstance(data['related_pages'], list):
+                # Already a list, convert to integers
+                try:
+                    data['related_pages'] = [int(x) for x in data['related_pages'] if x]
+                except:
+                    data['related_pages'] = []
+            elif isinstance(data['related_pages'], str):
+                # Single value as string
+                try:
+                    data['related_pages'] = [int(data['related_pages'])]
+                except:
+                    data['related_pages'] = []
+            else:
+                # Single value
+                try:
+                    data['related_pages'] = [int(data['related_pages'])] if data['related_pages'] else []
+                except:
+                    data['related_pages'] = []
+        
+        # Convert boolean strings to actual booleans
+        if 'is_published' in data:
+            if isinstance(data['is_published'], str):
+                data['is_published'] = data['is_published'].lower() == 'true'
+        if 'allow_comments' in data:
+            if isinstance(data['allow_comments'], str):
+                data['allow_comments'] = data['allow_comments'].lower() == 'true'
+        
+        serializer = PageSerializer(page, data=data, partial=True, context={'request': request})
         if serializer.is_valid():
             serializer.save()
             return Response({
@@ -1215,8 +1301,9 @@ def update_page(request, page_id):
             status=status.HTTP_404_NOT_FOUND
         )
     except Exception as e:
+        import traceback
         return Response(
-            {'error': str(e)},
+            {'error': str(e), 'traceback': traceback.format_exc()},
             status=status.HTTP_400_BAD_REQUEST
         )
 
@@ -1949,6 +2036,267 @@ def delete_hero_image(request, hero_image_id):
     except HeroImage.DoesNotExist:
         return Response(
             {'error': 'Hero image not found'},
+            status=status.HTTP_404_NOT_FOUND
+        )
+    except Exception as e:
+        return Response(
+            {'error': str(e)},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+# Event Management Endpoints
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def list_events(request):
+    """List all published events - public endpoint"""
+    try:
+        from events.serializers import EventListSerializer
+        events = Event.objects.filter(is_published=True).order_by('event_date', 'event_time')
+        serializer = EventListSerializer(events, many=True, context={'request': request})
+        return Response(serializer.data)
+    except Exception as e:
+        return Response(
+            {'error': str(e)},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def list_all_events(request):
+    """List all events for admin management"""
+    if not (request.user.is_staff or request.user.is_superuser):
+        return Response(
+            {'error': 'You do not have permission to view events'},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    try:
+        from events.serializers import EventSerializer
+        events = Event.objects.all().order_by('-event_date', '-event_time')
+        serializer = EventSerializer(events, many=True, context={'request': request})
+        return Response(serializer.data)
+    except Exception as e:
+        return Response(
+            {'error': str(e)},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def get_event(request, event_id):
+    """Get a single event by ID - public endpoint"""
+    try:
+        event = Event.objects.get(id=event_id, is_published=True)
+        from events.serializers import EventSerializer
+        serializer = EventSerializer(event, context={'request': request})
+        return Response(serializer.data)
+    except Event.DoesNotExist:
+        return Response(
+            {'error': 'Event not found'},
+            status=status.HTTP_404_NOT_FOUND
+        )
+    except Exception as e:
+        return Response(
+            {'error': str(e)},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def get_event_admin(request, event_id):
+    """Get a single event for admin"""
+    if not (request.user.is_staff or request.user.is_superuser):
+        return Response(
+            {'error': 'You do not have permission to view events'},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    try:
+        event = Event.objects.get(id=event_id)
+        from events.serializers import EventSerializer
+        serializer = EventSerializer(event, context={'request': request})
+        return Response(serializer.data)
+    except Event.DoesNotExist:
+        return Response(
+            {'error': 'Event not found'},
+            status=status.HTTP_404_NOT_FOUND
+        )
+    except Exception as e:
+        return Response(
+            {'error': str(e)},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+@csrf_exempt
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+@authentication_classes([CSRFExemptSessionAuthentication])
+def create_event(request):
+    """Create a new event"""
+    if not (request.user.is_staff or request.user.is_superuser):
+        return Response(
+            {'error': 'You do not have permission to create events'},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    try:
+        from events.serializers import EventSerializer
+        from django.utils.dateparse import parse_date, parse_time
+        
+        data = request.data.copy() if hasattr(request.data, 'copy') else dict(request.data)
+        
+        # Parse dates
+        if 'event_date' in data and data['event_date']:
+            if isinstance(data['event_date'], str):
+                try:
+                    parsed_date = parse_date(data['event_date'])
+                    if parsed_date:
+                        data['event_date'] = parsed_date
+                except:
+                    pass
+        
+        if 'event_time' in data and data['event_time']:
+            if isinstance(data['event_time'], str):
+                try:
+                    parsed_time = parse_time(data['event_time'])
+                    if parsed_time:
+                        data['event_time'] = parsed_time
+                except:
+                    pass
+        
+        # Convert booleans
+        if 'is_published' in data:
+            if isinstance(data['is_published'], str):
+                data['is_published'] = data['is_published'].lower() == 'true'
+        if 'is_featured' in data:
+            if isinstance(data['is_featured'], str):
+                data['is_featured'] = data['is_featured'].lower() == 'true'
+        
+        data['created_by'] = request.user.id
+        
+        serializer = EventSerializer(data=data, context={'request': request})
+        if serializer.is_valid():
+            event = serializer.save()
+            
+            if 'featured_image' in request.FILES:
+                event.featured_image = request.FILES['featured_image']
+                event.save()
+            
+            return Response({
+                'success': True,
+                'event': EventSerializer(event, context={'request': request}).data
+            }, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    except Exception as e:
+        import traceback
+        return Response(
+            {'error': str(e), 'traceback': traceback.format_exc()},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+@csrf_exempt
+@api_view(['PATCH'])
+@permission_classes([IsAuthenticated])
+@authentication_classes([CSRFExemptSessionAuthentication])
+def update_event(request, event_id):
+    """Update an existing event"""
+    if not (request.user.is_staff or request.user.is_superuser):
+        return Response(
+            {'error': 'You do not have permission to update events'},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    try:
+        event = Event.objects.get(id=event_id)
+        from events.serializers import EventSerializer
+        from django.utils.dateparse import parse_date, parse_time
+        
+        data = request.data.copy() if hasattr(request.data, 'copy') else dict(request.data)
+        
+        # Parse dates
+        if 'event_date' in data and data['event_date']:
+            if isinstance(data['event_date'], str):
+                try:
+                    parsed_date = parse_date(data['event_date'])
+                    if parsed_date:
+                        data['event_date'] = parsed_date
+                except:
+                    pass
+        
+        if 'event_time' in data and data['event_time']:
+            if isinstance(data['event_time'], str):
+                try:
+                    parsed_time = parse_time(data['event_time'])
+                    if parsed_time:
+                        data['event_time'] = parsed_time
+                except:
+                    pass
+        
+        # Convert booleans
+        if 'is_published' in data:
+            if isinstance(data['is_published'], str):
+                data['is_published'] = data['is_published'].lower() == 'true'
+        if 'is_featured' in data:
+            if isinstance(data['is_featured'], str):
+                data['is_featured'] = data['is_featured'].lower() == 'true'
+        
+        serializer = EventSerializer(event, data=data, partial=True, context={'request': request})
+        if serializer.is_valid():
+            event = serializer.save()
+            
+            if 'featured_image' in request.FILES:
+                event.featured_image = request.FILES['featured_image']
+                event.save()
+            elif 'featured_image' in data and data['featured_image'] == '':
+                event.featured_image = None
+                event.save()
+            
+            return Response({
+                'success': True,
+                'event': EventSerializer(event, context={'request': request}).data
+            })
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    except Event.DoesNotExist:
+        return Response(
+            {'error': 'Event not found'},
+            status=status.HTTP_404_NOT_FOUND
+        )
+    except Exception as e:
+        import traceback
+        return Response(
+            {'error': str(e), 'traceback': traceback.format_exc()},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+@csrf_exempt
+@api_view(['DELETE'])
+@permission_classes([IsAuthenticated])
+@authentication_classes([CSRFExemptSessionAuthentication])
+def delete_event(request, event_id):
+    """Delete an event"""
+    if not (request.user.is_staff or request.user.is_superuser):
+        return Response(
+            {'error': 'You do not have permission to delete events'},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    try:
+        event = Event.objects.get(id=event_id)
+        event.delete()
+        return Response({
+            'success': True,
+            'message': 'Event deleted successfully'
+        })
+    except Event.DoesNotExist:
+        return Response(
+            {'error': 'Event not found'},
             status=status.HTTP_404_NOT_FOUND
         )
     except Exception as e:

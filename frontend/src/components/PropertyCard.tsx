@@ -1,4 +1,3 @@
-import { Home, Bed, Users, Square } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
@@ -75,23 +74,17 @@ const PropertyCard = ({
               {propertyType.replace('_', ' ')}
             </p>
           )}
-          <p className="text-xs text-gray-600 flex items-center">
-            <Home className="h-3 w-3 mr-1 flex-shrink-0" />
+          <p className="text-xs text-gray-600">
             {location}
           </p>
         </div>
         
         <div className="flex items-center gap-3 text-xs text-gray-600 mb-3">
           {guests && (
-            <span className="flex items-center">
-              <Users className="h-3 w-3 mr-1" />
-              {guests} guests
-            </span>
+            <span>{guests} guests</span>
           )}
-          <span className="flex items-center">
-            <Bed className="h-3 w-3 mr-1" />
-            {bedrooms} beds
-          </span>
+          <span>{bedrooms} beds</span>
+          {bathrooms > 0 && <span>{bathrooms} baths</span>}
         </div>
         
         <div className="flex items-center justify-between pt-2 border-t border-gray-100 mt-auto">

@@ -43,6 +43,13 @@ from .views import (
     create_hero_image,
     update_hero_image,
     delete_hero_image,
+    list_events,
+    list_all_events,
+    get_event,
+    get_event_admin,
+    create_event,
+    update_event,
+    delete_event,
 )
 
 urlpatterns = [
@@ -89,4 +96,11 @@ urlpatterns = [
     path('hero-images/create/', create_hero_image, name='create-hero-image'),
     path('hero-images/<int:hero_image_id>/update/', update_hero_image, name='update-hero-image'),
     path('hero-images/<int:hero_image_id>/delete/', delete_hero_image, name='delete-hero-image'),
+    path('events/', list_all_events, name='list-all-events'),
+    path('events/<int:event_id>/', get_event_admin, name='get-event-admin'),
+    path('events/create/', create_event, name='create-event'),
+    path('events/<int:event_id>/update/', update_event, name='update-event'),
+    path('events/<int:event_id>/delete/', delete_event, name='delete-event'),
+    path('events/public/', list_events, name='list-events'),
+    path('events/public/<int:event_id>/', get_event, name='get-event'),
 ]

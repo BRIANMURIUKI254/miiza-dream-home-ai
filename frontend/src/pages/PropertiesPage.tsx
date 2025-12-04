@@ -8,49 +8,20 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { 
-  Search, 
-  Filter, 
-  Map, 
-  Grid3X3, 
-  List, 
-  Heart, 
-  Phone, 
-  MessageCircle, 
-  Share2,
-  ChevronDown,
-  ChevronUp,
-  ChevronLeft,
-  ChevronRight,
-  X,
-  MapPin,
-  Bed,
-  Bath,
-  Square,
-  Star,
-  Eye,
-  Calendar,
-  User,
-  SlidersHorizontal,
-  Loader2,
-  Building2,
-  Home,
-  Castle,
-  Store,
-  Landmark,
-  Hotel
+  Loader2
 } from "lucide-react";
 import { propertiesApi, viewingRequestsApi, getPropertyImageUrl, formatPropertyPrice, type Property } from "@/services/api";
 
 // Mock data for properties (using shared data from @/data/mockProperties)
 
 const propertyTypes = [
-  { id: "apartment", label: "Apartment", icon: Building2 },
-  { id: "house", label: "House", icon: Home },
-  { id: "villa", label: "Villa", icon: Castle },
-  { id: "commercial", label: "Commercial", icon: Building2 },
-  { id: "office", label: "Office", icon: Store },
-  { id: "land", label: "Land", icon: Landmark },
-  { id: "airbnb", label: "Airbnb", icon: Hotel }
+  { id: "apartment", label: "Apartment" },
+  { id: "house", label: "House" },
+  { id: "villa", label: "Villa" },
+  { id: "commercial", label: "Commercial" },
+  { id: "office", label: "Office" },
+  { id: "land", label: "Land" },
+  { id: "airbnb", label: "Airbnb" }
 ];
 
 const countries = [
@@ -547,7 +518,6 @@ const PropertiesPage = () => {
           <div className="absolute top-3 left-3 flex gap-2">
             {property.featured && (
               <Badge className="bg-yellow-500 text-white">
-                <Star className="w-3 h-3 mr-1" />
                 Featured
               </Badge>
             )}
@@ -564,7 +534,7 @@ const PropertiesPage = () => {
             }}
             className="absolute top-3 right-3 p-2 bg-white/90 rounded-full hover:bg-white transition-colors"
           >
-            <Heart className={`w-4 h-4 ${isSaved ? "fill-red-500 text-red-500" : "text-gray-600"}`} />
+            {isSaved ? "✓" : "Save"}
           </button>
 
           {/* Quick view overlay */}
@@ -577,7 +547,6 @@ const PropertiesPage = () => {
                 handleQuickView(property.id);
               }}
             >
-              <Eye className="w-4 h-4 mr-2" />
               Quick View
             </Button>
           </div>
@@ -592,7 +561,6 @@ const PropertiesPage = () => {
               {property.property_type?.replace('_', ' ') || property.type}
             </p>
             <p className="text-xs text-gray-600 flex items-center">
-              <MapPin className="w-3 h-3 mr-1" />
               {property.location}
             </p>
           </div>
@@ -600,12 +568,10 @@ const PropertiesPage = () => {
           <div className="flex items-center gap-3 text-xs text-gray-600 mb-2">
             {property.bedrooms > 0 && (
               <span className="flex items-center">
-                <Bed className="w-3 h-3 mr-1" />
                 {property.bedrooms} beds
               </span>
             )}
             <span className="flex items-center">
-              <Square className="w-3 h-3 mr-1" />
               {property.area}
             </span>
           </div>
@@ -652,12 +618,11 @@ const PropertiesPage = () => {
               <div className="flex flex-col md:flex-row gap-4">
                 <div className="flex-1">
                   <div className="relative">
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
                     <Input
                       placeholder="Search by location, property type, or keywords..."
                       value={filters.search}
                       onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value }))}
-                      className="pl-10 h-12 text-black"
+                      className="h-12 text-black"
                     />
                   </div>
                 </div>
@@ -670,7 +635,6 @@ const PropertiesPage = () => {
                       : "hover:bg-blue-50 hover:border-blue-300"
                   }`}
                 >
-                  <SlidersHorizontal className="w-5 h-5 mr-2" />
                   Filters
                   {Object.values(filters).some(f => Array.isArray(f) ? f.length > 0 : f !== "" && f !== "newest") && (
                     <Badge className="ml-2 bg-white text-blue-600">Active</Badge>
@@ -690,7 +654,6 @@ const PropertiesPage = () => {
               {/* Country Filter */}
               <div className="relative">
                 <div className="flex items-center border border-gray-300 rounded-lg bg-white px-3 py-3 hover:border-gray-400 transition-colors">
-                  <MapPin className="h-5 w-5 text-teal-600 mr-3 flex-shrink-0" />
                   <select
                     value={filters.country[0] || ""}
                     onChange={(e) => {
@@ -711,7 +674,6 @@ const PropertiesPage = () => {
                       </option>
                     ))}
                   </select>
-                  <ChevronDown className="h-4 w-4 text-gray-500 flex-shrink-0" />
                 </div>
               </div>
 
@@ -796,7 +758,6 @@ const PropertiesPage = () => {
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   {propertyTypes.map(type => {
-                    const IconComponent = type.icon;
                     return (
                       <button
                         key={type.id}
@@ -812,7 +773,6 @@ const PropertiesPage = () => {
                             : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                         }`}
                       >
-                        <IconComponent className="w-4 h-4 mr-2" />
                         {type.label}
                       </button>
                     );
@@ -940,7 +900,6 @@ const PropertiesPage = () => {
                         </option>
                       ))}
                     </select>
-                    <ChevronDown className="h-4 w-4 text-gray-500 flex-shrink-0" />
                   </div>
                 </div>
               </div>
@@ -971,7 +930,6 @@ const PropertiesPage = () => {
                         </option>
                       ))}
                     </select>
-                    <ChevronDown className="h-4 w-4 text-gray-500 flex-shrink-0" />
                   </div>
                 </div>
               </div>
@@ -997,7 +955,6 @@ const PropertiesPage = () => {
                   development: []
                 })}
               >
-                <X className="w-4 h-4 mr-2" />
                 Clear All Filters
               </Button>
               <span className="text-sm text-gray-600">
@@ -1018,19 +975,19 @@ const PropertiesPage = () => {
                 onClick={() => setViewMode('grid')}
                 className={`p-2 rounded ${viewMode === 'grid' ? 'bg-blue-600 text-white' : 'text-gray-600'}`}
               >
-                <Grid3X3 className="w-5 h-5" />
+                Grid
               </button>
               <button
                 onClick={() => setViewMode('list')}
                 className={`p-2 rounded ${viewMode === 'list' ? 'bg-blue-600 text-white' : 'text-gray-600'}`}
               >
-                <List className="w-5 h-5" />
+                List
               </button>
               <button
                 onClick={() => setViewMode('map')}
                 className={`p-2 rounded ${viewMode === 'map' ? 'bg-blue-600 text-white' : 'text-gray-600'}`}
               >
-                <Map className="w-5 h-5" />
+                Map
               </button>
             </div>
           </div>
@@ -1041,14 +998,12 @@ const PropertiesPage = () => {
               size="sm"
               onClick={handleViewSavedProperties}
             >
-              <Heart className="w-4 h-4 mr-2" />
               Saved ({savedProperties.length})
             </Button>
             <Button 
               size="sm"
               onClick={handleScheduleViewing}
             >
-              <Calendar className="w-4 h-4 mr-2" />
               Schedule Viewing
             </Button>
           </div>
@@ -1113,7 +1068,6 @@ const PropertiesPage = () => {
               size="lg"
               onClick={handleLoadMore}
             >
-              <Loader2 className="w-5 h-5 mr-2" />
               Load More Properties
             </Button>
           </div>
@@ -1128,7 +1082,6 @@ const PropertiesPage = () => {
             className="flex-1"
             onClick={handleMobileSearch}
           >
-            <Search className="w-4 h-4 mr-2" />
             Search
           </Button>
           <Button 
@@ -1137,7 +1090,6 @@ const PropertiesPage = () => {
             className="flex-1"
             onClick={handleMobileSaved}
           >
-            <Heart className="w-4 h-4 mr-2" />
             Saved
           </Button>
           <Button 
@@ -1146,7 +1098,6 @@ const PropertiesPage = () => {
             className="flex-1"
             onClick={handleMobileCall}
           >
-            <Phone className="w-4 h-4 mr-2" />
             Call
           </Button>
           <Button 
@@ -1155,7 +1106,6 @@ const PropertiesPage = () => {
             className="flex-1"
             onClick={handleMobileChat}
           >
-            <MessageCircle className="w-4 h-4 mr-2" />
             Chat
           </Button>
         </div>
@@ -1173,7 +1123,7 @@ const PropertiesPage = () => {
                   onClick={closeScheduleModal}
                   className="text-gray-400 hover:text-gray-600 transition-colors"
                 >
-                  <X className="w-6 h-6" />
+                  ✕
                 </button>
               </div>
 
@@ -1286,7 +1236,6 @@ const PropertiesPage = () => {
                     type="submit"
                     className="flex-1 bg-blue-600 hover:bg-blue-700"
                   >
-                    <Calendar className="w-4 h-4 mr-2" />
                     Schedule Viewing
                   </Button>
                 </div>
@@ -1314,7 +1263,7 @@ const PropertiesPage = () => {
               onClick={closePhotoGallery}
               className="absolute top-4 right-4 z-10 bg-white/20 hover:bg-white/30 text-white p-2 rounded-full transition-colors"
             >
-              <X className="w-6 h-6" />
+              ✕
             </button>
 
             {/* Navigation arrows */}
@@ -1322,15 +1271,15 @@ const PropertiesPage = () => {
               <>
                 <button
                   onClick={prevGalleryImage}
-                  className="absolute left-4 top-1/2 -translate-y-1/2 z-10 bg-white/20 hover:bg-white/30 text-white p-3 rounded-full transition-colors"
+                  className="absolute left-4 top-1/2 -translate-y-1/2 z-10 bg-white/20 hover:bg-white/30 text-white px-4 py-2 rounded-lg transition-colors"
                 >
-                  <ChevronLeft className="w-6 h-6" />
+                  Prev
                 </button>
                 <button
                   onClick={nextGalleryImage}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 z-10 bg-white/20 hover:bg-white/30 text-white p-3 rounded-full transition-colors"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 z-10 bg-white/20 hover:bg-white/30 text-white px-4 py-2 rounded-lg transition-colors"
                 >
-                  <ChevronRight className="w-6 h-6" />
+                  Next
                 </button>
               </>
             )}

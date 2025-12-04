@@ -1,7 +1,5 @@
-import { Mail, Phone, MapPin, Facebook, Twitter, Instagram, Linkedin } from "lucide-react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import logo from "@/assets/logo2.png";
 
 const Footer = () => {
 
@@ -122,72 +120,40 @@ const Footer = () => {
         >
           <div className="col-span-1 sm:col-span-2 lg:col-span-2">
             <img 
-              src={logo} 
-              alt="MiiZA Realtors" 
-              className="h-12 sm:h-16 w-auto mb-4" 
+              src="/Miiza-01.png" 
+              alt="MIIZA REALTORS" 
+              className="h-16 sm:h-24 w-auto mb-4 object-contain" 
             />
             <p className="text-sm sm:text-base lg:text-lg text-gray-300 mb-4 sm:mb-6 max-w-md leading-relaxed">
-              At Miizaa Realtors Ltd as A trusted real estate company in Kenya, we specialize in property sales and rentals, serviced apartments, property management, tenant placement, rent collection, and maintenance.
+              MIIZA REALTORS LIMITED - Your property, our priority. A professional real estate company established in October 2022, providing reliable, innovative property solutions across Kenya.
             </p>
-            <div className="flex gap-3 sm:gap-4">
-              <motion.a
-                href="#"
-                whileHover={{ scale: 1.1, y: -2 }}
-                whileTap={{ scale: 0.95 }}
-                className="bg-blue-600 text-white p-2 sm:p-3 rounded-full hover:bg-blue-700 transition-colors"
-              >
-                <Facebook className="h-4 w-4 sm:h-5 sm:w-5" />
-              </motion.a>
-              <motion.a
-                href="#"
-                whileHover={{ scale: 1.1, y: -2 }}
-                whileTap={{ scale: 0.95 }}
-                className="bg-blue-400 text-white p-2 sm:p-3 rounded-full hover:bg-blue-500 transition-colors"
-              >
-                <Twitter className="h-4 w-4 sm:h-5 sm:w-5" />
-              </motion.a>
-              <motion.a
-                href="#"
-                whileHover={{ scale: 1.1, y: -2 }}
-                whileTap={{ scale: 0.95 }}
-                className="bg-pink-600 text-white p-2 sm:p-3 rounded-full hover:bg-pink-700 transition-colors"
-              >
-                <Instagram className="h-4 w-4 sm:h-5 sm:w-5" />
-              </motion.a>
-              <motion.a
-                href="#"
-                whileHover={{ scale: 1.1, y: -2 }}
-                whileTap={{ scale: 0.95 }}
-                className="bg-blue-700 text-white p-2 sm:p-3 rounded-full hover:bg-blue-800 transition-colors"
-              >
-                <Linkedin className="h-4 w-4 sm:h-5 sm:w-5" />
-              </motion.a>
+            <div className="flex gap-4 sm:gap-6 text-sm">
+              <a href="#" className="text-gray-300 hover:text-white transition-colors">Facebook</a>
+              <a href="#" className="text-gray-300 hover:text-white transition-colors">Twitter</a>
+              <a href="#" className="text-gray-300 hover:text-white transition-colors">Instagram</a>
+              <a href="#" className="text-gray-300 hover:text-white transition-colors">LinkedIn</a>
             </div>
           </div>
 
           <div>
             <h3 className="text-lg sm:text-xl font-bold mb-3 sm:mb-4 text-white">Support</h3>
             <ul className="space-y-2 sm:space-y-3">
-              <li className="flex items-center gap-2">
-                <span className="text-orange-500 text-xs">▶</span>
+              <li>
                 <Link to="/help-center" className="text-gray-300 hover:text-white transition-colors text-sm sm:text-base">
                   Help center
                 </Link>
               </li>
-              <li className="flex items-center gap-2">
-                <span className="text-orange-500 text-xs">▶</span>
+              <li>
                 <Link to="/faq" className="text-gray-300 hover:text-white transition-colors text-sm sm:text-base">
                   FAQ
                 </Link>
               </li>
-              <li className="flex items-center gap-2">
-                <span className="text-orange-500 text-xs">▶</span>
+              <li>
                 <Link to="/contact" className="text-gray-300 hover:text-white transition-colors text-sm sm:text-base">
                   Contact Us
                 </Link>
               </li>
-              <li className="flex items-center gap-2">
-                <span className="text-orange-500 text-xs">▶</span>
+              <li>
                 <Link to="/forum" className="text-gray-300 hover:text-white transition-colors text-sm sm:text-base">
                   Forum
                 </Link>
@@ -198,38 +164,32 @@ const Footer = () => {
           <div>
             <h3 className="text-lg sm:text-xl font-bold mb-3 sm:mb-4 text-white">Company</h3>
             <ul className="space-y-2 sm:space-y-3">
-              <li className="flex items-center gap-2">
-                <span className="text-orange-500 text-xs">▶</span>
+              <li>
                 <a href="#about" className="text-gray-300 hover:text-white transition-colors text-sm sm:text-base">
                   About Us
                 </a>
               </li>
-              <li className="flex items-center gap-2">
-                <span className="text-orange-500 text-xs">▶</span>
+              <li>
                 <a href="#" className="text-gray-300 hover:text-white transition-colors text-sm sm:text-base">
                   Leadership
                 </a>
               </li>
-              <li className="flex items-center gap-2">
-                <span className="text-orange-500 text-xs">▶</span>
+              <li>
                 <Link to="/careers" className="text-gray-300 hover:text-white transition-colors text-sm sm:text-base">
                   Careers
                 </Link>
               </li>
-              <li className="flex items-center gap-2">
-                <span className="text-orange-500 text-xs">▶</span>
+              <li>
                 <Link to="/articles" className="text-gray-300 hover:text-white transition-colors text-sm sm:text-base">
                   Article & News
                 </Link>
               </li>
-              <li className="flex items-center gap-2">
-                <span className="text-orange-500 text-xs">▶</span>
+              <li>
                 <Link to="/legal" className="text-gray-300 hover:text-white transition-colors text-sm sm:text-base">
                   Legal Notice
                 </Link>
               </li>
-              <li className="flex items-center gap-2">
-                <span className="text-orange-500 text-xs">▶</span>
+              <li>
                 <Link to="/announcements" className="text-gray-300 hover:text-white transition-colors text-sm sm:text-base">
                   Announcements
                 </Link>
@@ -238,18 +198,24 @@ const Footer = () => {
           </div>
         </motion.div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 sm:gap-12 mb-8 sm:mb-12">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 sm:gap-12 mb-8 sm:mb-12">
           <div>
-            <h3 className="text-orange-500 text-sm sm:text-base font-semibold mb-2 sm:mb-3 uppercase tracking-wide">Sales Support</h3>
-            <a href="tel:+254717334422" className="text-white text-xl sm:text-2xl lg:text-3xl font-bold hover:text-orange-400 transition-colors block">
-              +254-717-334-422
+            <h3 className="text-orange-500 text-sm sm:text-base font-semibold mb-2 sm:mb-3 uppercase tracking-wide">Phone</h3>
+            <a href="tel:+254717443322" className="text-white text-xl sm:text-2xl lg:text-3xl font-bold hover:text-orange-400 transition-colors block">
+              +254-717-443-322
             </a>
           </div>
           <div>
-            <h3 className="text-orange-500 text-sm sm:text-base font-semibold mb-2 sm:mb-3 uppercase tracking-wide">Email Business</h3>
-            <a href="mailto:sales@miizarealtors.com" className="text-white text-lg sm:text-xl lg:text-2xl font-bold hover:text-orange-400 transition-colors block break-all">
-              sales@miizarealtors.com
+            <h3 className="text-orange-500 text-sm sm:text-base font-semibold mb-2 sm:mb-3 uppercase tracking-wide">Email</h3>
+            <a href="mailto:info@miizarealtors.com" className="text-white text-lg sm:text-xl lg:text-2xl font-bold hover:text-orange-400 transition-colors block break-all">
+              info@miizarealtors.com
             </a>
+          </div>
+          <div>
+            <h3 className="text-orange-500 text-sm sm:text-base font-semibold mb-2 sm:mb-3 uppercase tracking-wide">Location</h3>
+            <p className="text-white text-base sm:text-lg font-semibold">
+              Kilimani, Nairobi, Kenya
+            </p>
           </div>
         </div>
 

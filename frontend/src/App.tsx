@@ -20,6 +20,12 @@ import ForumPage from "./pages/ForumPage";
 import HelpCenterPage from "./pages/HelpCenterPage";
 import PageView from "./pages/PageView";
 import NotFound from "./pages/NotFound";
+import PropertySalesPage from "./pages/services/PropertySalesPage";
+import PropertyRentalsPage from "./pages/services/PropertyRentalsPage";
+import PropertyManagementPage from "./pages/services/PropertyManagementPage";
+import RealEstateMarketingPage from "./pages/services/RealEstateMarketingPage";
+import TenantPlacementPage from "./pages/services/TenantPlacementPage";
+import PropertyAdvisoryPage from "./pages/services/PropertyAdvisoryPage";
 import { AuthProvider } from "./dashboard/hooks/useAuth";
 import { AuthGuard } from "./dashboard/components/AuthGuard";
 import { DashboardLayout } from "./dashboard/components/DashboardLayout";
@@ -79,6 +85,14 @@ const App = () => (
             <Route path="/forum" element={<ForumPage />} />
             <Route path="/help-center" element={<HelpCenterPage />} />
             <Route path="/page/:slug" element={<PageView />} />
+            
+            {/* Service Pages */}
+            <Route path="/services/sales" element={<PropertySalesPage />} />
+            <Route path="/services/rentals" element={<PropertyRentalsPage />} />
+            <Route path="/services/management" element={<PropertyManagementPage />} />
+            <Route path="/services/marketing" element={<RealEstateMarketingPage />} />
+            <Route path="/services/tenant-placement" element={<TenantPlacementPage />} />
+            <Route path="/services/advisory" element={<PropertyAdvisoryPage />} />
             
             {/* Admin Login */}
             <Route path="/admin/login" element={<Login />} />

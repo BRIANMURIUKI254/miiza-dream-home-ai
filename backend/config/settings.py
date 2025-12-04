@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     'testimonials',
     'news',
     'careers',
+    'events',
 ]
 
 # Custom User Model

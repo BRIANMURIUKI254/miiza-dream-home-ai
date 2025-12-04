@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Send, Phone, Mail, MapPin, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -65,39 +65,31 @@ const ContactForm = () => {
                 or just have questions, our team is ready to assist you.
               </p>
               
-              <div className="space-y-4 sm:space-y-6">
-                <div className="flex items-start space-x-3 sm:space-x-4">
-                  <div className="bg-accent/20 p-2 rounded-lg flex-shrink-0">
-                    <Phone className="h-4 w-4 sm:h-5 sm:w-5 text-accent" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-sm sm:text-base">Call Us</h3>
-                    <a href="tel:+254797227734" className="text-primary-foreground/80 hover:text-white transition-colors text-sm sm:text-base">
-                      +254-797-227-734
-                    </a>
-                  </div>
+              <div className="space-y-5 sm:space-y-6">
+                <div>
+                  <h3 className="font-semibold text-sm sm:text-base mb-1">Call Us</h3>
+                  <a href="tel:+254717443322" className="text-primary-foreground/80 hover:text-white transition-colors text-sm sm:text-base">
+                    +254-717-443-322
+                  </a>
                 </div>
 
-                <div className="flex items-start space-x-3 sm:space-x-4">
-                  <div className="bg-accent/20 p-2 rounded-lg flex-shrink-0">
-                    <Mail className="h-4 w-4 sm:h-5 sm:w-5 text-accent" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-sm sm:text-base">Email Us</h3>
-                    <a href="mailto:info@miizarealtors.com" className="text-primary-foreground/80 hover:text-white transition-colors text-sm sm:text-base break-all">
-                      info@miizarealtors.com
-                    </a>
-                  </div>
+                <div>
+                  <h3 className="font-semibold text-sm sm:text-base mb-1">Email Us</h3>
+                  <a href="mailto:info@miizarealtors.com" className="text-primary-foreground/80 hover:text-white transition-colors text-sm sm:text-base break-all">
+                    info@miizarealtors.com
+                  </a>
                 </div>
 
-                <div className="flex items-start space-x-3 sm:space-x-4">
-                  <div className="bg-accent/20 p-2 rounded-lg flex-shrink-0">
-                    <MapPin className="h-4 w-4 sm:h-5 sm:w-5 text-accent" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-sm sm:text-base">Location</h3>
-                    <p className="text-primary-foreground/80 text-sm sm:text-base">Nairobi - Kenya</p>
-                  </div>
+                <div>
+                  <h3 className="font-semibold text-sm sm:text-base mb-1">Location</h3>
+                  <p className="text-primary-foreground/80 text-sm sm:text-base">Kilimani, Nairobi, Kenya</p>
+                </div>
+
+                <div>
+                  <h3 className="font-semibold text-sm sm:text-base mb-1">Website</h3>
+                  <a href="https://www.miizarealtors.com" target="_blank" rel="noopener noreferrer" className="text-primary-foreground/80 hover:text-white transition-colors text-sm sm:text-base break-all">
+                    www.miizarealtors.com
+                  </a>
                 </div>
               </div>
             </motion.div>
@@ -199,10 +191,7 @@ const ContactForm = () => {
                       Sending...
                     </>
                   ) : (
-                    <>
-                      <Send className="mr-2 h-4 w-4" />
-                      Send Message
-                    </>
+                    "Send Message"
                   )}
                 </Button>
               </form>

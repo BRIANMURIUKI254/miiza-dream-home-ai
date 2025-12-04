@@ -397,6 +397,34 @@ export const articlesApi = {
 };
 
 /**
+ * Testimonial interface
+ */
+export interface Testimonial {
+  id: number;
+  name: string;
+  role: string;
+  content: string;
+  rating: number;
+  image?: string | null;
+  company?: string | null;
+  is_active?: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
+/**
+ * Testimonials API
+ */
+export const testimonialsApi = {
+  /**
+   * Get all active testimonials (public endpoint)
+   */
+  getAll: async (): Promise<Testimonial[]> => {
+    return fetchAPI<Testimonial[]>(`/dashboard/testimonials/public/`);
+  },
+};
+
+/**
  * Hero Image interface
  */
 export interface HeroImage {

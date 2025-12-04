@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import PropertyCard from "./PropertyCard";
 import { motion } from "framer-motion";
 import { propertiesApi, getPropertyImageUrl, formatPropertyPrice, type Property } from "@/services/api";
-import { Loader2, ArrowRight, Star } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const PropertiesSection = () => {
@@ -49,13 +49,9 @@ const PropertiesSection = () => {
           transition={{ duration: 0.6 }}
           className="text-center mb-12 sm:mb-16"
         >
-          <div className="flex items-center justify-center gap-2 mb-4">
-            <Star className="h-6 w-6 text-primary fill-primary" />
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-foreground">
-              Featured Properties
-            </h2>
-            <Star className="h-6 w-6 text-primary fill-primary" />
-          </div>
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-foreground mb-4">
+            Featured Properties
+          </h2>
           <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto mb-6">
             Discover our handpicked selection of premium properties
           </p>
@@ -66,7 +62,6 @@ const PropertiesSection = () => {
               className="mt-4"
             >
               View All Properties
-              <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
           )}
         </motion.div>
@@ -87,7 +82,6 @@ const PropertiesSection = () => {
               variant="outline"
             >
               Browse All Properties
-              <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
           </div>
         ) : (
@@ -130,7 +124,6 @@ const PropertiesSection = () => {
                   className="px-8"
                 >
                   View All Properties
-                  <ArrowRight className="ml-2 h-5 w-5" />
                 </Button>
               </motion.div>
             )}

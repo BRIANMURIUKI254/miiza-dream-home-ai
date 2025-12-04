@@ -1,5 +1,5 @@
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, BarChart3, Building2, Users, LogOut, Home, User, FileText, Briefcase, Newspaper, Scale, HelpCircle, MessageSquare, BookOpen, Megaphone, Image } from 'lucide-react';
+import { LayoutDashboard, BarChart3, Building2, Users, LogOut, Home, User, FileText, Briefcase, Newspaper, Scale, HelpCircle, MessageSquare, BookOpen, Megaphone, Image, Calendar } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { isAdmin, isAgentOnly } from '../utils/roleUtils';
 
@@ -35,6 +35,7 @@ export const DashboardLayout: React.FC = () => {
     { path: '/admin/announcements', label: 'Announcements', icon: Megaphone, roles: ['admin'] },
     { path: '/admin/testimonials', label: 'Testimonials', icon: MessageSquare, roles: ['admin'] },
     { path: '/admin/hero-images', label: 'Hero Images', icon: Image, roles: ['admin'] },
+    { path: '/admin/events', label: 'Events', icon: Calendar, roles: ['admin'] },
   ];
 
   // Filter navigation items based on user role
