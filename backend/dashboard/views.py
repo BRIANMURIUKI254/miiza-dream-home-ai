@@ -1346,7 +1346,16 @@ def list_announcements(request):
     """List all active announcements - public endpoint"""
     try:
         from announcements.serializers import AnnouncementListSerializer
-        announcements = Announcement.objects.filter(is_active=True)
+        
+        now = timezone.now()
+        announcements = Announcement.objects.filter(
+            is_active=True
+        ).filter(
+            Q(start_date__isnull=True) | Q(start_date__lte=now)
+        ).filter(
+            Q(end_date__isnull=True) | Q(end_date__gte=now)
+        ).order_by('-created_at')
+        
         serializer = AnnouncementListSerializer(announcements, many=True)
         return Response(serializer.data)
     except Exception as e:
@@ -1359,7 +1368,7 @@ def list_announcements(request):
 @api_view(['GET'])
 @permission_classes([AllowAny])
 def get_major_announcements(request):
-    """Get active major announcements for popup display - public endpoint"""
+    """Get active major announcements for banner display below navbar - public endpoint"""
     try:
         from announcements.serializers import AnnouncementSerializer
         

@@ -3,6 +3,7 @@ import { Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
+import { AnnouncementBanner } from "./AnnouncementBanner";
 
 type NavLink = {
   name: string;
@@ -45,7 +46,10 @@ const Navigation = () => {
     { name: "Property Advisory & Consultancy", path: "/services/advisory" },
   ];
 
+  const isAdminRoute = location.pathname.startsWith('/admin');
+
   return (
+    <>
     <motion.nav
       initial={{ y: -100 }}
       animate={{ y: 0 }}
@@ -248,6 +252,8 @@ const Navigation = () => {
         </AnimatePresence>
       </div>
     </motion.nav>
+    {!isAdminRoute && <AnnouncementBanner />}
+    </>
   );
 };
 

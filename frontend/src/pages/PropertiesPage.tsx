@@ -552,23 +552,37 @@ const PropertiesPage = () => {
         let finalFiltered = filtered;
         
         // Region filter (client-side as it's not in API)
+        // Check if region name appears in location, city, or address fields
         if (filters.region.length > 0) {
           finalFiltered = finalFiltered.filter(property => 
-            filters.region.some(region => 
-              property.location?.toLowerCase().includes(region.toLowerCase())
-            )
+            filters.region.some(region => {
+              const regionLower = region.toLowerCase();
+              const locationLower = property.location?.toLowerCase() || '';
+              const cityLower = property.city?.toLowerCase() || '';
+              const addressLower = property.address?.toLowerCase() || '';
+              return (
+                locationLower.includes(regionLower) ||
+                cityLower.includes(regionLower) ||
+                addressLower.includes(regionLower)
+              );
+            })
           );
         }
         
         // Neighbourhood filter (client-side refinement)
+        // Check address and location fields for neighborhood name
+        // This is the most specific filter, so it's always applied when selected
         if (filters.neighbourhood.length > 0) {
           finalFiltered = finalFiltered.filter(property => 
             filters.neighbourhood.some(neighbourhood => {
-              const neighbourhoodLower = neighbourhood.toLowerCase();
+              const neighbourhoodLower = neighbourhood.toLowerCase().trim();
+              const addressLower = (property.address?.toLowerCase() || '').trim();
+              const locationLower = (property.location?.toLowerCase() || '').trim();
+              // Check if neighborhood name appears in address or location
+              // Match as substring for flexibility (e.g., "Ngong Road" matches "123 Ngong Road, Nairobi")
               return (
-                property.address?.toLowerCase().includes(neighbourhoodLower) ||
-                property.location?.toLowerCase().includes(neighbourhoodLower) ||
-                property.city?.toLowerCase().includes(neighbourhoodLower)
+                addressLower.includes(neighbourhoodLower) ||
+                locationLower.includes(neighbourhoodLower)
               );
             })
           );

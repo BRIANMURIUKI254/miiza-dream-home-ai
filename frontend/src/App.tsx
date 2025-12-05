@@ -53,7 +53,6 @@ import { ManageLegal } from "./dashboard/pages/ManageLegal";
 import { ManageAnnouncements } from "./dashboard/pages/ManageAnnouncements";
 import { ManageTestimonials } from "./dashboard/pages/ManageTestimonials";
 import { ManageEvents } from "./dashboard/pages/ManageEvents";
-import { AnnouncementPopup } from "./components/AnnouncementPopup";
 
 const queryClient = new QueryClient();
 

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, Edit, Trash2, X, AlertCircle } from 'lucide-react';
+import { Plus, Edit, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -48,15 +48,10 @@ export const ManageAnnouncements: React.FC = () => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [selectedAnnouncement, setSelectedAnnouncement] = useState<Announcement | null>(null);
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     title: '',
     message: '',
-    url: '',
-    is_major: false,
     is_active: true,
-    display_duration: 5,
     start_date: '',
     end_date: '',
   });
@@ -87,15 +82,10 @@ export const ManageAnnouncements: React.FC = () => {
 
   const handleCreate = () => {
     setSelectedAnnouncement(null);
-    setImageFile(null);
-    setImagePreview(null);
     setFormData({
       title: '',
       message: '',
-      url: '',
-      is_major: false,
       is_active: true,
-      display_duration: 5,
       start_date: '',
       end_date: '',
     });
@@ -104,32 +94,16 @@ export const ManageAnnouncements: React.FC = () => {
 
   const handleEdit = (announcement: Announcement) => {
     setSelectedAnnouncement(announcement);
-    setImageFile(null);
-    setImagePreview(announcement.image ? `http://localhost:8000${announcement.image}` : null);
     setFormData({
       title: announcement.title,
       message: announcement.message,
-      url: announcement.url || '',
-      is_major: announcement.is_major,
       is_active: announcement.is_active,
-      display_duration: announcement.display_duration,
       start_date: announcement.start_date ? announcement.start_date.slice(0, 16) : '',
       end_date: announcement.end_date ? announcement.end_date.slice(0, 16) : '',
     });
     setIsDialogOpen(true);
   };
 
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setImageFile(file);
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setImagePreview(reader.result as string);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -140,29 +114,19 @@ export const ManageAnnouncements: React.FC = () => {
       
       const method = selectedAnnouncement ? 'PATCH' : 'POST';
       
-      // Use FormData for file uploads
+      // Use FormData for submissions
       const formDataToSend = new FormData();
       formDataToSend.append('title', formData.title);
       formDataToSend.append('message', formData.message);
-      if (formData.url) {
-        formDataToSend.append('url', formData.url);
-      }
-      formDataToSend.append('is_major', formData.is_major.toString());
+      formDataToSend.append('is_major', 'true'); // All announcements are major
       formDataToSend.append('is_active', formData.is_active.toString());
-      formDataToSend.append('display_duration', formData.display_duration.toString());
+      formDataToSend.append('display_duration', '5'); // Default value
       
       if (formData.start_date) {
         formDataToSend.append('start_date', new Date(formData.start_date).toISOString());
       }
       if (formData.end_date) {
         formDataToSend.append('end_date', new Date(formData.end_date).toISOString());
-      }
-      
-      if (imageFile) {
-        formDataToSend.append('image', imageFile);
-      } else if (!imagePreview && selectedAnnouncement) {
-        // If no image and editing, remove existing image
-        formDataToSend.append('image', '');
       }
 
       const response = await fetch(url, {
@@ -174,8 +138,6 @@ export const ManageAnnouncements: React.FC = () => {
       if (response.ok) {
         toast.success(selectedAnnouncement ? 'Announcement updated successfully' : 'Announcement created successfully');
         setIsDialogOpen(false);
-        setImageFile(null);
-        setImagePreview(null);
         fetchAnnouncements();
       } else {
         const error = await response.json();
@@ -237,7 +199,7 @@ export const ManageAnnouncements: React.FC = () => {
       <div className="flex justify-between items-center mb-6">
         <div>
           <h1 className="text-3xl font-bold text-gray-900 mb-2">Manage Announcements</h1>
-          <p className="text-gray-600">Create and manage announcements that appear as popups on the frontend</p>
+          <p className="text-gray-600">Create and manage announcements. All announcements appear as banners below the navbar.</p>
         </div>
         <Button onClick={handleCreate} className="flex items-center gap-2">
           <Plus className="h-4 w-4" />
@@ -250,9 +212,7 @@ export const ManageAnnouncements: React.FC = () => {
           <thead className="bg-gray-50">
             <tr>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Title</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Duration</th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Start Date</th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">End Date</th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
@@ -261,7 +221,7 @@ export const ManageAnnouncements: React.FC = () => {
           <tbody className="bg-white divide-y divide-gray-200">
             {announcements.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-6 py-8 text-center text-gray-500">
+                <td colSpan={5} className="px-6 py-8 text-center text-gray-500">
                   No announcements found. Create your first announcement to get started.
                 </td>
               </tr>
@@ -273,18 +233,6 @@ export const ManageAnnouncements: React.FC = () => {
                     <div className="text-sm text-gray-500 truncate max-w-xs">{announcement.message}</div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    {announcement.is_major ? (
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-800">
-                        <AlertCircle className="h-3 w-3 mr-1" />
-                        Major
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
-                        Regular
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
                     {announcement.is_active ? (
                       <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
                         Active
@@ -294,9 +242,6 @@ export const ManageAnnouncements: React.FC = () => {
                         Inactive
                       </span>
                     )}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {announcement.display_duration}s
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {formatDate(announcement.start_date)}
@@ -333,7 +278,7 @@ export const ManageAnnouncements: React.FC = () => {
           <DialogHeader>
             <DialogTitle>{selectedAnnouncement ? 'Edit Announcement' : 'Create Announcement'}</DialogTitle>
             <DialogDescription>
-              {selectedAnnouncement ? 'Update the announcement details' : 'Create a new announcement. Major announcements will appear as popups.'}
+              {selectedAnnouncement ? 'Update the announcement details' : 'Create a new announcement. It will appear as a banner below the navbar.'}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -358,58 +303,6 @@ export const ManageAnnouncements: React.FC = () => {
                 rows={4}
               />
             </div>
-            <div>
-              <Label htmlFor="url">Redirect URL (optional)</Label>
-              <Input
-                id="url"
-                type="url"
-                value={formData.url}
-                onChange={(e) => setFormData({ ...formData, url: e.target.value })}
-                placeholder="https://example.com/product"
-              />
-              <p className="text-xs text-gray-500 mt-1">When users click the announcement, they will be redirected to this URL</p>
-            </div>
-            <div>
-              <Label htmlFor="image">Image (optional)</Label>
-              <Input
-                id="image"
-                type="file"
-                accept="image/*"
-                onChange={handleImageChange}
-                className="cursor-pointer"
-              />
-              {imagePreview && (
-                <div className="mt-2">
-                  <img
-                    src={imagePreview}
-                    alt="Preview"
-                    className="max-w-full h-48 object-contain rounded-lg border border-gray-300"
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="mt-2"
-                    onClick={() => {
-                      setImagePreview(null);
-                      setImageFile(null);
-                    }}
-                  >
-                    Remove Image
-                  </Button>
-                </div>
-              )}
-            </div>
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="is_major"
-                checked={formData.is_major}
-                onCheckedChange={(checked) => setFormData({ ...formData, is_major: checked as boolean })}
-              />
-              <Label htmlFor="is_major" className="cursor-pointer">
-                Major Announcement (will appear as popup)
-              </Label>
-            </div>
             <div className="flex items-center space-x-2">
               <Checkbox
                 id="is_active"
@@ -420,19 +313,6 @@ export const ManageAnnouncements: React.FC = () => {
                 Active
               </Label>
             </div>
-            {formData.is_major && (
-              <div>
-                <Label htmlFor="display_duration">Display Duration (seconds) *</Label>
-                <Input
-                  id="display_duration"
-                  type="number"
-                  min="1"
-                  value={formData.display_duration}
-                  onChange={(e) => setFormData({ ...formData, display_duration: parseInt(e.target.value) || 5 })}
-                  required
-                />
-              </div>
-            )}
             <div>
               <Label htmlFor="start_date">Start Date (optional)</Label>
               <Input

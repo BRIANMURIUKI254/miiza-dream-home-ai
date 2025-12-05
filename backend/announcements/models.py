@@ -3,7 +3,7 @@ from django.utils import timezone
 
 
 class Announcement(models.Model):
-    """Model for managing announcements that can be displayed as popups"""
+    """Model for managing announcements that can be displayed as banners below the navbar"""
     
     title = models.CharField(max_length=200, help_text="Announcement title")
     message = models.TextField(help_text="Announcement message/content")
@@ -21,7 +21,7 @@ class Announcement(models.Model):
     )
     is_major = models.BooleanField(
         default=False,
-        help_text="Major announcements appear as popups. Non-major announcements are only shown in the announcements page."
+        help_text="Major announcements appear as banners below the navbar. Non-major announcements are only shown in the announcements page."
     )
     is_active = models.BooleanField(
         default=True,
@@ -31,7 +31,7 @@ class Announcement(models.Model):
     # Display settings
     display_duration = models.IntegerField(
         default=5,
-        help_text="How long the popup stays visible (in seconds). Only applies to major announcements."
+        help_text="Display duration in seconds (for reference). Major announcements are displayed in a banner below the navbar until dismissed."
     )
     
     # Date settings
@@ -80,7 +80,11 @@ class Announcement(models.Model):
         
         return True
     
-    def should_display_as_popup(self):
-        """Check if announcement should display as popup"""
+    def should_display_as_banner(self):
+        """Check if announcement should display as banner below navbar"""
         return self.is_major and self.is_currently_active()
+    
+    def should_display_as_popup(self):
+        """Legacy method - kept for backward compatibility. Use should_display_as_banner instead."""
+        return self.should_display_as_banner()
 
