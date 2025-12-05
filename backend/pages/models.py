@@ -44,6 +44,7 @@ class Page(models.Model):
     job_title = models.CharField(max_length=200, blank=True, help_text="Job title (for careers)")
     job_type = models.CharField(max_length=50, blank=True, help_text="Job type: Full-time, Part-time, Contract (for careers)")
     location = models.CharField(max_length=200, blank=True, help_text="Job location (for careers)")
+    department = models.CharField(max_length=100, blank=True, help_text="Department (for careers)")
     salary_range = models.CharField(max_length=100, blank=True, help_text="Salary range (for careers)")
     application_email = models.EmailField(blank=True, help_text="Application email (for careers)")
     application_url = models.URLField(blank=True, help_text="Application URL (for careers)")
@@ -97,6 +98,7 @@ class Page(models.Model):
                 'job_title': self.job_title,
                 'job_type': self.job_type,
                 'location': self.location,
+                'department': self.department,
                 'salary_range': self.salary_range,
                 'application_email': self.application_email,
                 'application_url': self.application_url,

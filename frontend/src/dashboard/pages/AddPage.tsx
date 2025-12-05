@@ -17,8 +17,6 @@ interface PageFormData {
   page_type: string;
   content: string;
   excerpt: string;
-  meta_title: string;
-  meta_description: string;
   is_published: boolean;
   order: number;
   // Articles & News fields
@@ -31,6 +29,7 @@ interface PageFormData {
   job_title: string;
   job_type: string;
   location: string;
+  department: string;
   salary_range: string;
   application_email: string;
   application_url: string;
@@ -52,16 +51,15 @@ export const AddPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const pageType = searchParams.get('type') || 'custom';
+  const isCareersPage = pageType === 'careers';
   
   const [formData, setFormData] = useState<PageFormData>({
     title: '',
     slug: '',
-    page_type: pageType,
+    page_type: isCareersPage ? 'careers' : pageType,
     content: '',
     excerpt: '',
-    meta_title: '',
-    meta_description: '',
-    is_published: true,
+    is_published: isCareersPage ? true : true, // Always published for careers
     order: 0,
     author: '',
     author_email: '',
@@ -71,6 +69,7 @@ export const AddPage: React.FC = () => {
     job_title: '',
     job_type: '',
     location: '',
+    department: '',
     salary_range: '',
     application_email: '',
     application_url: '',
@@ -296,8 +295,8 @@ export const AddPage: React.FC = () => {
                   <SelectValue placeholder="Select job type" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Full-time">Full-time</SelectItem>
-                  <SelectItem value="Part-time">Part-time</SelectItem>
+                  <SelectItem value="Full-Time">Full-Time</SelectItem>
+                  <SelectItem value="Part-Time">Part-Time</SelectItem>
                   <SelectItem value="Contract">Contract</SelectItem>
                   <SelectItem value="Internship">Internship</SelectItem>
                 </SelectContent>
@@ -310,6 +309,15 @@ export const AddPage: React.FC = () => {
                 value={formData.location}
                 onChange={(e) => handleChange('location', e.target.value)}
                 placeholder="e.g., Nairobi, Kenya"
+              />
+            </div>
+            <div>
+              <Label htmlFor="department">Department</Label>
+              <Input
+                id="department"
+                value={formData.department}
+                onChange={(e) => handleChange('department', e.target.value)}
+                placeholder="e.g., Sales, Marketing, Operations"
               />
             </div>
             <div>
@@ -527,27 +535,6 @@ export const AddPage: React.FC = () => {
           </div>
 
           <div>
-            <Label htmlFor="page_type">Page Type *</Label>
-            <Select
-              value={formData.page_type}
-              onValueChange={(value) => handleChange('page_type', value)}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select page type" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="careers">Careers</SelectItem>
-                <SelectItem value="articles">Articles & News</SelectItem>
-                <SelectItem value="legal">Legal Notice</SelectItem>
-                <SelectItem value="help_center">Help Center</SelectItem>
-                <SelectItem value="faq">FAQ</SelectItem>
-                <SelectItem value="forum">Forum</SelectItem>
-                <SelectItem value="custom">Custom Page</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div>
             <Label htmlFor="order">Order</Label>
             <Input
               id="order"
@@ -558,17 +545,6 @@ export const AddPage: React.FC = () => {
             />
             <p className="text-xs text-gray-500 mt-1">Display order (lower numbers appear first)</p>
           </div>
-        </div>
-
-        <div>
-          <Label htmlFor="excerpt">Excerpt</Label>
-          <Textarea
-            id="excerpt"
-            value={formData.excerpt}
-            onChange={(e) => handleChange('excerpt', e.target.value)}
-            placeholder="Short description for previews"
-            rows={3}
-          />
         </div>
 
         {/* Type-specific fields */}
@@ -593,39 +569,18 @@ export const AddPage: React.FC = () => {
           <p className="text-xs text-gray-500 mt-1">HTML content is supported</p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div>
-            <Label htmlFor="meta_title">SEO Meta Title</Label>
-            <Input
-              id="meta_title"
-              value={formData.meta_title}
-              onChange={(e) => handleChange('meta_title', e.target.value)}
-              placeholder="SEO title"
+        {!isCareersPage && (
+          <div className="flex items-center space-x-2">
+            <Checkbox
+              id="is_published"
+              checked={formData.is_published}
+              onCheckedChange={(checked) => handleChange('is_published', checked)}
             />
+            <Label htmlFor="is_published" className="cursor-pointer">
+              Publish immediately
+            </Label>
           </div>
-
-          <div>
-            <Label htmlFor="meta_description">SEO Meta Description</Label>
-            <Textarea
-              id="meta_description"
-              value={formData.meta_description}
-              onChange={(e) => handleChange('meta_description', e.target.value)}
-              placeholder="SEO description"
-              rows={2}
-            />
-          </div>
-        </div>
-
-        <div className="flex items-center space-x-2">
-          <Checkbox
-            id="is_published"
-            checked={formData.is_published}
-            onCheckedChange={(checked) => handleChange('is_published', checked)}
-          />
-          <Label htmlFor="is_published" className="cursor-pointer">
-            Publish immediately
-          </Label>
-        </div>
+        )}
 
         <div className="flex justify-end gap-4 pt-4 border-t">
           <Button

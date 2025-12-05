@@ -181,8 +181,9 @@ export const ManageEvents: React.FC = () => {
         formDataToSend.append('registration_url', formData.registration_url);
       }
       
-      formDataToSend.append('is_published', formData.is_published.toString());
-      formDataToSend.append('is_featured', formData.is_featured.toString());
+      // Automatically set is_published to true for all events
+      formDataToSend.append('is_published', 'true');
+      formDataToSend.append('is_featured', 'false');
       
       if (imageFile) {
         formDataToSend.append('featured_image', imageFile);
@@ -379,7 +380,7 @@ export const ManageEvents: React.FC = () => {
           <DialogHeader>
             <DialogTitle>{selectedEvent ? 'Edit Event' : 'Create Event'}</DialogTitle>
             <DialogDescription>
-              {selectedEvent ? 'Update the event details' : 'Create a new event. Events can be featured and published to appear on the frontend.'}
+              {selectedEvent ? 'Update the event details' : 'Create a new event. All events will be automatically published and visible on the frontend.'}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -518,26 +519,6 @@ export const ManageEvents: React.FC = () => {
                 onChange={(e) => setFormData({ ...formData, registration_url: e.target.value })}
                 placeholder="https://example.com/register"
               />
-            </div>
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="is_published"
-                checked={formData.is_published}
-                onCheckedChange={(checked) => setFormData({ ...formData, is_published: checked as boolean })}
-              />
-              <Label htmlFor="is_published" className="cursor-pointer">
-                Published (visible on frontend)
-              </Label>
-            </div>
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="is_featured"
-                checked={formData.is_featured}
-                onCheckedChange={(checked) => setFormData({ ...formData, is_featured: checked as boolean })}
-              />
-              <Label htmlFor="is_featured" className="cursor-pointer">
-                Featured Event
-              </Label>
             </div>
             <div className="flex justify-end gap-2 pt-4">
               <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>

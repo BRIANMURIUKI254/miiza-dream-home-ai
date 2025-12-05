@@ -17,8 +17,6 @@ interface PageFormData {
   page_type: string;
   content: string;
   excerpt: string;
-  meta_title: string;
-  meta_description: string;
   is_published: boolean;
   order: number;
   // Articles & News fields
@@ -58,8 +56,6 @@ export const EditPage: React.FC = () => {
     page_type: 'custom',
     content: '',
     excerpt: '',
-    meta_title: '',
-    meta_description: '',
     is_published: true,
     order: 0,
     author: '',
@@ -106,8 +102,6 @@ export const EditPage: React.FC = () => {
           page_type: page.page_type || 'custom',
           content: page.content || '',
           excerpt: page.excerpt || '',
-          meta_title: page.meta_title || '',
-          meta_description: page.meta_description || '',
           is_published: page.is_published ?? true,
           order: page.order || 0,
           author: page.author || '',
@@ -607,27 +601,6 @@ export const EditPage: React.FC = () => {
           </div>
 
           <div>
-            <Label htmlFor="page_type">Page Type *</Label>
-            <Select
-              value={formData.page_type}
-              onValueChange={(value) => handleChange('page_type', value)}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select page type" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="careers">Careers</SelectItem>
-                <SelectItem value="articles">Articles & News</SelectItem>
-                <SelectItem value="legal">Legal Notice</SelectItem>
-                <SelectItem value="help_center">Help Center</SelectItem>
-                <SelectItem value="faq">FAQ</SelectItem>
-                <SelectItem value="forum">Forum</SelectItem>
-                <SelectItem value="custom">Custom Page</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div>
             <Label htmlFor="order">Order</Label>
             <Input
               id="order"
@@ -638,17 +611,6 @@ export const EditPage: React.FC = () => {
             />
             <p className="text-xs text-gray-500 mt-1">Display order (lower numbers appear first)</p>
           </div>
-        </div>
-
-        <div>
-          <Label htmlFor="excerpt">Excerpt</Label>
-          <Textarea
-            id="excerpt"
-            value={formData.excerpt}
-            onChange={(e) => handleChange('excerpt', e.target.value)}
-            placeholder="Short description for previews"
-            rows={3}
-          />
         </div>
 
         {/* Type-specific fields */}
@@ -671,29 +633,6 @@ export const EditPage: React.FC = () => {
             className="font-mono text-sm"
           />
           <p className="text-xs text-gray-500 mt-1">HTML content is supported</p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div>
-            <Label htmlFor="meta_title">SEO Meta Title</Label>
-            <Input
-              id="meta_title"
-              value={formData.meta_title}
-              onChange={(e) => handleChange('meta_title', e.target.value)}
-              placeholder="SEO title"
-            />
-          </div>
-
-          <div>
-            <Label htmlFor="meta_description">SEO Meta Description</Label>
-            <Textarea
-              id="meta_description"
-              value={formData.meta_description}
-              onChange={(e) => handleChange('meta_description', e.target.value)}
-              placeholder="SEO description"
-              rows={2}
-            />
-          </div>
         </div>
 
         <div className="flex items-center space-x-2">

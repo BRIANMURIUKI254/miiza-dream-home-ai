@@ -413,9 +413,11 @@ export const articlesApi = {
         }
       });
     }
+    // Always filter for published articles for public access
     queryParams.append('published', 'true');
     
-    const endpoint = `/news/articles/${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
+    const queryString = queryParams.toString();
+    const endpoint = `/news/articles/${queryString ? `?${queryString}` : ''}`;
     return fetchAPI<ArticleListResponse>(endpoint);
   },
   
@@ -543,6 +545,47 @@ export const jobsApi = {
     }
     
     return await response.json();
+  },
+};
+
+/**
+ * Event interface
+ */
+export interface Event {
+  id: number;
+  title: string;
+  slug: string;
+  description: string;
+  content: string;
+  event_date: string;
+  event_time: string;
+  location: string;
+  location_url?: string | null;
+  featured_image?: string | null;
+  featured_image_url?: string | null;
+  contact_email?: string | null;
+  contact_phone?: string | null;
+  registration_url?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/**
+ * Events API
+ */
+export const eventsApi = {
+  /**
+   * Get all published events (public endpoint)
+   */
+  getAll: async (): Promise<Event[]> => {
+    return fetchAPI<Event[]>(`/dashboard/events/public/`);
+  },
+  
+  /**
+   * Get a single event by ID (public endpoint)
+   */
+  getById: async (id: number): Promise<Event> => {
+    return fetchAPI<Event>(`/dashboard/events/public/${id}/`);
   },
 };
 

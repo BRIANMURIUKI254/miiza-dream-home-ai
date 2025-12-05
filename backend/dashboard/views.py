@@ -13,7 +13,8 @@ from datetime import timedelta
 from properties.models import Property, PropertyImage
 from contacts.models import Contact, ViewingRequest
 from accounts.models import User, Agent
-from pages.models import Page, Article
+from pages.models import Page
+from news.models import Article as NewsArticle
 from announcements.models import Announcement
 from testimonials.models import Testimonial
 from events.models import Event, EventMedia
@@ -1214,9 +1215,45 @@ def create_page(request):
             if isinstance(data['allow_comments'], str):
                 data['allow_comments'] = data['allow_comments'].lower() == 'true'
         
+        # Convert empty strings to None for date fields
+        date_fields = ['application_deadline', 'effective_date', 'expiry_date']
+        for field in date_fields:
+            if field in data and data[field] == '':
+                data[field] = None
+        
         serializer = PageSerializer(data=data, context={'request': request})
         if serializer.is_valid():
-            serializer.save()
+            page = serializer.save()
+            
+            # If this is a careers page, automatically create a Job entry
+            if page.page_type == 'careers' and page.job_title:
+                try:
+                    from careers.models import Job
+                    from django.utils import timezone
+                    
+                    # Map Page fields to Job fields
+                    job_data = {
+                        'title': page.job_title,
+                        'department': page.department or 'General',  # Use default if not provided
+                        'location': page.location or '',
+                        'job_type': page.job_type or 'Full-Time',
+                        'description': page.content or page.excerpt or '',
+                        'responsibilities': page.content or page.excerpt or '',
+                        'requirements': page.content or page.excerpt or '',
+                    }
+                    
+                    # Convert application_deadline from DateField to DateField for Job
+                    if page.application_deadline:
+                        job_data['deadline'] = page.application_deadline
+                    
+                    # Create the Job entry
+                    Job.objects.create(**job_data)
+                except Exception as job_error:
+                    # Log the error but don't fail the page creation
+                    import logging
+                    logger = logging.getLogger(__name__)
+                    logger.error(f"Failed to create Job entry for careers page: {str(job_error)}")
+            
             return Response({
                 'success': True,
                 'page': serializer.data
@@ -1286,6 +1323,12 @@ def update_page(request, page_id):
         if 'allow_comments' in data:
             if isinstance(data['allow_comments'], str):
                 data['allow_comments'] = data['allow_comments'].lower() == 'true'
+        
+        # Convert empty strings to None for date fields
+        date_fields = ['application_deadline', 'effective_date', 'expiry_date']
+        for field in date_fields:
+            if field in data and data[field] == '':
+                data[field] = None
         
         serializer = PageSerializer(page, data=data, partial=True, context={'request': request})
         if serializer.is_valid():
@@ -2013,13 +2056,9 @@ def create_event(request):
                 except:
                     pass
         
-        # Convert booleans
-        if 'is_published' in data:
-            if isinstance(data['is_published'], str):
-                data['is_published'] = data['is_published'].lower() == 'true'
-        if 'is_featured' in data:
-            if isinstance(data['is_featured'], str):
-                data['is_featured'] = data['is_featured'].lower() == 'true'
+        # Automatically set is_published to True for all events
+        data['is_published'] = True
+        data['is_featured'] = False
         
         data['created_by'] = request.user.id
         
@@ -2082,13 +2121,9 @@ def update_event(request, event_id):
                 except:
                     pass
         
-        # Convert booleans
-        if 'is_published' in data:
-            if isinstance(data['is_published'], str):
-                data['is_published'] = data['is_published'].lower() == 'true'
-        if 'is_featured' in data:
-            if isinstance(data['is_featured'], str):
-                data['is_featured'] = data['is_featured'].lower() == 'true'
+        # Automatically set is_published to True for all events
+        data['is_published'] = True
+        data['is_featured'] = False
         
         serializer = EventSerializer(event, data=data, partial=True, context={'request': request})
         if serializer.is_valid():
@@ -2141,6 +2176,206 @@ def delete_event(request, event_id):
     except Event.DoesNotExist:
         return Response(
             {'error': 'Event not found'},
+            status=status.HTTP_404_NOT_FOUND
+        )
+    except Exception as e:
+        return Response(
+            {'error': str(e)},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+# ==================== ARTICLE MANAGEMENT ====================
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def list_articles(request):
+    """List all articles for admin dashboard"""
+    if not request.user.is_superuser:
+        return Response(
+            {'error': 'You do not have permission to view articles'},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    try:
+        from news.serializers import ArticleListSerializer
+        articles = NewsArticle.objects.all().order_by('-created_at')
+        serializer = ArticleListSerializer(articles, many=True, context={'request': request})
+        return Response(serializer.data)
+    except Exception as e:
+        return Response(
+            {'error': str(e)},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def get_article(request, article_id):
+    """Get a single article by ID"""
+    if not request.user.is_superuser:
+        return Response(
+            {'error': 'You do not have permission to view articles'},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    try:
+        article = NewsArticle.objects.get(id=article_id)
+        from news.serializers import ArticleSerializer
+        serializer = ArticleSerializer(article, context={'request': request})
+        return Response(serializer.data)
+    except NewsArticle.DoesNotExist:
+        return Response(
+            {'error': 'Article not found'},
+            status=status.HTTP_404_NOT_FOUND
+        )
+    except Exception as e:
+        return Response(
+            {'error': str(e)},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+@csrf_exempt
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+@authentication_classes([CSRFExemptSessionAuthentication])
+def create_article(request):
+    """Create a new article"""
+    if not request.user.is_superuser:
+        return Response(
+            {'error': 'You do not have permission to create articles'},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    try:
+        from news.serializers import ArticleSerializer
+        
+        # Extract data from request (handles both JSON and FormData)
+        data = request.data.copy() if hasattr(request.data, 'copy') else dict(request.data)
+        
+        # Handle thumbnail file upload
+        thumbnail_file = request.FILES.get('thumbnail')
+        
+        # Convert published string to boolean
+        if 'published' in data:
+            if isinstance(data['published'], str):
+                data['published'] = data['published'].lower() == 'true'
+        
+        # Prepare data for serializer
+        serializer_data = {
+            'title': data.get('title'),
+            'author': data.get('author'),
+            'category': data.get('category', 'other'),
+            'content': data.get('content'),
+            'excerpt': data.get('excerpt'),
+            'tags': data.get('tags', ''),
+            'published': data.get('published', False),
+        }
+        
+        # Handle slug if provided
+        if 'slug' in data and data['slug']:
+            serializer_data['slug'] = data['slug']
+        
+        serializer = ArticleSerializer(data=serializer_data, context={'request': request})
+        if serializer.is_valid():
+            article = serializer.save()
+            
+            # Handle thumbnail upload
+            if thumbnail_file:
+                article.thumbnail = thumbnail_file
+                article.save()
+            
+            return Response({
+                'success': True,
+                'article': ArticleSerializer(article, context={'request': request}).data
+            }, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    except Exception as e:
+        import traceback
+        return Response(
+            {'error': str(e), 'traceback': traceback.format_exc()},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+@csrf_exempt
+@api_view(['PATCH'])
+@permission_classes([IsAuthenticated])
+@authentication_classes([CSRFExemptSessionAuthentication])
+def update_article(request, article_id):
+    """Update an existing article"""
+    if not request.user.is_superuser:
+        return Response(
+            {'error': 'You do not have permission to update articles'},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    try:
+        article = NewsArticle.objects.get(id=article_id)
+        from news.serializers import ArticleSerializer
+        
+        # Extract data from request
+        data = request.data.copy() if hasattr(request.data, 'copy') else dict(request.data)
+        thumbnail_file = request.FILES.get('thumbnail')
+        
+        # Convert published string to boolean if provided
+        if 'published' in data:
+            if isinstance(data['published'], str):
+                data['published'] = data['published'].lower() == 'true'
+        
+        serializer = ArticleSerializer(article, data=data, partial=True, context={'request': request})
+        if serializer.is_valid():
+            serializer.save()
+            
+            # Handle thumbnail upload
+            if thumbnail_file:
+                article.thumbnail = thumbnail_file
+                article.save()
+            elif 'thumbnail' in data and data.get('thumbnail') == '':
+                # Remove thumbnail if empty string is sent
+                article.thumbnail = None
+                article.save()
+            
+            return Response({
+                'success': True,
+                'article': ArticleSerializer(article, context={'request': request}).data
+            })
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    except NewsArticle.DoesNotExist:
+        return Response(
+            {'error': 'Article not found'},
+            status=status.HTTP_404_NOT_FOUND
+        )
+    except Exception as e:
+        return Response(
+            {'error': str(e)},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+@csrf_exempt
+@api_view(['DELETE'])
+@permission_classes([IsAuthenticated])
+@authentication_classes([CSRFExemptSessionAuthentication])
+def delete_article(request, article_id):
+    """Delete an article"""
+    if not request.user.is_superuser:
+        return Response(
+            {'error': 'You do not have permission to delete articles'},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    try:
+        article = NewsArticle.objects.get(id=article_id)
+        article.delete()
+        return Response({
+            'success': True,
+            'message': 'Article deleted successfully'
+        })
+    except NewsArticle.DoesNotExist:
+        return Response(
+            {'error': 'Article not found'},
             status=status.HTTP_404_NOT_FOUND
         )
     except Exception as e:

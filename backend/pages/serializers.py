@@ -12,12 +12,12 @@ class PageSerializer(serializers.ModelSerializer):
         model = Page
         fields = [
             'id', 'title', 'slug', 'page_type', 'content', 'excerpt',
-            'meta_title', 'meta_description', 'is_published',
+            'is_published',
             'published_at', 'updated_at', 'order',
             # Articles & News fields
             'author', 'author_email', 'tags', 'category', 'featured_image', 'featured_image_url',
             # Careers fields
-            'job_title', 'job_type', 'location', 'salary_range', 'application_email', 
+            'job_title', 'job_type', 'location', 'department', 'salary_range', 'application_email', 
             'application_url', 'application_deadline',
             # Legal Notice fields
             'document_type', 'effective_date', 'expiry_date',

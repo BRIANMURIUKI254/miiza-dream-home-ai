@@ -154,8 +154,8 @@ const Footer = () => {
                 </Link>
               </li>
               <li>
-                <Link to="/forum" className="text-gray-300 hover:text-white transition-colors text-sm sm:text-base">
-                  Forum
+                <Link to="/events" className="text-gray-300 hover:text-white transition-colors text-sm sm:text-base">
+                  Events
                 </Link>
               </li>
             </ul>

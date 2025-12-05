@@ -17,7 +17,7 @@ import SingleArticle from "./pages/news/SingleArticle";
 import LegalPage from "./pages/LegalPage";
 import AnnouncementsPage from "./pages/AnnouncementsPage";
 import FAQPage from "./pages/FAQPage";
-import ForumPage from "./pages/ForumPage";
+import EventsPage from "./pages/EventsPage";
 import HelpCenterPage from "./pages/HelpCenterPage";
 import PageView from "./pages/PageView";
 import NotFound from "./pages/NotFound";
@@ -46,6 +46,7 @@ import { ChangePassword } from "./dashboard/pages/ChangePassword";
 import { ManagePages } from "./dashboard/pages/ManagePages";
 import { AddPage } from "./dashboard/pages/AddPage";
 import { EditPage } from "./dashboard/pages/EditPage";
+import { AddArticle } from "./dashboard/pages/AddArticle";
 import { AgentDashboard } from "./dashboard/pages/AgentDashboard";
 import { ManageCareers } from "./dashboard/pages/ManageCareers";
 import { ManageArticles } from "./dashboard/pages/ManageArticles";
@@ -77,7 +78,7 @@ const AppContent = () => {
             <Route path="/legal" element={<LegalPage />} />
             <Route path="/announcements" element={<AnnouncementsPage />} />
             <Route path="/faq" element={<FAQPage />} />
-            <Route path="/forum" element={<ForumPage />} />
+            <Route path="/events" element={<EventsPage />} />
             <Route path="/help-center" element={<HelpCenterPage />} />
             <Route path="/page/:slug" element={<PageView />} />
             
@@ -128,6 +129,7 @@ const AppContent = () => {
               <Route path="pages/edit/:id" element={<EditPage />} />
               <Route path="careers" element={<ManageCareers />} />
               <Route path="articles" element={<ManageArticles />} />
+              <Route path="articles/add" element={<AddArticle />} />
               <Route path="legal" element={<ManageLegal />} />
               <Route path="announcements" element={<ManageAnnouncements />} />
               <Route path="testimonials" element={<ManageTestimonials />} />
