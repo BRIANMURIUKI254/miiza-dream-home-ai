@@ -380,7 +380,22 @@ def update_property(request, property_id):
         if 'property_type' in request.data:
             property_obj.property_type = request.data.get('property_type')
         if 'status' in request.data:
-            property_obj.status = request.data.get('status')
+            new_status = request.data.get('status')
+            old_status = property_obj.status
+            property_obj.status = new_status
+            # Auto-set default development_type when status is changed to 'development'
+            if new_status == 'development' and not property_obj.development_type:
+                property_obj.development_type = 'new_development'  # Default value
+            # Clear development_type when status is changed away from 'development'
+            elif old_status == 'development' and new_status != 'development':
+                property_obj.development_type = None
+        if 'development_type' in request.data:
+            development_type = request.data.get('development_type')
+            # Only set development_type if status is 'development'
+            if property_obj.status == 'development':
+                property_obj.development_type = development_type if development_type else None
+            else:
+                property_obj.development_type = None
         if 'address' in request.data:
             property_obj.address = request.data.get('address')
         if 'city' in request.data:
@@ -526,6 +541,7 @@ def create_property(request):
             'description': request.data.get('description', ''),
             'property_type': request.data.get('property_type'),
             'status': request.data.get('status', 'available'),
+            'development_type': request.data.get('development_type') or None,
             'address': request.data.get('address'),
             'city': request.data.get('city'),
             'state': request.data.get('state', ''),
@@ -561,6 +577,10 @@ def create_property(request):
                         amenities = [amenities_data] if amenities_data else []
         
         property_data['amenities'] = amenities
+        
+        # Auto-set default development_type when status is 'development'
+        if property_data.get('status') == 'development' and not property_data.get('development_type'):
+            property_data['development_type'] = 'new_development'  # Default value
         
         # Handle main image
         main_image = request.FILES.get('main_image')

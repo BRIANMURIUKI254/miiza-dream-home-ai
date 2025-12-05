@@ -11,18 +11,28 @@ import {
   Loader2,
   MapPin,
   ChevronDown,
-  Building2
+  Building2,
+  Search,
+  Users
 } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Checkbox } from "@/components/ui/checkbox";
 import { propertiesApi, viewingRequestsApi, getPropertyImageUrl, formatPropertyPrice, type Property } from "@/services/api";
 
 const propertyTypes = [
   { id: "apartment", label: "Apartment" },
   { id: "house", label: "House" },
-  { id: "villa", label: "Villa" },
   { id: "commercial", label: "Commercial" },
   { id: "office", label: "Office" },
-  { id: "land", label: "Land" },
-  { id: "airbnb", label: "Airbnb" }
+  { id: "airbnb", label: "Airbnb" },
+  { id: "traditional_home", label: "Traditional Home" }
 ];
 
 const countries = [
@@ -38,6 +48,30 @@ const cities = [
   "Nairobi", "Thika", "Kiambu", "Machakos", "Kajiado", "Murang'a", "Nakuru", "Mombasa", "Kisumu", "Eldoret",
   "London", "Dubai", "New York", "Cape Town", "Lagos", "Cairo"
 ];
+
+// City normalization map to handle typos and variations in the database
+// Maps variations to the canonical city name
+const cityNormalizationMap: Record<string, string> = {
+  'nairobi': 'nairobi',
+  'nirobi': 'nairobi',  // Typo variant
+  'nairibi': 'nairobi', // Another typo variant
+  'kiambu': 'kiambu',
+  'thika': 'thika',
+  'mombasa': 'mombasa',
+  'nakuru': 'nakuru',
+  'kisumu': 'kisumu',
+  'eldoret': 'eldoret',
+  'machakos': 'machakos',
+  'kajiado': 'kajiado',
+  "murang'a": "murang'a",
+  'muranga': "murang'a",
+};
+
+// Helper function to normalize city names
+const normalizeCity = (city: string): string => {
+  const normalized = city.toLowerCase().trim();
+  return cityNormalizationMap[normalized] || normalized;
+};
 
 const locations = [
   "Westlands", "Karen", "Kilimani", "CBD", "Runda", "Kileleshwa", 
@@ -163,6 +197,7 @@ const PropertiesPage = () => {
     region: [] as string[],
     city: [] as string[],
     propertyType: [] as string[],
+    status: [] as string[],
     priceRange: [0, 100000000],
     bedrooms: [] as number[],
     bathrooms: [] as number[],
@@ -487,26 +522,35 @@ const PropertiesPage = () => {
           apiParams.search = filters.search;
         }
         
-        if (filters.country.length > 0) {
+        // Only use API filters for single selections (backend doesn't support multi-select)
+        // For multi-select, we'll filter client-side after fetching
+        
+        if (filters.country.length === 1) {
           apiParams.country = filters.country[0];
         }
         
-        if (filters.city.length > 0) {
-          apiParams.city = filters.city[0];
-        }
+        // City filtering is always done client-side to handle data inconsistencies
+        // (e.g., "Nirobi" vs "Nairobi" in the database)
+        // This ensures consistent filtering regardless of backend data quality
         
-        if (filters.propertyType.length > 0) {
-          // Map frontend property types to backend property types
+        // Only send property_type to API if exactly 1 type is selected
+        // For multiple types, we'll filter client-side
+        if (filters.propertyType.length === 1) {
           const propertyTypeMap: Record<string, string> = {
             'apartment': 'apartment',
             'house': 'house',
-            'villa': 'villa',
             'commercial': 'commercial',
             'office': 'office',
-            'land': 'land',
             'airbnb': 'airbnb',
+            'traditional_home': 'traditional_home',
           };
           apiParams.property_type = propertyTypeMap[filters.propertyType[0]] || filters.propertyType[0];
+        }
+        
+        // Only send status to API if exactly 1 status is selected
+        // For multiple statuses, we'll filter client-side
+        if (filters.status.length === 1) {
+          apiParams.status = filters.status[0];
         }
         
         // Buy/Sell filter
@@ -550,6 +594,90 @@ const PropertiesPage = () => {
         
         // Apply client-side filters that aren't supported by API
         let finalFiltered = filtered;
+        
+        // Enhanced search filter - if search query exists, filter by multiple fields
+        if (filters.search && filters.search.trim()) {
+          const searchLower = filters.search.toLowerCase().trim();
+          finalFiltered = finalFiltered.filter(property => {
+            // Search in title
+            const titleMatch = property.title?.toLowerCase().includes(searchLower) || false;
+            
+            // Search in description
+            const descMatch = property.description?.toLowerCase().includes(searchLower) || false;
+            
+            // Search in location fields
+            const locationMatch = 
+              property.location?.toLowerCase().includes(searchLower) ||
+              property.city?.toLowerCase().includes(searchLower) ||
+              property.address?.toLowerCase().includes(searchLower) || false;
+            
+            // Search in status
+            const statusMatch = property.status?.toLowerCase().includes(searchLower) || false;
+            
+            // Search in development_type
+            const developmentTypeMatch = property.development_type?.toLowerCase().includes(searchLower) || false;
+            
+            // Search in amenities (array of strings)
+            const amenitiesMatch = property.amenities && Array.isArray(property.amenities)
+              ? property.amenities.some((amenity: string) => 
+                  amenity.toLowerCase().includes(searchLower)
+                )
+              : false;
+            
+            // Search in property_type
+            const propertyTypeMatch = property.property_type?.toLowerCase().includes(searchLower) || false;
+            
+            return titleMatch || descMatch || locationMatch || statusMatch || 
+                   developmentTypeMatch || amenitiesMatch || propertyTypeMatch;
+          });
+        }
+        
+        // Property Type filter (client-side for multiple selections)
+        if (filters.propertyType.length > 0) {
+          finalFiltered = finalFiltered.filter(property => 
+            filters.propertyType.includes(property.property_type)
+          );
+        }
+        
+        // City filter (client-side for all selections to handle data variations)
+        if (filters.city.length > 0) {
+          finalFiltered = finalFiltered.filter(property => {
+            const propertyCity = property.city?.toLowerCase().trim() || '';
+            const propertyLocation = property.location?.toLowerCase().trim() || '';
+            
+            // Normalize property city to handle typos
+            const normalizedPropertyCity = normalizeCity(propertyCity);
+            
+            return filters.city.some(selectedCity => {
+              const selectedCityLower = selectedCity.toLowerCase().trim();
+              const normalizedSelectedCity = normalizeCity(selectedCityLower);
+              
+              // Match using normalized city names (handles typos like "Nirobi" -> "Nairobi")
+              if (normalizedPropertyCity === normalizedSelectedCity) return true;
+              
+              // Exact match with original names
+              if (propertyCity === selectedCityLower) return true;
+              
+              // Location field contains selected city
+              if (propertyLocation.includes(selectedCityLower)) return true;
+              
+              // Property city contains selected city (partial match)
+              if (propertyCity.includes(selectedCityLower)) return true;
+              
+              // Selected city contains property city (reverse partial match)
+              if (selectedCityLower.includes(propertyCity)) return true;
+              
+              return false;
+            });
+          });
+        }
+        
+        // Status filter (client-side for multiple selections)
+        if (filters.status.length > 0) {
+          finalFiltered = finalFiltered.filter(property => 
+            filters.status.includes(property.status)
+          );
+        }
         
         // Region filter (client-side as it's not in API)
         // Check if region name appears in location, city, or address fields
@@ -763,139 +891,235 @@ const PropertiesPage = () => {
             </p>
           </div>
 
-          {/* Search Bar */}
-          <div className="max-w-4xl mx-auto">
+          {/* Search Bar - Horizontal Filter Layout */}
+          <div className="max-w-5xl mx-auto">
             <div className="bg-white rounded-lg p-4 shadow-lg">
-              <div className="flex flex-col md:flex-row gap-4">
-                <div className="flex-1">
-                  <div className="relative">
-                    <Input
-                      placeholder="Search by location, property type, or keywords..."
-                      value={filters.search}
-                      onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value }))}
-                      className="h-12 text-black"
-                    />
-                  </div>
+              <div className="flex flex-col lg:flex-row gap-2 items-stretch">
+                {/* Property Type Filter */}
+                <div className="flex-1 min-w-[140px]">
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <div className="relative flex items-center border border-gray-300 rounded-lg bg-white h-12 hover:border-gray-400 transition-colors cursor-pointer w-full">
+                        <Building2 className="h-5 w-5 ml-3 text-teal-600 flex-shrink-0" />
+                        <div className="flex-1 px-2 text-sm text-gray-900 font-medium">
+                          {filters.propertyType.length > 0 
+                            ? filters.propertyType.length === 1
+                              ? propertyTypes.find(t => t.id === filters.propertyType[0])?.label || "Selected"
+                              : `${filters.propertyType.length} selected`
+                            : "Select Property Type"}
+                        </div>
+                        <ChevronDown className="h-4 w-4 mr-3 text-gray-500 flex-shrink-0" />
+                      </div>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[200px] p-2" align="start">
+                      <div className="space-y-2">
+                        {propertyTypes.map(type => (
+                          <div key={type.id} className="flex items-center space-x-2">
+                            <Checkbox
+                              id={`property-type-${type.id}`}
+                              checked={filters.propertyType.includes(type.id)}
+                              onCheckedChange={(checked) => {
+                                setFilters(prev => ({
+                                  ...prev,
+                                  propertyType: checked
+                                    ? [...prev.propertyType, type.id]
+                                    : prev.propertyType.filter(t => t !== type.id)
+                                }));
+                              }}
+                            />
+                            <label
+                              htmlFor={`property-type-${type.id}`}
+                              className="text-sm font-medium leading-none cursor-pointer flex-1"
+                            >
+                              {type.label}
+                            </label>
+                          </div>
+                        ))}
+                      </div>
+                    </PopoverContent>
+                  </Popover>
                 </div>
-                <Button 
-                  onClick={() => setShowFilters(!showFilters)}
-                  variant="outline"
-                  className={`h-12 px-6 transition-colors ${
-                    showFilters || Object.values(filters).some(f => Array.isArray(f) ? f.length > 0 : f !== "" && f !== "newest")
-                      ? "bg-blue-600 text-white border-blue-600 hover:bg-blue-700"
-                      : "hover:bg-blue-50 hover:border-blue-300"
-                  }`}
-                >
-                  Filters
-                  {Object.values(filters).some(f => Array.isArray(f) ? f.length > 0 : f !== "" && f !== "newest") && (
-                    <Badge className="ml-2 bg-white text-blue-600">Active</Badge>
-                  )}
-                </Button>
+
+                {/* City Filter */}
+                <div className="flex-1 min-w-[140px]">
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <div className="relative flex items-center border border-gray-300 rounded-lg bg-white h-12 hover:border-gray-400 transition-colors cursor-pointer w-full">
+                        <MapPin className="h-5 w-5 ml-3 text-teal-600 flex-shrink-0" />
+                        <div className="flex-1 px-2 text-sm text-gray-900 font-medium">
+                          {filters.city.length > 0 
+                            ? filters.city.length === 1
+                              ? filters.city[0]
+                              : `${filters.city.length} selected`
+                            : "Select City"}
+                        </div>
+                        <ChevronDown className="h-4 w-4 mr-3 text-gray-500 flex-shrink-0" />
+                      </div>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[200px] p-2 max-h-[300px] overflow-y-auto" align="start">
+                      <div className="space-y-2">
+                        {cities.map(city => (
+                          <div key={city} className="flex items-center space-x-2">
+                            <Checkbox
+                              id={`city-${city}`}
+                              checked={filters.city.includes(city)}
+                              onCheckedChange={(checked) => {
+                                const cityInfo = locationHierarchy.cities[city];
+                                setFilters(prev => {
+                                  const newCities = checked
+                                    ? [...prev.city, city]
+                                    : prev.city.filter(c => c !== city);
+                                  
+                                  // Update regions based on selected cities
+                                  const newRegions = new Set<string>();
+                                  newCities.forEach(c => {
+                                    const info = locationHierarchy.cities[c];
+                                    if (info) newRegions.add(info.region);
+                                  });
+                                  
+                                  // Filter neighborhoods to only those in selected cities
+                                  const validNeighborhoods = prev.neighbourhood.filter(n => {
+                                    const nInfo = locationHierarchy.neighbourhoods[n];
+                                    return nInfo && newCities.includes(nInfo.city);
+                                  });
+                                  
+                                  return {
+                                    ...prev,
+                                    city: newCities,
+                                    region: Array.from(newRegions),
+                                    neighbourhood: validNeighborhoods
+                                  };
+                                });
+                              }}
+                            />
+                            <label
+                              htmlFor={`city-${city}`}
+                              className="text-sm font-medium leading-none cursor-pointer flex-1"
+                            >
+                              {city}
+                            </label>
+                          </div>
+                        ))}
+                      </div>
+                    </PopoverContent>
+                  </Popover>
+                </div>
+
+                {/* Property Status Filter */}
+                <div className="flex-1 min-w-[140px]">
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <div className="relative flex items-center border border-gray-300 rounded-lg bg-white h-12 hover:border-gray-400 transition-colors cursor-pointer w-full">
+                        <Building2 className="h-5 w-5 ml-3 text-teal-600 flex-shrink-0" />
+                        <div className="flex-1 px-2 text-sm text-gray-900 font-medium">
+                          {filters.status.length > 0 
+                            ? filters.status.length === 1
+                              ? filters.status[0].charAt(0).toUpperCase() + filters.status[0].slice(1)
+                              : `${filters.status.length} selected`
+                            : "Select Status"}
+                        </div>
+                        <ChevronDown className="h-4 w-4 mr-3 text-gray-500 flex-shrink-0" />
+                      </div>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[200px] p-2" align="start">
+                      <div className="space-y-2">
+                        {["available", "sold", "rented", "pending", "development"].map(status => (
+                          <div key={status} className="flex items-center space-x-2">
+                            <Checkbox
+                              id={`status-${status}`}
+                              checked={filters.status.includes(status)}
+                              onCheckedChange={(checked) => {
+                                setFilters(prev => ({
+                                  ...prev,
+                                  status: checked
+                                    ? [...prev.status, status]
+                                    : prev.status.filter(s => s !== status)
+                                }));
+                              }}
+                            />
+                            <label
+                              htmlFor={`status-${status}`}
+                              className="text-sm font-medium leading-none cursor-pointer flex-1 capitalize"
+                            >
+                              {status}
+                            </label>
+                          </div>
+                        ))}
+                      </div>
+                    </PopoverContent>
+                  </Popover>
+                </div>
+
+                {/* Additional Filters Button */}
+                <div className="flex-shrink-0">
+                  <Button 
+                    onClick={() => setShowFilters(!showFilters)}
+                    variant="outline"
+                    className={`h-12 px-4 md:px-6 transition-colors whitespace-nowrap rounded-lg ${
+                      showFilters || Object.values(filters).some(f => Array.isArray(f) ? f.length > 0 : f !== "" && f !== "newest")
+                        ? "bg-blue-600 text-white border-blue-600 hover:bg-blue-700"
+                        : "hover:bg-blue-50 hover:border-blue-300"
+                    }`}
+                  >
+                    <span className="hidden sm:inline">Filters</span>
+                    <span className="sm:hidden">Filter</span>
+                    {Object.values(filters).some(f => Array.isArray(f) ? f.length > 0 : f !== "" && f !== "newest") && (
+                      <Badge className="ml-2 bg-white text-blue-600 rounded-full px-2 py-0.5 text-xs">Active</Badge>
+                    )}
+                  </Button>
+                </div>
+
+                {/* Search Button */}
+                <div className="flex-shrink-0">
+                  <Button 
+                    onClick={() => {
+                      // Trigger filter refresh
+                      setFilters(prev => ({ ...prev }));
+                    }}
+                    className="h-12 px-4 md:px-6 bg-teal-600 hover:bg-teal-700 text-white whitespace-nowrap rounded-lg"
+                  >
+                    <Search className="h-4 w-4 mr-2" />
+                    <span className="hidden sm:inline">Search Properties</span>
+                    <span className="sm:hidden">Search</span>
+                  </Button>
+                </div>
+              </div>
+            </div>
+
+            {/* Feature Highlights */}
+            <div className="flex flex-wrap justify-center gap-6 mt-6 text-sm text-blue-100">
+              <div className="flex items-center gap-2">
+                <div className="w-2 h-2 rounded-full bg-teal-400"></div>
+                <span>Verified Properties</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-2 h-2 rounded-full bg-teal-400"></div>
+                <span>24/7 Support</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-2 h-2 rounded-full bg-teal-400"></div>
+                <span>Best Price Guarantee</span>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Filters Section */}
+      {/* Additional Filters Section */}
       {showFilters && (
         <section className="bg-white border-b shadow-sm">
           <div className="container mx-auto px-4 py-6">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-              {/* Country Filter */}
-              <div className="relative">
-                <div className="flex items-center border border-gray-300 rounded-lg bg-white px-3 py-3 hover:border-gray-400 transition-colors">
-                  <select
-                    value={filters.country[0] || ""}
-                    onChange={(e) => {
-                      const value = e.target.value;
-                      setFilters(prev => ({ 
-                        ...prev, 
-                        country: value ? [value] : [],
-                        region: [], // Reset region when country changes
-                        city: [], // Reset city when country changes
-                        neighbourhood: [] // Reset neighbourhood when country changes
-                      }));
-                    }}
-                    className="flex-1 bg-transparent text-gray-900 text-sm font-medium focus:outline-none cursor-pointer"
-                  >
-                    <option value="">Select Country</option>
-                    {countries.map(country => (
-                      <option key={country} value={country}>
-                        {country}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              {/* Region Filter */}
-              <div className="relative">
-                <div className="flex items-center border border-gray-300 rounded-lg bg-white px-3 py-3 hover:border-gray-400 transition-colors">
-                  <MapPin className="h-5 w-5 mr-3 flex-shrink-0 text-teal-600" />
-                  <select
-                    value={filters.region[0] || ""}
-                    onChange={(e) => {
-                      const value = e.target.value;
-                      const regionInfo = value ? locationHierarchy.regions[value] : null;
-                      setFilters(prev => ({ 
-                        ...prev, 
-                        region: value ? [value] : [],
-                        // If region is cleared, clear city and neighborhood
-                        // If region is selected, update available cities but don't auto-select
-                        city: value && prev.city[0] && regionInfo?.cities.includes(prev.city[0]) 
-                          ? prev.city 
-                          : [],
-                        neighbourhood: value && prev.neighbourhood[0] && regionInfo?.neighbourhoods.includes(prev.neighbourhood[0])
-                          ? prev.neighbourhood
-                          : []
-                      }));
-                    }}
-                    className="flex-1 bg-transparent text-gray-900 text-sm font-medium focus:outline-none cursor-pointer"
-                  >
-                    <option value="">Select Region</option>
-                    {availableRegions.map(region => (
-                      <option key={region} value={region}>
-                        {region}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="h-4 w-4 flex-shrink-0 text-gray-500" />
-                </div>
-              </div>
-
-              {/* City Filter */}
-              <div className="relative">
-                <div className="flex items-center border border-gray-300 rounded-lg bg-white px-3 py-3 hover:border-gray-400 transition-colors">
-                  <MapPin className="h-5 w-5 mr-3 flex-shrink-0 text-teal-600" />
-                  <select
-                    value={filters.city[0] || ""}
-                    onChange={(e) => {
-                      const value = e.target.value;
-                      const cityInfo = value ? locationHierarchy.cities[value] : null;
-                      setFilters(prev => ({ 
-                        ...prev, 
-                        city: value ? [value] : [],
-                        // Auto-fill region when city is selected
-                        region: value && cityInfo ? [cityInfo.region] : prev.region,
-                        // Clear neighborhood if it's not in the selected city
-                        neighbourhood: value && prev.neighbourhood[0] && cityInfo?.neighbourhoods.includes(prev.neighbourhood[0])
-                          ? prev.neighbourhood
-                          : []
-                      }));
-                    }}
-                    className="flex-1 bg-transparent text-gray-900 text-sm font-medium focus:outline-none cursor-pointer"
-                  >
-                    <option value="">Select City</option>
-                    {availableCities.map(city => (
-                      <option key={city} value={city}>
-                        {city}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="h-4 w-4 flex-shrink-0 text-gray-500" />
-                </div>
-              </div>
+            {/* Text Search Input */}
+            <div className="mb-6">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Search by Property Details
+              </label>
+              <Input
+                placeholder="Search by status, property name, property location, property features, or development..."
+                value={filters.search}
+                onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value }))}
+                className="h-10 text-black"
+              />
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -990,7 +1214,7 @@ const PropertiesPage = () => {
               </div>
             </div>
 
-            {/* New Filters Row: Buy/Sell, Neighbourhood, Development */}
+            {/* Additional Filters Row: Buy/Sell, Development */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-6">
               {/* Buy/Sell Filter */}
               <div>
@@ -1020,40 +1244,6 @@ const PropertiesPage = () => {
                       {option.label}
                     </button>
                   ))}
-                </div>
-              </div>
-
-              {/* Neighbourhood Filter */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Neighbourhood
-                </label>
-                <div className="relative">
-                  <div className="flex items-center border border-gray-300 rounded-lg bg-white px-3 py-2 hover:border-gray-400 transition-colors">
-                    <MapPin className="h-4 w-4 text-teal-600 mr-2 flex-shrink-0" />
-                    <select
-                      value={filters.neighbourhood[0] || ""}
-                      onChange={(e) => {
-                        const value = e.target.value;
-                        const neighbourhoodInfo = value ? locationHierarchy.neighbourhoods[value] : null;
-                        setFilters(prev => ({ 
-                          ...prev, 
-                          neighbourhood: value ? [value] : [],
-                          // Auto-fill city and region when neighborhood is selected
-                          city: value && neighbourhoodInfo ? [neighbourhoodInfo.city] : prev.city,
-                          region: value && neighbourhoodInfo ? [neighbourhoodInfo.region] : prev.region
-                        }));
-                      }}
-                      className="flex-1 bg-transparent text-gray-900 text-sm font-medium focus:outline-none cursor-pointer"
-                    >
-                      <option value="">Select Neighbourhood</option>
-                      {availableNeighbourhoods.map(neighbourhood => (
-                        <option key={neighbourhood} value={neighbourhood}>
-                          {neighbourhood}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
                 </div>
               </div>
 
@@ -1098,6 +1288,7 @@ const PropertiesPage = () => {
                   region: [],
                   city: [],
                   propertyType: [],
+                  status: [],
                   priceRange: [0, 100000000],
                   bedrooms: [],
                   bathrooms: [],
@@ -1198,6 +1389,7 @@ const PropertiesPage = () => {
                 region: [],
                 city: [],
                 propertyType: [],
+                status: [],
                 priceRange: [0, 100000000],
                 bedrooms: [],
                 bathrooms: [],

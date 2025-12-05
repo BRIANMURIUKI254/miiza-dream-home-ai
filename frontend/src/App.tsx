@@ -47,6 +47,7 @@ import { ManagePages } from "./dashboard/pages/ManagePages";
 import { AddPage } from "./dashboard/pages/AddPage";
 import { EditPage } from "./dashboard/pages/EditPage";
 import { AddArticle } from "./dashboard/pages/AddArticle";
+import { EditArticle } from "./dashboard/pages/EditArticle";
 import { AgentDashboard } from "./dashboard/pages/AgentDashboard";
 import { ManageCareers } from "./dashboard/pages/ManageCareers";
 import { ManageArticles } from "./dashboard/pages/ManageArticles";
@@ -130,6 +131,7 @@ const AppContent = () => {
               <Route path="careers" element={<ManageCareers />} />
               <Route path="articles" element={<ManageArticles />} />
               <Route path="articles/add" element={<AddArticle />} />
+              <Route path="articles/edit/:id" element={<EditArticle />} />
               <Route path="legal" element={<ManageLegal />} />
               <Route path="announcements" element={<ManageAnnouncements />} />
               <Route path="testimonials" element={<ManageTestimonials />} />

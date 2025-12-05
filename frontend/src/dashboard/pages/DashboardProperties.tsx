@@ -30,6 +30,7 @@ interface Property {
   title: string;
   property_type: string;
   status: string;
+  development_type?: string;
   city: string;
   country: string;
   location: string;
@@ -352,6 +353,7 @@ export const DashboardProperties: React.FC = () => {
                   <SelectItem value="sold">Sold</SelectItem>
                   <SelectItem value="rented">Rented</SelectItem>
                   <SelectItem value="pending">Pending</SelectItem>
+                  <SelectItem value="development">Development</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -460,6 +462,9 @@ export const DashboardProperties: React.FC = () => {
                 <DropdownMenuItem onClick={() => handleBulkStatusChange('pending')}>
                   Set to Pending
                 </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleBulkStatusChange('development')}>
+                  Set to Development
+                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
             <Button
@@ -545,6 +550,9 @@ export const DashboardProperties: React.FC = () => {
                     Status
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Development Type
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Price
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -606,8 +614,18 @@ export const DashboardProperties: React.FC = () => {
                           <SelectItem value="sold">Sold</SelectItem>
                           <SelectItem value="rented">Rented</SelectItem>
                           <SelectItem value="pending">Pending</SelectItem>
+                          <SelectItem value="development">Development</SelectItem>
                         </SelectContent>
                       </Select>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      {property.status === 'development' && property.development_type ? (
+                        <span className="px-2 py-1 text-xs font-semibold rounded-full bg-teal-100 text-teal-800 capitalize">
+                          {property.development_type.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                        </span>
+                      ) : (
+                        <span className="text-gray-400">—</span>
+                      )}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
                       {property.display_price || `KSh ${property.price}`}

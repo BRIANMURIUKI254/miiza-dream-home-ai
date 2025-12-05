@@ -11,13 +11,30 @@ from .serializers import PropertySerializer, PropertyListSerializer
 
 class PropertyViewSet(viewsets.ModelViewSet):
     queryset = Property.objects.all()
-    filter_backends = [filters.SearchFilter, filters.OrderingFilter]
-    search_fields = ['title', 'description', 'address', 'city', 'country']
+    filter_backends = [filters.OrderingFilter]  # Removed SearchFilter - using custom search instead
     ordering_fields = ['price', 'rental_price_per_night', 'created_at', 'bedrooms', 'bathrooms']
     ordering = ['-created_at']
     
     def get_queryset(self):
         queryset = Property.objects.all()
+        
+        # Enhanced search filter - search across multiple fields
+        search_query = self.request.query_params.get('search', None)
+        if search_query:
+            query_lower = search_query.lower().strip()
+            # Build search query for multiple fields (case-insensitive)
+            search_q = (
+                Q(title__icontains=search_query) |
+                Q(description__icontains=search_query) |
+                Q(address__icontains=search_query) |
+                Q(city__icontains=search_query) |
+                Q(country__icontains=search_query) |
+                Q(status__icontains=search_query) |
+                Q(development_type__icontains=search_query) |
+                # Search in JSON amenities field - PostgreSQL/SQLite JSON search
+                Q(amenities__icontains=search_query)
+            )
+            queryset = queryset.filter(search_q)
         
         # Property type filter
         property_type = self.request.query_params.get('property_type', None)

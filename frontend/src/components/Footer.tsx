@@ -139,16 +139,6 @@ const Footer = () => {
             <h3 className="text-lg sm:text-xl font-bold mb-3 sm:mb-4 text-white">Support</h3>
             <ul className="space-y-2 sm:space-y-3">
               <li>
-                <Link to="/help-center" className="text-gray-300 hover:text-white transition-colors text-sm sm:text-base">
-                  Help center
-                </Link>
-              </li>
-              <li>
-                <Link to="/faq" className="text-gray-300 hover:text-white transition-colors text-sm sm:text-base">
-                  FAQ
-                </Link>
-              </li>
-              <li>
                 <Link to="/contact" className="text-gray-300 hover:text-white transition-colors text-sm sm:text-base">
                   Contact Us
                 </Link>
@@ -164,16 +154,6 @@ const Footer = () => {
           <div>
             <h3 className="text-lg sm:text-xl font-bold mb-3 sm:mb-4 text-white">Company</h3>
             <ul className="space-y-2 sm:space-y-3">
-              <li>
-                <a href="#about" className="text-gray-300 hover:text-white transition-colors text-sm sm:text-base">
-                  About Us
-                </a>
-              </li>
-              <li>
-                <a href="#" className="text-gray-300 hover:text-white transition-colors text-sm sm:text-base">
-                  Leadership
-                </a>
-              </li>
               <li>
                 <Link to="/careers" className="text-gray-300 hover:text-white transition-colors text-sm sm:text-base">
                   Careers
