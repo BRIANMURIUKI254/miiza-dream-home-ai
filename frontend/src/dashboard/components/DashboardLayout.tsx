@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
-import { LogOut, Home, ChevronDown } from 'lucide-react';
+import { LogOut, Home, ChevronDown, Menu, X } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { isAdmin, isAgentOnly } from '../utils/roleUtils';
 
@@ -9,6 +9,23 @@ export const DashboardLayout: React.FC = () => {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
+  // Close sidebar on route change (mobile)
+  useEffect(() => {
+    setIsSidebarOpen(false);
+  }, [location.pathname]);
+
+  // Close sidebar on window resize (if desktop)
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth >= 1024) {
+        setIsSidebarOpen(false);
+      }
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   // Base navigation items available to all users
   const baseNavItems = [
@@ -108,29 +125,48 @@ export const DashboardLayout: React.FC = () => {
 
   return (
     <div className="flex h-screen bg-gradient-to-br from-blue-50/60 via-blue-50/40 to-gray-50/70 overflow-hidden">
+      {/* Mobile Overlay */}
+      {isSidebarOpen && (
+        <div
+          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+          onClick={() => setIsSidebarOpen(false)}
+        />
+      )}
+
       {/* Sticky Sidebar */}
-      <aside className="w-64 bg-gradient-to-b from-blue-100/50 to-blue-50/60 border-r border-blue-200/60 flex flex-col fixed left-0 top-0 bottom-0 z-10 shadow-lg">
+      <aside
+        className={`w-64 bg-white border-r border-blue-200/60 flex flex-col fixed left-0 top-0 bottom-0 z-50 lg:z-10 shadow-lg transition-transform duration-300 ease-in-out ${
+          isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+        }`}
+      >
         {/* Header */}
-        <div className="p-6 border-b border-blue-200/60 bg-gradient-to-r from-blue-100/60 to-blue-50/40">
+        <div className="p-4 lg:p-6 border-b border-blue-200/60 bg-white flex items-center justify-between">
           <Link to="/admin" className="flex items-center gap-3 hover:opacity-90 transition-opacity group">
             <img
               src="/Miiza-02.png"
               alt="MIIZA REALTORS"
-              className="h-10 w-auto object-contain transition-transform group-hover:scale-105"
+              className="h-8 lg:h-10 w-auto object-contain transition-transform group-hover:scale-105"
             />
             <div className="hidden sm:block">
-              <p className="text-xs text-gray-500 font-medium">{isAdmin(user) ? 'Admin Dashboard' : 'Agent Portal'}</p>
+              <p className="text-xs text-gray-700 font-medium">{isAdmin(user) ? 'Admin Dashboard' : 'Agent Portal'}</p>
             </div>
           </Link>
+          <button
+            onClick={() => setIsSidebarOpen(false)}
+            className="lg:hidden p-2 hover:bg-blue-100/50 rounded-lg transition-colors"
+            aria-label="Close sidebar"
+          >
+            <X className="w-5 h-5 text-gray-600" />
+          </button>
         </div>
         
         {/* Navigation - Scrollable */}
-        <nav className="flex-1 overflow-y-auto py-6 px-4">
+        <nav className="flex-1 overflow-y-auto overflow-x-hidden py-4 lg:py-6">
           {navGroups.map((group, groupIndex) => (
-            <div key={groupIndex} className="mb-8 last:mb-0">
+            <div key={groupIndex} className="mb-6 lg:mb-8 last:mb-0 px-3">
               {group.title && (
-                <div className="px-3 mb-3">
-                  <h3 className="text-[10px] font-semibold text-gray-400 uppercase tracking-widest">
+                <div className="px-2 mb-3 mt-2 first:mt-0">
+                  <h3 className="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">
                     {group.title}
                   </h3>
                 </div>
@@ -143,13 +179,14 @@ export const DashboardLayout: React.FC = () => {
                     <Link
                       key={item.path}
                       to={item.path}
-                      className={`block px-3 py-2.5 rounded-lg transition-all duration-200 text-sm font-medium ${
+                      className={`block px-3 py-2.5 rounded-lg transition-all duration-200 text-sm font-medium w-full ${
                         isActive
-                          ? 'bg-blue-200/70 text-blue-800 shadow-md font-semibold'
-                          : 'text-gray-700 hover:bg-blue-100/50 hover:text-blue-900'
+                          ? 'bg-blue-600 text-white shadow-sm font-semibold'
+                          : 'text-gray-700 hover:bg-blue-50 hover:text-blue-900'
                       }`}
+                      title={item.label}
                     >
-                      {item.label}
+                      <span className="block truncate">{item.label}</span>
                     </Link>
                   );
                 })}
@@ -160,20 +197,28 @@ export const DashboardLayout: React.FC = () => {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 ml-64 flex flex-col overflow-hidden bg-gradient-to-br from-blue-50/40 via-blue-50/30 to-gray-50/50">
+      <main className="flex-1 lg:ml-64 flex flex-col overflow-hidden bg-gradient-to-br from-blue-50/40 via-blue-50/30 to-gray-50/50">
         {/* Top Header Bar */}
-        <div className="sticky top-0 z-20 bg-gradient-to-r from-blue-50/70 via-blue-100/40 to-blue-50/70 backdrop-blur-sm border-b border-blue-200/60 px-8 py-4 shadow-sm">
-          <div className="flex items-center justify-end">
+        <div className="sticky top-0 z-20 bg-gradient-to-r from-blue-50/70 via-blue-100/40 to-blue-50/70 backdrop-blur-sm border-b border-blue-200/60 px-4 sm:px-6 lg:px-8 py-3 lg:py-4 shadow-sm">
+          <div className="flex items-center justify-between lg:justify-end gap-4">
+            {/* Mobile Menu Button */}
+            <button
+              onClick={() => setIsSidebarOpen(true)}
+              className="lg:hidden p-2 hover:bg-blue-100/50 rounded-lg transition-colors"
+              aria-label="Open sidebar"
+            >
+              <Menu className="w-6 h-6 text-gray-600" />
+            </button>
             {user && (
               <div className="relative">
                 <button
                   onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
                   className="flex items-center gap-3 px-4 py-2 rounded-xl hover:bg-gray-50 transition-all duration-200 group"
                 >
-                  <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center flex-shrink-0 text-white font-semibold text-sm">
+                  <div className="w-8 h-8 lg:w-9 lg:h-9 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center flex-shrink-0 text-white font-semibold text-sm">
                     {user.first_name ? user.first_name[0].toUpperCase() : user.username[0].toUpperCase()}
                   </div>
-                  <div className="text-left hidden sm:block">
+                  <div className="text-left hidden md:block">
                     <p className="font-medium text-gray-900 text-sm">
                       {user.first_name && user.last_name
                         ? `${user.first_name} ${user.last_name}`
@@ -181,7 +226,7 @@ export const DashboardLayout: React.FC = () => {
                     </p>
                     <p className="text-xs text-gray-500 truncate max-w-[150px]">{user.email}</p>
                   </div>
-                  <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform duration-200 ${isUserMenuOpen ? 'rotate-180' : ''}`} />
+                  <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform duration-200 hidden md:block ${isUserMenuOpen ? 'rotate-180' : ''}`} />
                 </button>
                 
                 {/* Dropdown Menu */}

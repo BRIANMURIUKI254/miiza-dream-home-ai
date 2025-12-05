@@ -19,13 +19,13 @@ export const StatCard: React.FC<StatCardProps> = ({
   trend,
 }) => {
   return (
-    <div className="bg-gradient-to-br from-blue-50/50 to-white rounded-2xl p-6 border border-blue-200/60 shadow-md hover:shadow-xl transition-all duration-300 hover:border-blue-300/70 hover:from-blue-100/40 hover:to-blue-50/30">
+    <div className="bg-gradient-to-br from-blue-50/50 to-white rounded-xl lg:rounded-2xl p-4 sm:p-5 lg:p-6 border border-blue-200/60 shadow-md hover:shadow-xl transition-all duration-300 hover:border-blue-300/70 hover:from-blue-100/40 hover:to-blue-50/30">
       <div className="flex flex-col h-full">
-        <p className="text-sm font-medium text-gray-700 mb-3">{title}</p>
+        <p className="text-xs sm:text-sm font-medium text-gray-700 mb-2 sm:mb-3">{title}</p>
         <div className="flex-1">
-          <p className="text-3xl font-bold text-gray-900 mb-1">{value}</p>
+          <p className="text-2xl sm:text-3xl font-bold text-gray-900 mb-1">{value}</p>
           {subtitle && (
-            <p className="text-sm text-gray-500 mt-2">{subtitle}</p>
+            <p className="text-xs sm:text-sm text-gray-500 mt-2">{subtitle}</p>
           )}
           {trend && (
             <div className="mt-3 inline-flex items-center">

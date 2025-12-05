@@ -31,10 +31,10 @@ export const Dashboard: React.FC = () => {
   }
 
   return (
-    <div className="p-8 space-y-8 min-h-full">
-      <div className="mb-8">
-        <h1 className="text-4xl font-light text-gray-900 mb-3 tracking-tight">Dashboard</h1>
-        <p className="text-gray-500 text-lg">Welcome back! Here's an overview of your operations.</p>
+    <div className="p-4 sm:p-6 lg:p-8 space-y-6 lg:space-y-8 min-h-full">
+      <div className="mb-6 lg:mb-8">
+        <h1 className="text-2xl sm:text-3xl lg:text-4xl font-light text-gray-900 mb-2 lg:mb-3 tracking-tight">Dashboard</h1>
+        <p className="text-gray-500 text-sm sm:text-base lg:text-lg">Welcome back! Here's an overview of your operations.</p>
       </div>
 
       {error && (
@@ -46,7 +46,7 @@ export const Dashboard: React.FC = () => {
       )}
 
       {/* Statistics Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 lg:gap-6">
         <StatCard
           title="Total Properties"
           value={stats?.properties.total || 0}
@@ -77,7 +77,7 @@ export const Dashboard: React.FC = () => {
       </div>
 
       {/* Additional Stats Row */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 lg:gap-6">
         <StatCard
           title="Properties This Month"
           value={stats?.properties.this_month || 0}
@@ -98,12 +98,12 @@ export const Dashboard: React.FC = () => {
       </div>
 
       {/* Recent Activity and Quick Actions */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5 lg:gap-6">
         <ActivityFeed data={activity} />
         
         {/* Quick Actions */}
-        <div className="bg-gradient-to-br from-blue-50/50 to-white rounded-2xl border border-blue-200/60 shadow-md p-6">
-          <h2 className="text-xl font-light text-gray-900 mb-6">Quick Actions</h2>
+        <div className="bg-gradient-to-br from-blue-50/50 to-white rounded-xl lg:rounded-2xl border border-blue-200/60 shadow-md p-4 sm:p-5 lg:p-6">
+          <h2 className="text-lg sm:text-xl font-light text-gray-900 mb-4 sm:mb-5 lg:mb-6">Quick Actions</h2>
           <div className="space-y-2">
             <button
               onClick={() => navigate('/admin/properties/add')}

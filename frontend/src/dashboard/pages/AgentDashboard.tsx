@@ -22,16 +22,16 @@ export const AgentDashboard: React.FC = () => {
   }
 
   return (
-    <div className="p-8 space-y-8 min-h-full bg-gradient-to-b from-gray-50 to-white">
-      <div className="mb-8">
-        <h1 className="text-4xl font-light text-gray-900 mb-3 tracking-tight">Agent Dashboard</h1>
-        <p className="text-gray-500 text-lg">
+    <div className="p-4 sm:p-6 lg:p-8 space-y-6 lg:space-y-8 min-h-full bg-gradient-to-b from-gray-50 to-white">
+      <div className="mb-6 lg:mb-8">
+        <h1 className="text-2xl sm:text-3xl lg:text-4xl font-light text-gray-900 mb-2 lg:mb-3 tracking-tight">Agent Dashboard</h1>
+        <p className="text-gray-500 text-sm sm:text-base lg:text-lg">
           Welcome back{user?.first_name ? `, ${user.first_name}` : ''}! Here's your overview.
         </p>
       </div>
 
       {error && (
-        <div className="bg-yellow-50/50 border border-yellow-200/50 rounded-xl p-4">
+        <div className="bg-yellow-50/50 border border-yellow-200/50 rounded-xl p-3 sm:p-4">
           <p className="text-sm text-yellow-800">
             Unable to load some dashboard data. Please refresh the page or check your connection.
           </p>
@@ -39,7 +39,7 @@ export const AgentDashboard: React.FC = () => {
       )}
 
       {/* Statistics Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 lg:gap-6">
         <StatCard
           title="Total Properties"
           value={stats?.properties.total || 0}
@@ -70,7 +70,7 @@ export const AgentDashboard: React.FC = () => {
       </div>
 
       {/* Additional Stats Row */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 lg:gap-6">
         <StatCard
           title="Properties This Month"
           value={stats?.properties.this_month || 0}
@@ -91,12 +91,12 @@ export const AgentDashboard: React.FC = () => {
       </div>
 
       {/* Recent Activity and Quick Actions */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5 lg:gap-6">
         <ActivityFeed data={activity} />
         
         {/* Quick Actions for Agents */}
-        <div className="bg-white rounded-lg shadow p-6">
-          <h2 className="text-xl font-bold mb-4">Quick Actions</h2>
+        <div className="bg-white rounded-xl lg:rounded-lg shadow p-4 sm:p-5 lg:p-6">
+          <h2 className="text-lg sm:text-xl font-bold mb-4">Quick Actions</h2>
           <div className="space-y-3">
             <button
               onClick={() => navigate('/admin/properties/add')}
