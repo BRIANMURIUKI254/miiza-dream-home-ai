@@ -19,7 +19,7 @@ def send_agent_welcome_email(user, temporary_password):
     """
     Send welcome email to agent with temporary password
     """
-    subject = 'Welcome to Qatken Properties - Agent Account Created'
+    subject = 'Welcome to MiiZA Realtors - Agent Account Created'
     
     # Create email message
     message = f"""
@@ -38,7 +38,7 @@ Please log in at: http://localhost:8080/dashboard/login
 After logging in with your temporary password, you will be prompted to change it.
 
 Best regards,
-Qatken Properties Team
+MiiZA Realtors Team
 """
     
     try:

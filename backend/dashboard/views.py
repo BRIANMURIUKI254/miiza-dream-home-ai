@@ -91,6 +91,7 @@ def dashboard_login(request):
 
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
+@authentication_classes([CSRFExemptSessionAuthentication])
 def dashboard_logout(request):
     """Logout endpoint for dashboard"""
     logout(request)
@@ -99,8 +100,16 @@ def dashboard_logout(request):
 
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
+@authentication_classes([CSRFExemptSessionAuthentication])
 def get_current_user(request):
     """Get current authenticated user"""
+    # Check if user is authenticated (not anonymous)
+    if not request.user.is_authenticated:
+        return Response(
+            {'error': 'Authentication required'},
+            status=status.HTTP_401_UNAUTHORIZED
+        )
+    
     # Allow access if user is superuser (for admin dashboard) OR is an agent (for agent dashboard)
     if not (request.user.is_superuser or request.user.is_agent):
         return Response(

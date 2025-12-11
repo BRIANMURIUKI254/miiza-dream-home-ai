@@ -160,10 +160,12 @@ REST_FRAMEWORK = {
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",  # Vite default port
     "http://localhost:3000",
-    "http://localhost:8080",  # Current frontend port
+    "http://localhost:8080",  # Alternative frontend port
+    "http://localhost:8081",  # Current frontend port
     "http://127.0.0.1:5173",
     "http://127.0.0.1:3000",
     "http://127.0.0.1:8080",
+    "http://127.0.0.1:8081",
 ]
 
 CORS_ALLOW_CREDENTIALS = True
@@ -171,8 +173,10 @@ CORS_ALLOW_CREDENTIALS = True
 # CSRF settings for API endpoints
 CSRF_TRUSTED_ORIGINS = [
     "http://localhost:8080",
+    "http://localhost:8081",
     "http://localhost:5173",
     "http://127.0.0.1:8080",
+    "http://127.0.0.1:8081",
     "http://127.0.0.1:5173",
 ]
 
@@ -185,6 +189,6 @@ EMAIL_BACKEND = os.environ.get('EMAIL_BACKEND', 'django.core.mail.backends.smtp.
 EMAIL_HOST = os.environ.get('EMAIL_HOST', 'smtp.gmail.com')
 EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
 EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', 'True').lower() == 'true'
-EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', 'noreply@qatkenproperties.com')
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', 'Miizarealtors@gmail.com')
 EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', 'oeyfcuagcikrmeke')
 DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
