@@ -258,22 +258,28 @@ else:
 
 # Session cookie settings for cross-origin authentication
 # In production (HTTPS), cookies need Secure=True and SameSite=None for cross-origin
-# Don't set SESSION_COOKIE_DOMAIN - let it default to None so cookies work cross-origin
-SESSION_COOKIE_SECURE = not DEBUG  # True in production (HTTPS only)
+# Check if we're in production by checking if Railway domain is in ALLOWED_HOSTS
+is_production = any('railway.app' in host or 'miizarealtors.com' in host for host in ALLOWED_HOSTS) if ALLOWED_HOSTS else False
+
+# Force Secure=True in production (HTTPS only) - required for SameSite=None
+SESSION_COOKIE_SECURE = is_production or not DEBUG
 SESSION_COOKIE_HTTPONLY = True  # Prevent JavaScript access for security
-SESSION_COOKIE_SAMESITE = 'None' if not DEBUG else 'Lax'  # None for cross-origin in production
+SESSION_COOKIE_SAMESITE = 'None' if (is_production or not DEBUG) else 'Lax'  # None for cross-origin in production
 SESSION_COOKIE_AGE = 86400  # 24 hours
 SESSION_SAVE_EVERY_REQUEST = True  # Extend session on each request
 # Don't set domain - cookies should be set for the backend domain
 SESSION_COOKIE_DOMAIN = None
+# Set path to root so cookie is available for all paths
+SESSION_COOKIE_PATH = '/'
 
 # CSRF cookie settings (must match session cookie settings for cross-origin)
-CSRF_COOKIE_SECURE = not DEBUG  # True in production (HTTPS only)
+CSRF_COOKIE_SECURE = is_production or not DEBUG  # True in production (HTTPS only)
 CSRF_COOKIE_HTTPONLY = False  # Must be False for JavaScript to read CSRF token
-CSRF_COOKIE_SAMESITE = 'None' if not DEBUG else 'Lax'  # None for cross-origin in production
+CSRF_COOKIE_SAMESITE = 'None' if (is_production or not DEBUG) else 'Lax'  # None for cross-origin in production
 CSRF_USE_SESSIONS = False  # Use cookie-based CSRF tokens
 # Don't set domain - cookies should be set for the backend domain
 CSRF_COOKIE_DOMAIN = None
+CSRF_COOKIE_PATH = '/'
 
 # Firebase Configuration
 FIREBASE_STORAGE_BUCKET = os.environ.get('FIREBASE_STORAGE_BUCKET', 'automotive-5f3b5.firebasestorage.app')

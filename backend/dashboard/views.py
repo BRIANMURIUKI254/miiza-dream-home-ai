@@ -194,6 +194,7 @@ def get_current_user(request):
 
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
+@authentication_classes([CSRFExemptSessionAuthentication])
 def dashboard_stats(request):
     """Get overall dashboard statistics - accessible by superusers and agents"""
     if not (request.user.is_superuser or request.user.is_agent):
@@ -273,6 +274,7 @@ def dashboard_stats(request):
 
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
+@authentication_classes([CSRFExemptSessionAuthentication])
 def property_analytics(request):
     """Get property analytics data - accessible by superusers and agents"""
     if not (request.user.is_superuser or request.user.is_agent):
@@ -343,6 +345,7 @@ def property_analytics(request):
 
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
+@authentication_classes([CSRFExemptSessionAuthentication])
 def recent_activity(request):
     """Get recent activity feed - accessible by superusers and agents"""
     if not (request.user.is_superuser or request.user.is_agent):
@@ -388,6 +391,7 @@ def recent_activity(request):
 
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
+@authentication_classes([CSRFExemptSessionAuthentication])
 def top_performers(request):
     """Get top performing properties and agents - accessible by superusers and agents"""
     if not (request.user.is_superuser or request.user.is_agent):
@@ -555,6 +559,7 @@ def update_property(request, property_id):
 
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
+@authentication_classes([CSRFExemptSessionAuthentication])
 def list_properties(request):
     """List all properties - accessible by superusers and agents"""
     if not (request.user.is_superuser or request.user.is_agent):
@@ -571,6 +576,7 @@ def list_properties(request):
 
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
+@authentication_classes([CSRFExemptSessionAuthentication])
 def get_property(request, property_id):
     """Get a single property - accessible by superusers and agents"""
     if not (request.user.is_superuser or request.user.is_agent):
@@ -1152,6 +1158,7 @@ def change_password(request):
 
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
+@authentication_classes([CSRFExemptSessionAuthentication])
 def agent_analytics(request):
     """Get analytics data for agents - accessible by superusers and agents"""
     if not (request.user.is_superuser or request.user.is_agent):
