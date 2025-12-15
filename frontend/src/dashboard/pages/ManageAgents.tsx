@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { API_BASE_URL, DASHBOARD_API_BASE_URL } from '../../config/api';
 
 interface Agent {
   id: number;
@@ -36,7 +37,7 @@ interface AgentFormData {
 }
 
 const fetchAgents = async (): Promise<Agent[]> => {
-  const response = await fetch('http://localhost:8000/api/accounts/agents/', {
+  const response = await fetch(`${API_BASE_URL}/accounts/agents/`, {
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
   });
@@ -45,7 +46,7 @@ const fetchAgents = async (): Promise<Agent[]> => {
 };
 
 const createAgent = async (formData: AgentFormData) => {
-  const response = await fetch('http://localhost:8000/api/dashboard/agents/create/', {
+  const response = await fetch(`${DASHBOARD_API_BASE_URL}/agents/create/`, {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -59,7 +60,7 @@ const createAgent = async (formData: AgentFormData) => {
 };
 
 const updateAgent = async (id: number, formData: Partial<AgentFormData>) => {
-  const response = await fetch(`http://localhost:8000/api/dashboard/agents/${id}/update/`, {
+  const response = await fetch(`${DASHBOARD_API_BASE_URL}/agents/${id}/update/`, {
     method: 'PATCH',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -73,7 +74,7 @@ const updateAgent = async (id: number, formData: Partial<AgentFormData>) => {
 };
 
 const deleteAgent = async (id: number) => {
-  const response = await fetch(`http://localhost:8000/api/dashboard/agents/${id}/delete/`, {
+  const response = await fetch(`${DASHBOARD_API_BASE_URL}/agents/${id}/delete/`, {
     method: 'DELETE',
     credentials: 'include',
   });

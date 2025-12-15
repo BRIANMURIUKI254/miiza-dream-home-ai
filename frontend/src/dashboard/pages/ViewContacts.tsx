@@ -16,6 +16,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { API_BASE_URL } from '../../config/api';
 
 interface Contact {
   id: number;
@@ -29,7 +30,7 @@ interface Contact {
 }
 
 const fetchContacts = async (): Promise<Contact[]> => {
-  const response = await fetch('http://localhost:8000/api/contacts/contacts/', {
+  const response = await fetch(`${API_BASE_URL}/contacts/contacts/`, {
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
   });
@@ -38,7 +39,7 @@ const fetchContacts = async (): Promise<Contact[]> => {
 };
 
 const markAsRead = async (id: number) => {
-  const response = await fetch(`http://localhost:8000/api/contacts/contacts/${id}/mark-read/`, {
+  const response = await fetch(`${API_BASE_URL}/contacts/contacts/${id}/mark-read/`, {
     method: 'POST',
     credentials: 'include',
   });
@@ -52,7 +53,7 @@ const bulkMarkAsRead = async (ids: number[]) => {
 };
 
 const deleteContact = async (id: number) => {
-  const response = await fetch(`http://localhost:8000/api/contacts/contacts/${id}/`, {
+  const response = await fetch(`${API_BASE_URL}/contacts/contacts/${id}/`, {
     method: 'DELETE',
     credentials: 'include',
   });

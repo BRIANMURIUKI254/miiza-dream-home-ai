@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { DASHBOARD_API_BASE_URL } from '../../config/api';
 
 export interface User {
   id: number;
@@ -29,7 +30,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const checkAuth = async () => {
     try {
-      const response = await fetch('http://localhost:8000/api/dashboard/user/', {
+      const response = await fetch(`${DASHBOARD_API_BASE_URL}/user/`, {
         credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
@@ -59,7 +60,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const logout = async () => {
     try {
-      await fetch('http://localhost:8000/api/dashboard/logout/', {
+      await fetch(`${DASHBOARD_API_BASE_URL}/logout/`, {
         method: 'POST',
         credentials: 'include',
       });

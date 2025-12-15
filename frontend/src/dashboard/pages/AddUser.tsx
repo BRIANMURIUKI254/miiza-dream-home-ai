@@ -39,7 +39,7 @@ export const AddUser: React.FC = () => {
     setIsSubmitting(true);
 
     try {
-      const response = await fetch('http://localhost:8000/api/dashboard/users/create/', {
+      const response = await fetch(`${DASHBOARD_API_BASE_URL}/users/create/`, {
         method: 'POST',
         credentials: 'include',
         headers: {

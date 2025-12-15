@@ -2,7 +2,9 @@ import { useState, useEffect } from 'react';
 import { X, AlertCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
-const API_BASE_URL = 'http://localhost:8000/api/dashboard';
+import { DASHBOARD_API_BASE_URL, getMediaUrl } from '../config/api';
+
+const API_BASE_URL = DASHBOARD_API_BASE_URL;
 
 interface Announcement {
   id: number;
@@ -159,7 +161,7 @@ export const AnnouncementPopup: React.FC = () => {
   const imageUrl = announcement.image 
     ? (announcement.image.startsWith('http') 
         ? announcement.image 
-        : `http://localhost:8000${announcement.image}`)
+        : getMediaUrl(announcement.image))
     : null;
 
   return (

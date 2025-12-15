@@ -2,7 +2,7 @@
  * Centralized API service for frontend-backend communication
  */
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
+import { API_BASE_URL, BACKEND_BASE_URL } from '../config/api';
 
 export interface Property {
   id: number;
@@ -299,7 +299,7 @@ export function getPropertyImageUrl(property: Property, index: number = 0): stri
   
   // If it's a relative path, try to construct full URL
   if (imageUrl.startsWith('/')) {
-    return `${API_BASE_URL.replace('/api', '')}${imageUrl}`;
+    return `${BACKEND_BASE_URL}${imageUrl}`;
   }
   
   return imageUrl;
@@ -530,7 +530,6 @@ export const jobsApi = {
       data.append('availability', formData.availability);
     }
     
-    const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
     const response = await fetch(`${API_BASE_URL}/jobs/${jobId}/apply/`, {
       method: 'POST',
       credentials: 'include',

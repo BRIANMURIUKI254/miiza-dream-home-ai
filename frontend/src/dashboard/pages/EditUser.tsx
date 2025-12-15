@@ -17,6 +17,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { API_BASE_URL, DASHBOARD_API_BASE_URL } from '../../config/api';
 
 interface UserFormData {
   username: string;
@@ -59,7 +60,7 @@ export const EditUser: React.FC = () => {
     // Fetch user data
     const fetchUser = async () => {
       try {
-        const response = await fetch(`http://localhost:8000/api/accounts/users/${id}/`, {
+        const response = await fetch(`${API_BASE_URL}/accounts/users/${id}/`, {
           credentials: 'include',
         });
         if (!response.ok) {
@@ -101,7 +102,7 @@ export const EditUser: React.FC = () => {
         delete updateData.password;
       }
 
-      const response = await fetch(`http://localhost:8000/api/dashboard/users/${id}/update/`, {
+      const response = await fetch(`${DASHBOARD_API_BASE_URL}/users/${id}/update/`, {
         method: 'PATCH',
         credentials: 'include',
         headers: {
@@ -128,7 +129,7 @@ export const EditUser: React.FC = () => {
   const handleDelete = async () => {
     setIsDeleting(true);
     try {
-      const response = await fetch(`http://localhost:8000/api/dashboard/users/${id}/delete/`, {
+      const response = await fetch(`${DASHBOARD_API_BASE_URL}/users/${id}/delete/`, {
         method: 'DELETE',
         credentials: 'include',
       });

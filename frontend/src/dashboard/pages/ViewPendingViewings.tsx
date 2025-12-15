@@ -23,6 +23,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { API_BASE_URL } from '../../config/api';
 
 interface ViewingRequest {
   id: number;
@@ -44,7 +45,7 @@ interface ViewingRequest {
 }
 
 const fetchViewingRequests = async (status?: string): Promise<ViewingRequest[]> => {
-  const url = new URL('http://localhost:8000/api/contacts/viewing-requests/');
+  const url = new URL(`${API_BASE_URL}/contacts/viewing-requests/`);
   if (status && status !== 'all') {
     url.searchParams.append('status', status);
   }
@@ -57,7 +58,7 @@ const fetchViewingRequests = async (status?: string): Promise<ViewingRequest[]> 
 };
 
 const updateViewingStatus = async (id: number, status: string) => {
-  const response = await fetch(`http://localhost:8000/api/contacts/viewing-requests/${id}/`, {
+  const response = await fetch(`${API_BASE_URL}/contacts/viewing-requests/${id}/`, {
     method: 'PATCH',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -68,7 +69,7 @@ const updateViewingStatus = async (id: number, status: string) => {
 };
 
 const deleteViewingRequest = async (id: number) => {
-  const response = await fetch(`http://localhost:8000/api/contacts/viewing-requests/${id}/`, {
+  const response = await fetch(`${API_BASE_URL}/contacts/viewing-requests/${id}/`, {
     method: 'DELETE',
     credentials: 'include',
   });

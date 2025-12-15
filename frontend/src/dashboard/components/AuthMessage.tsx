@@ -1,4 +1,5 @@
 import { AlertCircle } from 'lucide-react';
+import { BACKEND_BASE_URL } from '../../config/api';
 
 export const AuthMessage: React.FC = () => {
   return (
@@ -15,7 +16,7 @@ export const AuthMessage: React.FC = () => {
             <div className="text-sm text-yellow-800">
               <p className="font-semibold mb-1">Steps to access the dashboard:</p>
               <ol className="list-decimal list-inside space-y-1">
-                <li>Log in to Django admin at <code className="bg-yellow-100 px-1 rounded">http://localhost:8000/admin/</code></li>
+                <li>Log in to Django admin at <code className="bg-yellow-100 px-1 rounded">{BACKEND_BASE_URL}/admin/</code></li>
                 <li>Make sure your user has <code className="bg-yellow-100 px-1 rounded">is_staff=True</code> or is a superuser</li>
                 <li>Return to this page and refresh</li>
               </ol>
@@ -23,7 +24,7 @@ export const AuthMessage: React.FC = () => {
           </div>
         </div>
         <a
-          href="http://localhost:8000/admin/"
+          href={`${BACKEND_BASE_URL}/admin/`}
           target="_blank"
           className="inline-block bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors font-semibold"
         >

@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
+import { API_BASE_URL, DASHBOARD_API_BASE_URL } from '../../config/api';
 
 interface PropertyFormData {
   title: string;
@@ -65,7 +66,7 @@ export const EditProperty: React.FC = () => {
     // Fetch property data
     const fetchProperty = async () => {
       try {
-        const response = await fetch(`http://localhost:8000/api/properties/${id}/`, {
+        const response = await fetch(`${API_BASE_URL}/properties/${id}/`, {
           credentials: 'include',
         });
         const property = await response.json();
@@ -162,7 +163,7 @@ export const EditProperty: React.FC = () => {
         formData.append('images', image);
       });
 
-      const response = await fetch(`http://localhost:8000/api/dashboard/properties/${id}/update/`, {
+      const response = await fetch(`${DASHBOARD_API_BASE_URL}/properties/${id}/update/`, {
         method: 'PATCH',
         credentials: 'include',
         body: formData,

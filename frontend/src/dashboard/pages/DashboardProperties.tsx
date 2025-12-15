@@ -55,8 +55,10 @@ interface Filters {
   date_to: string;
 }
 
+import { API_BASE_URL, DASHBOARD_API_BASE_URL } from '../../config/api';
+
 const fetchProperties = async (filters: Filters): Promise<Property[]> => {
-  const url = new URL('http://localhost:8000/api/properties/');
+  const url = new URL(`${API_BASE_URL}/properties/`);
   
   if (filters.search && filters.search.trim()) {
     url.searchParams.append('search', filters.search.trim());
@@ -113,7 +115,7 @@ const fetchProperties = async (filters: Filters): Promise<Property[]> => {
 };
 
 const deleteProperty = async (id: number) => {
-  const response = await fetch(`http://localhost:8000/api/dashboard/properties/${id}/delete/`, {
+  const response = await fetch(`${DASHBOARD_API_BASE_URL}/properties/${id}/delete/`, {
     method: 'DELETE',
     credentials: 'include',
   });
@@ -125,7 +127,7 @@ const deleteProperty = async (id: number) => {
 
 const bulkUpdateProperties = async (ids: number[], updates: Partial<Property>) => {
   const promises = ids.map(id =>
-    fetch(`http://localhost:8000/api/dashboard/properties/${id}/update/`, {
+    fetch(`${DASHBOARD_API_BASE_URL}/properties/${id}/update/`, {
       method: 'PATCH',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },

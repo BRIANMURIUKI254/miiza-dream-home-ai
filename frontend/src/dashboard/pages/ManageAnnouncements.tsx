@@ -24,7 +24,9 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 
-const API_BASE_URL = 'http://localhost:8000/api/dashboard';
+import { DASHBOARD_API_BASE_URL } from '../../config/api';
+
+const API_BASE_URL = DASHBOARD_API_BASE_URL;
 
 interface Announcement {
   id: number;

@@ -4,7 +4,9 @@ import { FileText, Plus, Edit, Trash2, Eye, EyeOff } from 'lucide-react';
 import { toast } from 'sonner';
 import { pagesApi, type Page } from '@/services/api';
 
-const API_BASE_URL = 'http://localhost:8000/api/dashboard';
+import { DASHBOARD_API_BASE_URL, BACKEND_BASE_URL } from '../../config/api';
+
+const API_BASE_URL = DASHBOARD_API_BASE_URL;
 
 export const ManagePages: React.FC = () => {
   const [pages, setPages] = useState<Page[]>([]);
@@ -201,7 +203,7 @@ export const ManagePages: React.FC = () => {
         <p className="text-sm text-blue-800">
           <strong>Tip:</strong> You can also manage pages from{' '}
           <a
-            href="http://localhost:8000/admin/pages/page/"
+            href={`${BACKEND_BASE_URL}/admin/pages/page/`}
             target="_blank"
             rel="noopener noreferrer"
             className="underline font-semibold"

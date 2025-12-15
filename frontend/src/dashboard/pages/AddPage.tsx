@@ -9,7 +9,9 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 
-const API_BASE_URL = 'http://localhost:8000/api/dashboard';
+import { DASHBOARD_API_BASE_URL } from '../../config/api';
+
+const API_BASE_URL = DASHBOARD_API_BASE_URL;
 
 interface PageFormData {
   title: string;

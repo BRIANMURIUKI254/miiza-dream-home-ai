@@ -2,13 +2,14 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Users, UserCheck, Shield } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { API_BASE_URL } from '../../config/api';
 
 export const DashboardUsers: React.FC = () => {
   const navigate = useNavigate();
   const { data: usersData, isLoading: usersLoading, error: usersError } = useQuery({
     queryKey: ['dashboard', 'users'],
     queryFn: async () => {
-      const response = await fetch('http://localhost:8000/api/accounts/users/', {
+      const response = await fetch(`${API_BASE_URL}/accounts/users/`, {
         credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
@@ -26,7 +27,7 @@ export const DashboardUsers: React.FC = () => {
   const { data: agentsData, isLoading: agentsLoading } = useQuery({
     queryKey: ['dashboard', 'agents'],
     queryFn: async () => {
-      const response = await fetch('http://localhost:8000/api/accounts/agents/', {
+      const response = await fetch(`${API_BASE_URL}/accounts/agents/`, {
         credentials: 'include',
         headers: {
           'Content-Type': 'application/json',

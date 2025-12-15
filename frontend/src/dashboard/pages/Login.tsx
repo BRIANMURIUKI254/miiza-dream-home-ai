@@ -4,6 +4,7 @@ import { useAuth } from '../hooks/useAuth';
 import { Building2, Lock, User } from 'lucide-react';
 import { toast } from 'sonner';
 import { getDashboardRoute } from '../utils/roleUtils';
+import { DASHBOARD_API_BASE_URL, BACKEND_BASE_URL } from '../../config/api';
 
 export const Login: React.FC = () => {
   const [username, setUsername] = useState('');
@@ -42,7 +43,7 @@ export const Login: React.FC = () => {
     setIsLoading(true);
 
     try {
-      const response = await fetch('http://localhost:8000/api/dashboard/login/', {
+      const response = await fetch(`${DASHBOARD_API_BASE_URL}/login/`, {
         method: 'POST',
         credentials: 'include',
         headers: {
@@ -141,7 +142,7 @@ export const Login: React.FC = () => {
         <div className="mt-6 text-center">
           <p className="text-sm text-gray-600">
             Need help?{' '}
-            <a href="http://localhost:8000/admin/" target="_blank" className="text-blue-600 hover:underline">
+            <a href={`${BACKEND_BASE_URL}/admin/`} target="_blank" className="text-blue-600 hover:underline">
               Use Django Admin
             </a>
           </p>

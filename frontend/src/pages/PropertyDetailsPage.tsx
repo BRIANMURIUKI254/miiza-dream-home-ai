@@ -40,6 +40,7 @@ import {
   Loader2,
 } from "lucide-react";
 import PropertyCard from "@/components/PropertyCard";
+import { API_BASE_URL, getMediaUrl } from "@/config/api";
 
 // Helper function to format price
 const formatPrice = (price: number, currency: string, type: string) => {
@@ -53,16 +54,7 @@ const formatPrice = (price: number, currency: string, type: string) => {
 // Helper function to get full image URL
 const getImageUrl = (imageUrl: string | null | undefined): string => {
   if (!imageUrl) return '';
-  // If it's already a full URL, return as is
-  if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
-    return imageUrl;
-  }
-  // If it's a relative URL, prepend the backend URL
-  if (imageUrl.startsWith('/')) {
-    return `http://localhost:8000${imageUrl}`;
-  }
-  // Otherwise, assume it's a relative path
-  return `http://localhost:8000/media/${imageUrl}`;
+  return getMediaUrl(imageUrl);
 };
 
 // Interface for backend property data
@@ -72,6 +64,7 @@ interface BackendProperty {
   description: string;
   property_type: string;
   status: string;
+  development_type?: string;
   address: string;
   city: string;
   state: string;
@@ -218,7 +211,7 @@ const PropertyDetailsPage = () => {
     queryKey: ['property', id],
     queryFn: async () => {
       if (!id) throw new Error('Property ID is required');
-      const response = await fetch(`http://localhost:8000/api/properties/${id}/`, {
+      const response = await fetch(`${API_BASE_URL}/properties/${id}/`, {
         credentials: 'include',
       });
       if (!response.ok) {
@@ -234,7 +227,7 @@ const PropertyDetailsPage = () => {
     queryKey: ['similar-properties', property?.property_type, property?.id],
     queryFn: async () => {
       const response = await fetch(
-        `http://localhost:8000/api/properties/?property_type=${property?.property_type}&limit=4`,
+        `${API_BASE_URL}/properties/?property_type=${property?.property_type}&limit=4`,
         { credentials: 'include' }
       );
       const data = await response.json();
@@ -322,7 +315,7 @@ const PropertyDetailsPage = () => {
     e.preventDefault();
     try {
       // Always create a viewing request so it appears in the admin Viewing section
-      const viewingResponse = await fetch('http://localhost:8000/api/contacts/viewing-requests/', {
+      const viewingResponse = await fetch(`${API_BASE_URL}/contacts/viewing-requests/`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
