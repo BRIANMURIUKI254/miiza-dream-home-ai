@@ -36,6 +36,9 @@ def dashboard_login(request):
         )
     
     import json
+    import logging
+    logger = logging.getLogger(__name__)
+    
     try:
         data = json.loads(request.body)
     except json.JSONDecodeError:
@@ -53,11 +56,58 @@ def dashboard_login(request):
             status=400
         )
     
+    # Try to authenticate with username first
     user = authenticate(request, username=username, password=password)
     
+    # If authentication fails, try with email (in case user provided email instead of username)
     if user is None:
+        try:
+            # Try to find user by email
+            try:
+                user_by_email = User.objects.get(email=username)
+                # Try authenticating with email as username
+                user = authenticate(request, username=user_by_email.username, password=password)
+            except User.DoesNotExist:
+                pass
+        except Exception as e:
+            logger.error(f"Error during email-based authentication: {e}")
+    
+    if user is None:
+        # Check if user exists but password is wrong, or user doesn't exist
+        try:
+            try:
+                existing_user = User.objects.get(username=username)
+                if not existing_user.is_active:
+                    return JsonResponse(
+                        {'error': 'Account is inactive. Please contact administrator.'},
+                        status=401
+                    )
+                # User exists and is active, but password is wrong
+                logger.warning(f"Failed login attempt for username: {username}")
+            except User.DoesNotExist:
+                # Try checking by email
+                try:
+                    existing_user = User.objects.get(email=username)
+                    if not existing_user.is_active:
+                        return JsonResponse(
+                            {'error': 'Account is inactive. Please contact administrator.'},
+                            status=401
+                        )
+                    logger.warning(f"Failed login attempt for email: {username}")
+                except User.DoesNotExist:
+                    logger.warning(f"Login attempt for non-existent user: {username}")
+        except Exception as e:
+            logger.error(f"Error checking user existence: {e}")
+        
         return JsonResponse(
             {'error': 'Invalid username or password'},
+            status=401
+        )
+    
+    # Check if user is active
+    if not user.is_active:
+        return JsonResponse(
+            {'error': 'Account is inactive. Please contact administrator.'},
             status=401
         )
     
