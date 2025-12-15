@@ -1,4 +1,6 @@
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Home, Calendar, Building2, Users } from 'lucide-react';
 import { useDashboardStats, useRecentActivity } from '../hooks/useDashboardStats';
 import { StatCard } from '../components/StatCard';
 import { ActivityFeed } from '../components/ActivityFeed';

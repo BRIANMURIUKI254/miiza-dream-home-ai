@@ -93,9 +93,20 @@ export const DashboardLayout: React.FC = () => {
     
     const groups: { title?: string; items: typeof baseNavItems }[] = [];
     
-    // Main navigation group
+    // Main navigation group - apply agent path transformation if needed
+    let mainNavItems = baseNavItems.filter(item => item.roles.includes('all'));
+    
+    if (isUserAgentOnly) {
+      // For agents, update the overview path to point to agent dashboard
+      mainNavItems = mainNavItems.map(item => 
+        item.path === '/admin' && item.label === 'Overview' 
+          ? { ...item, path: '/admin/agent' }
+          : item
+      );
+    }
+    
     groups.push({
-      items: baseNavItems.filter(item => item.roles.includes('all'))
+      items: mainNavItems
     });
     
     if (isUserAdmin) {
@@ -141,7 +152,10 @@ export const DashboardLayout: React.FC = () => {
       >
         {/* Header */}
         <div className="p-4 lg:p-6 border-b border-blue-200/60 bg-white flex items-center justify-between">
-          <Link to="/admin" className="flex items-center gap-3 hover:opacity-90 transition-opacity group">
+          <Link 
+            to={isAgentOnly(user) ? '/admin/agent' : '/admin'} 
+            className="flex items-center gap-3 hover:opacity-90 transition-opacity group"
+          >
             <img
               src="/Miiza-02.png"
               alt="MIIZA REALTORS"
@@ -173,8 +187,9 @@ export const DashboardLayout: React.FC = () => {
               )}
               <div className="space-y-1">
                 {group.items.map((item) => {
+                  // Handle active state for both /admin and /admin/agent routes
                   const isActive = location.pathname === item.path || 
-                    (item.path !== '/admin' && location.pathname.startsWith(item.path));
+                    (item.path !== '/admin' && item.path !== '/admin/agent' && location.pathname.startsWith(item.path));
                   return (
                     <Link
                       key={item.path}

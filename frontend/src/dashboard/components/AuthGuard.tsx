@@ -18,30 +18,59 @@ export const AuthGuard = ({ children }: { children: React.ReactNode }) => {
         navigate('/admin/change-password');
       }
     } else if (!isLoading && isAuthenticated && !user?.must_change_password) {
-      // Check if user is trying to access admin routes (not agent routes)
-      const isAdminRoute = location.pathname.startsWith('/admin') && 
-                          !location.pathname.startsWith('/admin/agent') &&
-                          location.pathname !== '/admin/login' &&
-                          location.pathname !== '/admin/change-password';
+      // Routes that agents can access
+      const agentAllowedRoutes = [
+        '/admin/agent',
+        '/admin/properties',
+        '/admin/viewings',
+        '/admin/contacts',
+      ];
       
-      // Only superusers can access admin dashboard routes
-      if (isAdminRoute && !user?.is_superuser) {
-        // If user is an agent, redirect to agent dashboard
-        if (user?.is_agent) {
+      // Check if the current route is an agent-allowed route
+      const isAgentAllowedRoute = agentAllowedRoutes.some(route => 
+        location.pathname === route || location.pathname.startsWith(route + '/')
+      );
+      
+      // Admin-only routes (superusers only)
+      const adminOnlyRoutes = [
+        '/admin/analytics',
+        '/admin/users',
+        '/admin/agents',
+        '/admin/careers',
+        '/admin/articles',
+        '/admin/legal',
+        '/admin/announcements',
+        '/admin/testimonials',
+        '/admin/events',
+        '/admin/pages',
+      ];
+      
+      const isAdminOnlyRoute = adminOnlyRoutes.some(route => 
+        location.pathname === route || location.pathname.startsWith(route + '/')
+      );
+      
+      // If user is an agent-only (not superuser)
+      if (isAgentOnly(user)) {
+        // If agent tries to access admin dashboard root, redirect to agent dashboard
+        if (location.pathname === '/admin') {
           navigate('/admin/agent', { replace: true });
-        } else {
-          // Otherwise, redirect to login with error
-          navigate('/admin/login', { replace: true });
+        }
+        // If agent tries to access admin-only routes, redirect to agent dashboard
+        else if (isAdminOnlyRoute) {
+          navigate('/admin/agent', { replace: true });
+        }
+        // Allow agents to access agent-allowed routes (no redirect needed)
+      }
+      // If user is a superuser
+      else if (user?.is_superuser) {
+        // If superuser tries to access agent dashboard, redirect to admin dashboard
+        if (location.pathname === '/admin/agent') {
+          navigate('/admin', { replace: true });
         }
       }
-      
-      // If agent tries to access admin dashboard root, redirect to agent dashboard
-      if (isAgentOnly(user) && location.pathname === '/admin') {
-        navigate('/admin/agent', { replace: true });
-      }
-      // If superuser tries to access agent dashboard, redirect to admin dashboard
-      else if (user?.is_superuser && location.pathname === '/admin/agent') {
-        navigate('/admin', { replace: true });
+      // If user is neither agent nor superuser, redirect to login
+      else if (!user?.is_agent && !user?.is_superuser) {
+        navigate('/admin/login', { replace: true });
       }
     }
   }, [isAuthenticated, isLoading, user, navigate, location.pathname]);
