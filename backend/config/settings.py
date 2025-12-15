@@ -200,6 +200,8 @@ DEFAULT_CORS_ORIGINS = [
     "http://127.0.0.1:3000",
     "http://127.0.0.1:8080",
     "http://127.0.0.1:8081",
+    "https://miizarealtors.com",  # Default production domain
+    "https://miiza-dream-home-ai-production.up.railway.app",  # Railway production domain
 ]
 
 # Get CORS origins from environment variable (comma-separated)
@@ -207,39 +209,34 @@ DEFAULT_CORS_ORIGINS = [
 CORS_ORIGINS_STR = os.environ.get('CORS_ALLOWED_ORIGINS', '')
 if CORS_ORIGINS_STR:
     CORS_ALLOWED_ORIGINS = [origin.strip() for origin in CORS_ORIGINS_STR.split(',') if origin.strip()]
-    # Always include defaults for development
+    # Always include defaults for development and production
     CORS_ALLOWED_ORIGINS = list(set(CORS_ALLOWED_ORIGINS + DEFAULT_CORS_ORIGINS))
 else:
-    CORS_ALLOWED_ORIGINS = DEFAULT_CORS_ORIGINS + [
-        "https://miizarealtors.com",  # Default production domain
-    ]
+    CORS_ALLOWED_ORIGINS = DEFAULT_CORS_ORIGINS
 
 CORS_ALLOW_CREDENTIALS = True
 
 # CSRF settings for API endpoints
 # Get CSRF trusted origins from environment variable
 CSRF_ORIGINS_STR = os.environ.get('CSRF_TRUSTED_ORIGINS', '')
+# Default production origins
+DEFAULT_CSRF_ORIGINS = [
+    "http://localhost:8080",
+    "http://localhost:8081",
+    "http://localhost:5173",
+    "http://127.0.0.1:8080",
+    "http://127.0.0.1:8081",
+    "http://127.0.0.1:5173",
+    "https://miizarealtors.com",  # Default production domain
+    "https://miiza-dream-home-ai-production.up.railway.app",  # Railway production domain
+]
+
 if CSRF_ORIGINS_STR:
     CSRF_TRUSTED_ORIGINS = [origin.strip() for origin in CSRF_ORIGINS_STR.split(',') if origin.strip()]
-    # Always include defaults for development
-    CSRF_TRUSTED_ORIGINS = list(set(CSRF_TRUSTED_ORIGINS + [
-        "http://localhost:8080",
-        "http://localhost:8081",
-        "http://localhost:5173",
-        "http://127.0.0.1:8080",
-        "http://127.0.0.1:8081",
-        "http://127.0.0.1:5173",
-    ]))
+    # Always include defaults for development and production
+    CSRF_TRUSTED_ORIGINS = list(set(CSRF_TRUSTED_ORIGINS + DEFAULT_CSRF_ORIGINS))
 else:
-    CSRF_TRUSTED_ORIGINS = [
-        "http://localhost:8080",
-        "http://localhost:8081",
-        "http://localhost:5173",
-        "http://127.0.0.1:8080",
-        "http://127.0.0.1:8081",
-        "http://127.0.0.1:5173",
-        "https://miizarealtors.com",  # Default production domain
-    ]
+    CSRF_TRUSTED_ORIGINS = DEFAULT_CSRF_ORIGINS
 
 # Firebase Configuration
 FIREBASE_STORAGE_BUCKET = os.environ.get('FIREBASE_STORAGE_BUCKET', 'automotive-5f3b5.firebasestorage.app')
