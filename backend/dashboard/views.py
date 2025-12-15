@@ -142,6 +142,10 @@ def dashboard_login(request):
     # django-cors-headers should handle this, but we ensure it's explicit
     response['Access-Control-Allow-Credentials'] = 'true'
     
+    # Ensure session cookie is set with correct attributes for cross-origin
+    # Django's login() should handle this, but we ensure the session is saved
+    request.session.save()
+    
     return response
 
 
