@@ -110,11 +110,24 @@ async function fetchAPI<T>(
     console.log(`[API] Response headers:`, Object.fromEntries(response.headers.entries()));
     
     if (!response.ok) {
+      // Check if response is HTML (error page) instead of JSON
+      const contentType = response.headers.get('content-type');
+      if (contentType && contentType.includes('text/html')) {
+        const text = await response.text();
+        console.error(`[API] Server returned HTML error page (status ${response.status}):`, text.substring(0, 500));
+        throw new Error(
+          `Server error (${response.status}): The backend returned an HTML error page. ` +
+          `This usually means: 1) CORS is not configured correctly, 2) ALLOWED_HOSTS is missing your domain, ` +
+          `or 3) The endpoint doesn't exist. Check backend logs for details.`
+        );
+      }
+      
+      // Try to parse JSON error response
       const errorData = await response.json().catch(() => ({
         error: `HTTP error! status: ${response.status}`,
       }));
       console.error(`[API] Request failed:`, errorData);
-      throw new Error(errorData.error || errorData.detail || `HTTP error! status: ${response.status}`);
+      throw new Error(errorData.error || errorData.detail || errorData.message || `HTTP error! status: ${response.status}`);
     }
 
     // Handle empty responses

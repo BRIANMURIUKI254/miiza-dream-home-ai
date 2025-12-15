@@ -41,9 +41,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         const userData = await response.json();
         setUser(userData);
       } else {
-        setUser(null);
+        // 401/403 are expected when not authenticated - silently handle
+        if (response.status === 401 || response.status === 403) {
+          setUser(null);
+        } else {
+          // Log other errors
+          console.warn(`[Auth] Unexpected status ${response.status} when checking authentication`);
+          setUser(null);
+        }
       }
     } catch (error) {
+      // Network errors are expected in some cases - silently handle
       setUser(null);
     } finally {
       setIsLoading(false);
