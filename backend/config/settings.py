@@ -205,6 +205,7 @@ DEFAULT_CORS_ORIGINS = [
     "http://127.0.0.1:8080",
     "http://127.0.0.1:8081",
     "https://miizarealtors.com",  # Default production domain
+    "https://www.miizarealtors.com",  # www version
     "https://miiza-dream-home-ai-production.up.railway.app",  # Railway production domain
 ]
 
@@ -219,6 +220,18 @@ else:
     CORS_ALLOWED_ORIGINS = DEFAULT_CORS_ORIGINS
 
 CORS_ALLOW_CREDENTIALS = True
+CORS_ALLOW_ALL_ORIGINS = False  # Explicitly set to False for security
+CORS_ALLOW_HEADERS = [
+    'accept',
+    'accept-encoding',
+    'authorization',
+    'content-type',
+    'dnt',
+    'origin',
+    'user-agent',
+    'x-csrftoken',
+    'x-requested-with',
+]
 
 # CSRF settings for API endpoints
 # Get CSRF trusted origins from environment variable
@@ -232,6 +245,7 @@ DEFAULT_CSRF_ORIGINS = [
     "http://127.0.0.1:8081",
     "http://127.0.0.1:5173",
     "https://miizarealtors.com",  # Default production domain
+    "https://www.miizarealtors.com",  # www version
     "https://miiza-dream-home-ai-production.up.railway.app",  # Railway production domain
 ]
 
