@@ -256,6 +256,20 @@ if CSRF_ORIGINS_STR:
 else:
     CSRF_TRUSTED_ORIGINS = DEFAULT_CSRF_ORIGINS
 
+# Session cookie settings for cross-origin authentication
+# In production (HTTPS), cookies need Secure=True and SameSite=None for cross-origin
+SESSION_COOKIE_SECURE = not DEBUG  # True in production (HTTPS only)
+SESSION_COOKIE_HTTPONLY = True  # Prevent JavaScript access for security
+SESSION_COOKIE_SAMESITE = 'None' if not DEBUG else 'Lax'  # None for cross-origin in production
+SESSION_COOKIE_AGE = 86400  # 24 hours
+SESSION_SAVE_EVERY_REQUEST = True  # Extend session on each request
+
+# CSRF cookie settings (must match session cookie settings for cross-origin)
+CSRF_COOKIE_SECURE = not DEBUG  # True in production (HTTPS only)
+CSRF_COOKIE_HTTPONLY = False  # Must be False for JavaScript to read CSRF token
+CSRF_COOKIE_SAMESITE = 'None' if not DEBUG else 'Lax'  # None for cross-origin in production
+CSRF_USE_SESSIONS = False  # Use cookie-based CSRF tokens
+
 # Firebase Configuration
 FIREBASE_STORAGE_BUCKET = os.environ.get('FIREBASE_STORAGE_BUCKET', 'automotive-5f3b5.firebasestorage.app')
 FIREBASE_CREDENTIALS_PATH = os.environ.get('FIREBASE_CREDENTIALS_PATH', 'firebase-credentials.json')

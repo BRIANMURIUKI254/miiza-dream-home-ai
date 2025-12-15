@@ -73,7 +73,7 @@ def dashboard_login(request):
     # Check if password change is required
     must_change_password = getattr(user, 'must_change_password', False)
     
-    return JsonResponse({
+    response = JsonResponse({
         'success': True,
         'user': {
             'id': user.id,
@@ -87,6 +87,12 @@ def dashboard_login(request):
         },
         'must_change_password': must_change_password
     })
+    
+    # Ensure CORS headers are set for credentials
+    # django-cors-headers should handle this, but we ensure it's explicit
+    response['Access-Control-Allow-Credentials'] = 'true'
+    
+    return response
 
 
 @api_view(['POST'])
