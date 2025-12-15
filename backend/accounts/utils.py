@@ -21,6 +21,18 @@ def send_agent_welcome_email(user, temporary_password):
     """
     subject = 'Welcome to MiiZA Realtors - Agent Account Created'
     
+    # Determine login URL based on environment
+    # Check if we're in production by looking at DEBUG and ALLOWED_HOSTS
+    is_production = not settings.DEBUG or any(
+        'railway.app' in host or 'miizarealtors.com' in host 
+        for host in settings.ALLOWED_HOSTS
+    )
+    
+    if is_production:
+        login_url = 'https://miizarealtors.com/admin/login'
+    else:
+        login_url = 'http://localhost:8080/admin/login'
+    
     # Create email message
     message = f"""
 Hello {user.get_full_name() or user.username},
@@ -33,7 +45,7 @@ Temporary Password: {temporary_password}
 
 IMPORTANT: You must change your password on your first login.
 
-Please log in at: http://localhost:8080/dashboard/login
+Please log in at: {login_url}
 
 After logging in with your temporary password, you will be prompted to change it.
 
