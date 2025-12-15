@@ -20,6 +20,16 @@ from testimonials.models import Testimonial
 from events.models import Event, EventMedia
 
 
+# Helper function to parse boolean values from request data
+def parse_boolean(value, default=False):
+    """Parse boolean value from request data - handles both boolean and string values"""
+    if isinstance(value, bool):
+        return value
+    if value is None:
+        return default
+    return str(value).lower() in ('true', '1', 'yes', 'on')
+
+
 # Custom authentication class that doesn't require CSRF
 class CSRFExemptSessionAuthentication(SessionAuthentication):
     def enforce_csrf(self, request):
@@ -480,27 +490,69 @@ def update_property(request, property_id):
         if 'country' in request.data:
             property_obj.country = request.data.get('country', 'Kenya')
         if 'bedrooms' in request.data:
-            property_obj.bedrooms = int(request.data.get('bedrooms', 0))
+            try:
+                property_obj.bedrooms = int(request.data.get('bedrooms', 0))
+            except (ValueError, TypeError):
+                return Response(
+                    {'error': 'Invalid value for bedrooms. Must be a number.'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
         if 'bathrooms' in request.data:
-            property_obj.bathrooms = int(request.data.get('bathrooms', 0))
+            try:
+                property_obj.bathrooms = int(request.data.get('bathrooms', 0))
+            except (ValueError, TypeError):
+                return Response(
+                    {'error': 'Invalid value for bathrooms. Must be a number.'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
         if 'square_feet' in request.data:
             square_feet = request.data.get('square_feet')
-            property_obj.square_feet = int(square_feet) if square_feet else None
+            if square_feet:
+                try:
+                    property_obj.square_feet = int(square_feet)
+                except (ValueError, TypeError):
+                    return Response(
+                        {'error': 'Invalid value for square_feet. Must be a number.'},
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
+            else:
+                property_obj.square_feet = None
         if 'max_guests' in request.data:
-            property_obj.max_guests = int(request.data.get('max_guests', 2))
+            try:
+                property_obj.max_guests = int(request.data.get('max_guests', 2))
+            except (ValueError, TypeError):
+                return Response(
+                    {'error': 'Invalid value for max_guests. Must be a number.'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
         if 'price' in request.data:
-            property_obj.price = float(request.data.get('price', 0))
+            try:
+                property_obj.price = float(request.data.get('price', 0))
+            except (ValueError, TypeError):
+                return Response(
+                    {'error': 'Invalid value for price. Must be a number.'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
         if 'rental_price_per_night' in request.data:
             rental_price = request.data.get('rental_price_per_night')
-            property_obj.rental_price_per_night = float(rental_price) if rental_price else None
+            if rental_price:
+                try:
+                    property_obj.rental_price_per_night = float(rental_price)
+                except (ValueError, TypeError):
+                    return Response(
+                        {'error': 'Invalid value for rental_price_per_night. Must be a number.'},
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
+            else:
+                property_obj.rental_price_per_night = None
         if 'currency' in request.data:
             property_obj.currency = request.data.get('currency', 'KSH')
         if 'is_for_sale' in request.data:
-            property_obj.is_for_sale = request.data.get('is_for_sale', 'true').lower() == 'true'
+            property_obj.is_for_sale = parse_boolean(request.data.get('is_for_sale', True))
         if 'is_for_rent' in request.data:
-            property_obj.is_for_rent = request.data.get('is_for_rent', 'false').lower() == 'true'
+            property_obj.is_for_rent = parse_boolean(request.data.get('is_for_rent', False))
         if 'featured' in request.data:
-            property_obj.featured = request.data.get('featured', 'false').lower() == 'true'
+            property_obj.featured = parse_boolean(request.data.get('featured', False))
         
         # Handle amenities
         if 'amenities' in request.data:
@@ -550,9 +602,18 @@ def update_property(request, property_id):
             {'error': 'Property not found'},
             status=status.HTTP_404_NOT_FOUND
         )
-    except Exception as e:
+    except ValueError as e:
         return Response(
-            {'error': str(e)},
+            {'error': f'Invalid data format: {str(e)}'},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+    except Exception as e:
+        import traceback
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.error(f"Error updating property {property_id}: {str(e)}\n{traceback.format_exc()}")
+        return Response(
+            {'error': f'An error occurred while updating the property: {str(e)}'},
             status=status.HTTP_400_BAD_REQUEST
         )
 
@@ -629,10 +690,12 @@ def create_property(request):
             'price': float(request.data.get('price', 0)),
             'rental_price_per_night': float(request.data.get('rental_price_per_night', 0)) if request.data.get('rental_price_per_night') else None,
             'currency': request.data.get('currency', 'KSH'),
-            'is_for_sale': request.data.get('is_for_sale', 'true').lower() == 'true',
-            'is_for_rent': request.data.get('is_for_rent', 'false').lower() == 'true',
-            'featured': request.data.get('featured', 'false').lower() == 'true',
         }
+        
+        # Handle boolean fields - support both boolean and string values
+        property_data['is_for_sale'] = parse_boolean(request.data.get('is_for_sale', True))
+        property_data['is_for_rent'] = parse_boolean(request.data.get('is_for_rent', False))
+        property_data['featured'] = parse_boolean(request.data.get('featured', False))
         
         # Handle amenities - FormData sends them as multiple fields with same name
         amenities = []
@@ -935,9 +998,9 @@ def create_user(request):
             first_name=request.data.get('first_name', ''),
             last_name=request.data.get('last_name', ''),
             phone_number=request.data.get('phone_number', ''),
-            is_agent=request.data.get('is_agent', 'false').lower() == 'true',
-            is_staff=request.data.get('is_staff', 'false').lower() == 'true',
-            is_superuser=request.data.get('is_superuser', 'false').lower() == 'true',
+            is_agent=parse_boolean(request.data.get('is_agent', False)),
+            is_staff=parse_boolean(request.data.get('is_staff', False)),
+            is_superuser=parse_boolean(request.data.get('is_superuser', False)),
         )
         
         from accounts.serializers import UserSerializer
@@ -988,11 +1051,11 @@ def update_user(request, user_id):
         if 'phone_number' in request.data:
             user.phone_number = request.data.get('phone_number', '')
         if 'is_agent' in request.data:
-            user.is_agent = request.data.get('is_agent', 'false').lower() == 'true'
+            user.is_agent = parse_boolean(request.data.get('is_agent', False))
         if 'is_staff' in request.data:
-            user.is_staff = request.data.get('is_staff', 'false').lower() == 'true'
+            user.is_staff = parse_boolean(request.data.get('is_staff', False))
         if 'is_superuser' in request.data:
-            user.is_superuser = request.data.get('is_superuser', 'false').lower() == 'true'
+            user.is_superuser = parse_boolean(request.data.get('is_superuser', False))
         
         # Update password if provided
         if 'password' in request.data and request.data['password']:
