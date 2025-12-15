@@ -78,7 +78,10 @@ const deleteAgent = async (id: number) => {
     method: 'DELETE',
     credentials: 'include',
   });
-  if (!response.ok) throw new Error('Failed to delete agent');
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ error: 'Failed to delete agent' }));
+    throw new Error(error.error || `Failed to delete agent: ${response.status} ${response.statusText}`);
+  }
   return response.json();
 };
 
@@ -139,8 +142,8 @@ export const ManageAgents: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['agents'] });
       toast.success('Agent deleted successfully');
     },
-    onError: () => {
-      toast.error('Failed to delete agent');
+    onError: (error: Error) => {
+      toast.error(error.message || 'Failed to delete agent');
     },
   });
 

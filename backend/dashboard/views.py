@@ -926,20 +926,39 @@ def update_agent(request, agent_id):
 @permission_classes([IsAuthenticated])
 @authentication_classes([CSRFExemptSessionAuthentication])
 def delete_agent(request, agent_id):
-    """Delete an agent"""
+    """Delete an agent - only superusers can delete agents"""
+    # Check if user is authenticated
+    if not request.user or not request.user.is_authenticated:
+        return Response(
+            {'error': 'Authentication required'},
+            status=status.HTTP_401_UNAUTHORIZED
+        )
+    
+    # Only superusers can delete agents
     if not request.user.is_superuser:
         return Response(
-            {'error': 'You must be a staff member to delete agents'},
+            {'error': 'You must be a superuser to delete agents'},
             status=status.HTTP_403_FORBIDDEN
         )
     
     try:
         agent = Agent.objects.get(id=agent_id)
         user = agent.user
+        
+        # Prevent deleting yourself
+        if user.id == request.user.id:
+            return Response(
+                {'error': 'You cannot delete your own account'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
         agent.delete()
         user.delete()  # Also delete the associated user
         
-        return Response({'success': True})
+        return Response({
+            'success': True,
+            'message': 'Agent deleted successfully'
+        })
         
     except Agent.DoesNotExist:
         return Response(
