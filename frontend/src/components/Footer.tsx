@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
+import { Instagram, Twitter, Linkedin, Facebook } from "lucide-react";
 
 const Footer = () => {
 
@@ -127,11 +128,59 @@ const Footer = () => {
             <p className="text-sm sm:text-base lg:text-lg text-gray-300 mb-4 sm:mb-6 max-w-md leading-relaxed">
               MIIZA REALTORS LIMITED - Your property, our priority. A professional real estate company established in October 2022, providing reliable, innovative property solutions across Kenya.
             </p>
-            <div className="flex gap-4 sm:gap-6 text-sm">
-              <a href="#" className="text-gray-300 hover:text-white transition-colors">Facebook</a>
-              <a href="#" className="text-gray-300 hover:text-white transition-colors">Twitter</a>
-              <a href="#" className="text-gray-300 hover:text-white transition-colors">Instagram</a>
-              <a href="#" className="text-gray-300 hover:text-white transition-colors">LinkedIn</a>
+            <div className="flex gap-4 sm:gap-6 items-center">
+              <a 
+                href="https://www.facebook.com/p/Miiza-Realtors-LTD-61572617468204/" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="text-gray-300 hover:text-blue-500 transition-colors"
+                aria-label="Facebook"
+              >
+                <Facebook className="w-5 h-5 sm:w-6 sm:h-6" />
+              </a>
+              <a 
+                href="https://x.com/Miizarealtors" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="text-gray-300 hover:text-white transition-colors"
+                aria-label="Twitter"
+              >
+                <Twitter className="w-5 h-5 sm:w-6 sm:h-6" />
+              </a>
+              <a 
+                href="https://www.instagram.com/miizarealtorsltd?igsh=cTJha2VzOWVxZ3Ji" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="text-gray-300 hover:text-pink-500 transition-colors"
+                aria-label="Instagram"
+              >
+                <Instagram className="w-5 h-5 sm:w-6 sm:h-6" />
+              </a>
+              <a 
+                href="https://www.linkedin.com/company/miiza-realtors-ltd" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="text-gray-300 hover:text-blue-400 transition-colors"
+                aria-label="LinkedIn"
+              >
+                <Linkedin className="w-5 h-5 sm:w-6 sm:h-6" />
+              </a>
+              <a 
+                href="https://www.tiktok.com/@miizarealtorsltd" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="text-gray-300 hover:text-white transition-colors"
+                aria-label="TikTok"
+              >
+                <svg 
+                  className="w-5 h-5 sm:w-6 sm:h-6" 
+                  viewBox="0 0 24 24" 
+                  fill="currentColor"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/>
+                </svg>
+              </a>
             </div>
           </div>
 

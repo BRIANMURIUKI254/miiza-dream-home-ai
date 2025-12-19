@@ -126,3 +126,38 @@ class ViewingRequestCreateSerializer(serializers.ModelSerializer):
         
         # Create the viewing request
         return ViewingRequest.objects.create(**validated_data)
+
+
+class ChatbotMessageSerializer(serializers.Serializer):
+    """Serializer for chatbot message request"""
+    message = serializers.CharField(required=True)
+    context = serializers.CharField(required=False, allow_blank=True, default='initial')
+    preferences = serializers.DictField(required=False, allow_null=True, default=dict)
+    conversation_history = serializers.ListField(
+        child=serializers.DictField(),
+        required=False,
+        allow_null=True,
+        default=list
+    )
+
+
+class ChatbotResponseSerializer(serializers.Serializer):
+    """Serializer for chatbot response"""
+    text = serializers.CharField()
+    context = serializers.CharField(required=False, allow_blank=True)
+    quick_replies = serializers.ListField(
+        child=serializers.CharField(),
+        required=False,
+        allow_null=True
+    )
+    property_cards = serializers.ListField(
+        child=serializers.DictField(),
+        required=False,
+        allow_null=True
+    )
+    show_budget_selector = serializers.BooleanField(required=False, default=False)
+    show_location_chips = serializers.BooleanField(required=False, default=False)
+    show_time_slots = serializers.BooleanField(required=False, default=False)
+    show_bedroom_selector = serializers.BooleanField(required=False, default=False)
+    show_property_selection = serializers.BooleanField(required=False, default=False)
+    preferences = serializers.DictField(required=False, allow_null=True)

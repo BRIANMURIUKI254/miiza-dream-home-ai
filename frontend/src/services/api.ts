@@ -278,6 +278,45 @@ export const viewingRequestsApi = {
 };
 
 /**
+ * Chatbot API
+ */
+export interface ChatbotMessageRequest {
+  message: string;
+  context?: string;
+  preferences?: Record<string, any>;
+  conversation_history?: Array<{
+    sender: 'user' | 'bot';
+    text: string;
+    timestamp?: string;
+  }>;
+}
+
+export interface ChatbotMessageResponse {
+  text: string;
+  context?: string;
+  quick_replies?: string[];
+  property_cards?: Property[];
+  show_budget_selector?: boolean;
+  show_location_chips?: boolean;
+  show_time_slots?: boolean;
+  show_bedroom_selector?: boolean;
+  show_property_selection?: boolean;
+  preferences?: Record<string, any>;
+}
+
+export const chatbotApi = {
+  /**
+   * Send a message to the chatbot
+   */
+  sendMessage: async (data: ChatbotMessageRequest): Promise<ChatbotMessageResponse> => {
+    return fetchAPI<ChatbotMessageResponse>('/contacts/chatbot/', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+};
+
+/**
  * Helper function to format property image URL
  * Converts Firebase Storage URLs to use backend proxy to avoid CORS issues
  */

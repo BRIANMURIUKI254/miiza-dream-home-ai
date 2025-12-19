@@ -66,3 +66,6 @@ class ArticleListSerializer(serializers.ModelSerializer):
 
 
 
+
+
+
