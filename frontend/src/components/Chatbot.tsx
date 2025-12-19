@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { 
-  MessageCircle, X, Send, Home, Calendar, Calculator, User, Upload,
+  MessageCircle, X, Send, Home, Calendar, Calculator, User,
   MapPin, Bed, Bath, Ruler, Clock, CheckCircle2, DollarSign
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -78,9 +78,7 @@ const Chatbot = () => {
   const [preferences, setPreferences] = useState<UserPreferences>({});
   const [context, setContext] = useState('initial');
   const [selectedProperty, setSelectedProperty] = useState<string | null>(null);
-  const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Auto-scroll to bottom
   useEffect(() => {
@@ -318,22 +316,6 @@ const Chatbot = () => {
   const handleQuickReply = async (reply: string) => {
     addUserMessage(reply);
     await processMessage(reply);
-  };
-
-  // Handle file upload
-  const handleUploadClick = () => {
-    fileInputRef.current?.click();
-  };
-
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files.length > 0) {
-      const files = Array.from(e.target.files);
-      setUploadedFiles(prev => [...prev, ...files]);
-      addBotMessage(
-        `✅ Received ${files.length} file(s)!\n\n${files.map(f => `📄 ${f.name}`).join('\n')}\n\nThank you! Our team will review these documents and get back to you within 24 hours.`,
-        { quickReplies: ['Upload more', 'Talk to agent', 'Back to menu'] }
-      );
-    }
   };
 
   return (
@@ -623,14 +605,6 @@ const Chatbot = () => {
           {/* Input */}
           <div className="p-4 border-t bg-white rounded-b-lg">
             <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={handleUploadClick}
-                className="shrink-0"
-              >
-                <Upload className="h-4 w-4" />
-              </Button>
               <Input
                 placeholder="Type your message..."
                 value={inputValue}
@@ -647,14 +621,6 @@ const Chatbot = () => {
                 <Send className="h-4 w-4" />
               </Button>
             </div>
-            <input
-              type="file"
-              ref={fileInputRef}
-              className="hidden"
-              onChange={handleFileUpload}
-              multiple
-              accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-            />
           </div>
         </Card>
       )}
