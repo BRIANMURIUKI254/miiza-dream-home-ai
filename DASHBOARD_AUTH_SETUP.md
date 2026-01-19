@@ -144,8 +144,9 @@ All requested features have been successfully implemented:
 - Check file size limits
 - Verify image file types (jpg, png, etc.)
 - Check backend media settings
-
+....
 ---
 
 **Everything is ready to use!** 🎉
+
 
