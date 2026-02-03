@@ -1,6 +1,6 @@
 # Fix for DisallowedHost Error
 
-## The Problem
+## The Problem.
 
 You're seeing this error:
 ```
@@ -91,4 +91,5 @@ You should get JSON response, not HTML error page.
 4. **Wait for Redeploy**
    - Changes take a few minutes to apply
    - Check deployment status in Railway
+
 
