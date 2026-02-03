@@ -180,10 +180,16 @@ def get_current_user(request):
             status=status.HTTP_401_UNAUTHORIZED
         )
     
-    # Allow access if user is superuser (for admin dashboard) OR is an agent (for agent dashboard)
-    if not (request.user.is_superuser or request.user.is_agent):
+    # Allow access for:
+    # - superusers (full admin)
+    # - staff users (admin dashboard, matches docs)
+    # - agents (agent dashboard)
+    if not (request.user.is_superuser or request.user.is_staff or request.user.is_agent):
         return Response(
-            {'error': 'You do not have permission to access the dashboard. Admin dashboard requires superuser privileges.'},
+            {
+                'error': 'You do not have permission to access the dashboard. '
+                         'Dashboard requires staff, superuser, or agent privileges.'
+            },
             status=status.HTTP_403_FORBIDDEN
         )
     

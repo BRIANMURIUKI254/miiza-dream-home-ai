@@ -148,8 +148,8 @@ export const AddProperty: React.FC = () => {
 
     try {
       const formData = new FormData();
-      
-      // Add all property fields
+
+      // Add all property fields with safer number handling to avoid sending "NaN" or invalid values
       Object.entries(data).forEach(([key, value]) => {
         if (key === 'amenities') {
           // Handle amenities array - append each as separate field with same name
@@ -158,9 +158,24 @@ export const AddProperty: React.FC = () => {
               formData.append('amenities', amenity);
             });
           }
-        } else if (typeof value === 'boolean') {
+          return;
+        }
+
+        if (typeof value === 'boolean') {
           formData.append(key, value.toString());
-        } else if (value !== null && value !== undefined && value !== '') {
+          return;
+        }
+
+        if (typeof value === 'number') {
+          // Skip NaN so the backend can apply its own defaults
+          if (Number.isNaN(value)) {
+            return;
+          }
+          formData.append(key, value.toString());
+          return;
+        }
+
+        if (value !== null && value !== undefined && value !== '') {
           formData.append(key, value.toString());
         }
       });
