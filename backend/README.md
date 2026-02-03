@@ -12,6 +12,7 @@ Django REST API backend for MiiZA Realtors real estate platform.
 
 1. Create a virtual environment:
 ```bash
+
 python -m venv venv
 ```
 
