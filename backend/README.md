@@ -21,7 +21,7 @@ python -m venv venv
 
 3. Install dependencies:
 ```bash
-pip install -r requirements.txt
+pip install -r requirements.txt.
 ```
 
 4. Copy environment variables:
@@ -75,3 +75,4 @@ backend/
 ├── staticfiles/     # Static files (created after collectstatic)
 └── manage.py        # Django management script
 ```
+
