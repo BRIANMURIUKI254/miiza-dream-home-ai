@@ -74,12 +74,6 @@ const HeroSection = () => {
                   e.currentTarget.src = '/placeholder.svg';
                 }}
               />
-              <motion.div 
-                className="absolute inset-0 bg-gradient-hero"
-                initial={{ opacity: 0.7 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.6 }}
-              />
             </motion.div>
           )
         ))}

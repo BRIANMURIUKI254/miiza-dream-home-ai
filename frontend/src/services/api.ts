@@ -215,6 +215,21 @@ export const propertiesApi = {
   },
 
   /**
+   * Get unique cities from all properties (only cities that have properties)
+   */
+  getCities: async (): Promise<string[]> => {
+    try {
+      const properties = await propertiesApi.getAll();
+      // Filter out null/undefined/empty cities and get unique sorted list
+      const cities = [...new Set(properties.map(p => p.city).filter(city => city && city.trim() !== ''))].sort();
+      return cities;
+    } catch (error) {
+      console.error('Error fetching cities:', error);
+      return [];
+    }
+  },
+
+  /**
    * Search properties
    */
   search: async (query: string, params?: Record<string, any>): Promise<Property[]> => {

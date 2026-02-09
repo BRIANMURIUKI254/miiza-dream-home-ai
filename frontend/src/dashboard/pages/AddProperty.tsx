@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Building2, X, Image as ImageIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { dashboardApi } from '../services/dashboardApi';
+import { propertiesApi } from '@/services/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -70,6 +71,8 @@ export const AddProperty: React.FC = () => {
   const isForSale = watch('is_for_sale');
   const isForRent = watch('is_for_rent');
   const [isAirbnb, setIsAirbnb] = useState(false);
+  const [cities, setCities] = useState<string[]>([]);
+  const [loadingCities, setLoadingCities] = useState(true);
 
   // Auto-check Airbnb when property type is airbnb
   useEffect(() => {
@@ -78,6 +81,23 @@ export const AddProperty: React.FC = () => {
       setValue('is_for_rent', true);
     }
   }, [propertyType, setValue]);
+
+  // Fetch cities from backend
+  useEffect(() => {
+    const fetchCities = async () => {
+      try {
+        setLoadingCities(true);
+        const citiesList = await propertiesApi.getCities();
+        setCities(citiesList);
+      } catch (error) {
+        console.error('Error fetching cities:', error);
+        toast.error('Failed to load cities');
+      } finally {
+        setLoadingCities(false);
+      }
+    };
+    fetchCities();
+  }, []);
 
   const handleMainImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -213,7 +233,19 @@ export const AddProperty: React.FC = () => {
 
   const availableAmenities = [
     'WiFi', 'Parking', 'Pool', 'Gym', 'Garden', 'Balcony', 'Air Conditioning',
-    'Security', 'Furnished', 'Pet-friendly', 'Elevator', 'Fireplace'
+    'Security', 'Furnished', 'Pet-friendly', 'Elevator', 'Fireplace', 'Water Heater',
+    'Dishwasher', 'Microwave', 'Refrigerator', 'Washing Machine', 'Dryer', 'TV',
+    'Cable TV', 'Satellite TV', 'Internet', 'Telephone', 'Central Heating', 'Ceiling Fans',
+    'Walk-in Closet', 'Hardwood Floors', 'Carpet', 'Tile Floors', 'Marble Floors',
+    'Kitchen Island', 'Granite Countertops', 'Stainless Steel Appliances', 'Built-in Wardrobes',
+    'Study Room', 'Home Office', 'Playground', 'Tennis Court', 'Basketball Court',
+    'Swimming Pool', 'Jacuzzi', 'Sauna', 'Steam Room', 'Spa', 'Concierge', 'Doorman',
+    'Gated Community', '24/7 Security', 'CCTV', 'Alarm System', 'Intercom', 'Generator',
+    'Solar Power', 'Water Tank', 'Borehole', 'Landscaped Garden', 'Barbecue Area',
+    'Outdoor Kitchen', 'Patio', 'Deck', 'Terrace', 'Roof Terrace', 'Storage Room',
+    'Maid\'s Quarters', 'Servant Quarters', 'Guest House', 'Garage', 'Carport',
+    'Driveway', 'Fence', 'Gate', 'Electric Gate', 'Remote Gate', 'Water Feature',
+    'Fountain', 'Pond', 'Gazebo', 'Pergola', 'Shed', 'Workshop'
   ];
 
   return (
@@ -266,7 +298,7 @@ export const AddProperty: React.FC = () => {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="apartment">Apartment</SelectItem>
-                  <SelectItem value="house">House</SelectItem>
+                  <SelectItem value="house">Town house</SelectItem>
                   <SelectItem value="airbnb">Airbnb</SelectItem>
                   <SelectItem value="commercial">Commercial</SelectItem>
                   <SelectItem value="office">Office</SelectItem>
@@ -344,11 +376,20 @@ export const AddProperty: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
               <Label htmlFor="city">City *</Label>
-              <Input
-                id="city"
-                {...register('city', { required: 'City is required' })}
-                placeholder="City"
-              />
+              <Select
+                onValueChange={(value) => setValue('city', value, { shouldValidate: true })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder={loadingCities ? "Loading cities..." : "Select city"} />
+                </SelectTrigger>
+                <SelectContent>
+                  {cities.map((city) => (
+                    <SelectItem key={city} value={city}>
+                      {city}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               {errors.city && <p className="text-red-500 text-sm mt-1">{errors.city.message}</p>}
             </div>
 
@@ -406,7 +447,7 @@ export const AddProperty: React.FC = () => {
             </div>
 
             <div>
-              <Label htmlFor="square_feet">Square Feet</Label>
+              <Label htmlFor="square_feet">Square Meters</Label>
               <Input
                 id="square_feet"
                 type="number"
@@ -419,6 +460,7 @@ export const AddProperty: React.FC = () => {
               <Input
                 id="max_guests"
                 type="number"
+                disabled={!isAirbnb}
                 {...register('max_guests', { min: 1, valueAsNumber: true })}
               />
             </div>
@@ -437,6 +479,14 @@ export const AddProperty: React.FC = () => {
                 onCheckedChange={(checked) => setValue('is_for_sale', checked as boolean)}
               />
               <Label htmlFor="is_for_sale">For Sale</Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <Checkbox
+                id="buy"
+                checked={isForSale}
+                onCheckedChange={(checked) => setValue('is_for_sale', checked as boolean)}
+              />
+              <Label htmlFor="buy">Buy</Label>
             </div>
             <div className="flex items-center space-x-2">
               <Checkbox

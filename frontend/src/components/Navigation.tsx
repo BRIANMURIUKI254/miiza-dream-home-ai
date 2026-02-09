@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Menu, X } from "lucide-react";
+import { Menu, X, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -14,6 +14,7 @@ const Navigation = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isServicesOpen, setIsServicesOpen] = useState(false);
+  const [isPropertiesOpen, setIsPropertiesOpen] = useState(false);
   const location = useLocation();
 
   useEffect(() => {
@@ -28,13 +29,21 @@ const Navigation = () => {
   useEffect(() => {
     setIsMobileMenuOpen(false);
     setIsServicesOpen(false);
+    setIsPropertiesOpen(false);
   }, [location.pathname]);
 
   const navLinks: NavLink[] = [
     { name: "Home", path: "/" },
-    { name: "Properties", path: "/properties" },
     { name: "About Us", path: "/about" },
+    { name: "Services", path: "/services" },
+    { name: "Properties", path: "/properties" },
     { name: "Contact", path: "/contact" },
+  ];
+
+  const propertiesDropdownLinks = [
+    { name: "Rent", path: "/properties/rent" },
+    { name: "Buy", path: "/properties/buy" },
+    { name: "Sell", path: "/properties/sell" },
   ];
 
   const servicesLinks = [
@@ -76,21 +85,41 @@ const Navigation = () => {
           </Link>
 
           {/* Desktop Navigation */}
-          <div className="hidden lg:flex items-center gap-6 flex-1 justify-center max-w-4xl mx-auto px-4">
-            {navLinks.map((link) => (
-              <Link
-                key={link.path}
-                to={link.path}
-                className={`flex items-center px-4 py-1 rounded-md text-sm font-medium transition-all whitespace-nowrap ${
-                  location.pathname === link.path
-                    ? "text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30"
-                    : "text-gray-800 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800"
-                }`}
-              >
-                {link.name}
-              </Link>
-            ))}
-            
+          <div className="hidden lg:flex items-center gap-4 flex-1 justify-center max-w-5xl mx-auto px-4">
+            {/* Home */}
+            {navLinks
+              .filter((link) => link.name === "Home")
+              .map((link) => (
+                <Link
+                  key={link.path}
+                  to={link.path}
+                  className={`flex items-center px-4 py-1 rounded-md text-sm font-medium transition-all whitespace-nowrap ${
+                    location.pathname === link.path
+                      ? "text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30"
+                      : "text-gray-800 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800"
+                  }`}
+                >
+                  {link.name}
+                </Link>
+              ))}
+
+            {/* About Us */}
+            {navLinks
+              .filter((link) => link.name === "About Us")
+              .map((link) => (
+                <Link
+                  key={link.path}
+                  to={link.path}
+                  className={`flex items-center px-4 py-1 rounded-md text-sm font-medium transition-all whitespace-nowrap ${
+                    location.pathname === link.path
+                      ? "text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30"
+                      : "text-gray-800 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800"
+                  }`}
+                >
+                  {link.name}
+                </Link>
+              ))}
+
             {/* Services Dropdown */}
             <div 
               className="relative"
@@ -99,7 +128,7 @@ const Navigation = () => {
             >
               <button
                 className={`flex items-center px-4 py-1 rounded-md text-sm font-medium transition-all whitespace-nowrap ${
-                  isServicesOpen
+                  isServicesOpen || location.pathname.startsWith("/services")
                     ? "text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30"
                     : "text-gray-800 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800"
                 }`}
@@ -141,18 +170,75 @@ const Navigation = () => {
                 )}
               </AnimatePresence>
             </div>
-          </div>
 
-          {/* Desktop Contact Button */}
-          <div className="hidden lg:block flex-shrink-0">
-            <Link to="/contact">
-              <Button
-                className="relative bg-gradient-to-br from-blue-50/80 to-blue-100/60 dark:from-blue-900/30 dark:to-blue-800/20 backdrop-blur-xl border border-blue-200/50 dark:border-blue-700/30 text-blue-700 dark:text-blue-300 font-semibold text-xs shadow-lg hover:shadow-2xl hover:from-blue-50/90 hover:to-blue-100/70 dark:hover:from-blue-900/40 dark:hover:to-blue-800/30 transition-all duration-300 py-1 px-4 rounded-md overflow-hidden group"
+            {/* Properties Dropdown */}
+            <div 
+              className="relative"
+              onMouseEnter={() => setIsPropertiesOpen(true)}
+              onMouseLeave={() => setIsPropertiesOpen(false)}
+            >
+              <Link
+                to="/properties"
+                className={`flex items-center px-4 py-1 rounded-md text-sm font-medium transition-all whitespace-nowrap ${
+                  isPropertiesOpen || location.pathname.startsWith("/properties")
+                    ? "text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30"
+                    : "text-gray-800 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800"
+                }`}
               >
-                <span className="relative z-10">Contact Sales</span>
-                <div className="absolute inset-0 bg-gradient-to-r from-blue-400/0 via-blue-400/20 to-blue-400/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700"></div>
-              </Button>
-            </Link>
+                Properties
+              </Link>
+
+              <AnimatePresence>
+                {isPropertiesOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -15, scale: 0.95 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -15, scale: 0.95 }}
+                    transition={{ 
+                      duration: 0.2,
+                      ease: [0.4, 0, 0.2, 1]
+                    }}
+                    className="absolute top-full left-0 mt-2 w-56 bg-white/95 dark:bg-gray-900/95 backdrop-blur-xl rounded-xl shadow-2xl border border-gray-200/50 dark:border-gray-700/50 py-3 z-50 overflow-hidden"
+                  >
+                    <div className="py-1">
+                      {propertiesDropdownLinks.map((item, index) => (
+                        <motion.div
+                          key={item.path}
+                          initial={{ opacity: 0, x: -10 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          transition={{ delay: index * 0.03, duration: 0.2 }}
+                        >
+                          <Link
+                            to={item.path}
+                            className="block px-5 py-3 text-sm font-medium text-gray-800 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:text-blue-700 dark:hover:text-blue-400 transition-all duration-200 border-l-2 border-transparent hover:border-blue-600 dark:hover:border-blue-400"
+                            onClick={() => setIsPropertiesOpen(false)}
+                          >
+                            {item.name}
+                          </Link>
+                        </motion.div>
+                      ))}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            {/* Contact Link */}
+            {navLinks
+              .filter((link) => link.name === "Contact")
+              .map((link) => (
+                <Link
+                  key={link.path}
+                  to={link.path}
+                  className={`flex items-center px-4 py-1 rounded-md text-sm font-medium transition-all whitespace-nowrap ${
+                    location.pathname === link.path
+                      ? "text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30"
+                      : "text-gray-800 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800"
+                  }`}
+                >
+                  {link.name}
+                </Link>
+              ))}
           </div>
 
           {/* Mobile Menu Button */}
@@ -179,18 +265,38 @@ const Navigation = () => {
               className="lg:hidden mt-2 pb-3 border-t border-gray-200 dark:border-gray-700"
             >
             <div className="pt-3 space-y-1">
-              {navLinks.map((link) => (
-                <Link
-                  key={link.path}
-                  to={link.path}
-                  className={`flex items-center px-4 py-2 rounded-lg text-base font-semibold transition-all ${
-                    location.pathname === link.path
-                      ? "text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30"
-                      : "text-gray-800 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800"
-                  }`}
-                >
-                  <span>{link.name}</span>
-                </Link>
+              {/* Home */}
+              {navLinks
+                .filter((link) => link.name === "Home")
+                .map((link) => (
+                  <Link
+                    key={link.path}
+                    to={link.path}
+                    className={`flex items-center px-4 py-2 rounded-lg text-base font-semibold transition-all ${
+                      location.pathname === link.path
+                        ? "text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30"
+                        : "text-gray-800 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800"
+                    }`}
+                  >
+                    <span>{link.name}</span>
+                  </Link>
+              ))}
+
+              {/* About Us */}
+              {navLinks
+                .filter((link) => link.name === "About Us")
+                .map((link) => (
+                  <Link
+                    key={link.path}
+                    to={link.path}
+                    className={`flex items-center px-4 py-2 rounded-lg text-base font-semibold transition-all ${
+                      location.pathname === link.path
+                        ? "text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30"
+                        : "text-gray-800 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800"
+                    }`}
+                  >
+                    <span>{link.name}</span>
+                  </Link>
               ))}
               
               {/* Services Mobile */}
@@ -198,7 +304,7 @@ const Navigation = () => {
                 <button
                   onClick={() => setIsServicesOpen(!isServicesOpen)}
                   className={`w-full text-left text-base font-semibold px-4 py-2 rounded-lg transition-all ${
-                    isServicesOpen
+                    isServicesOpen || location.pathname.startsWith("/services")
                       ? "text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30"
                       : "text-gray-800 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800"
                   }`}
@@ -236,16 +342,80 @@ const Navigation = () => {
                   )}
                 </AnimatePresence>
               </div>
-              <div className="pt-2">
-                <Link to="/contact">
-                  <Button
-                    className="relative w-full bg-gradient-to-br from-blue-50/80 to-blue-100/60 dark:from-blue-900/30 dark:to-blue-800/20 backdrop-blur-xl border border-blue-200/50 dark:border-blue-700/30 text-blue-700 dark:text-blue-300 font-semibold text-base shadow-lg hover:shadow-2xl hover:from-blue-50/90 hover:to-blue-100/70 dark:hover:from-blue-900/40 dark:hover:to-blue-800/30 transition-all duration-300 py-2 px-6 rounded-xl overflow-hidden group"
+              
+              {/* Properties Mobile */}
+              <div className="px-4 py-2">
+                <div className="flex items-center justify-between">
+                  <Link
+                    to="/properties"
+                    className={`flex-1 text-left text-base font-semibold px-4 py-2 rounded-lg transition-all ${
+                      location.pathname === "/properties"
+                        ? "text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30"
+                        : "text-gray-800 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800"
+                    }`}
                   >
-                    <span className="relative z-10">Contact Sales</span>
-                    <div className="absolute inset-0 bg-gradient-to-r from-blue-400/0 via-blue-400/20 to-blue-400/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700"></div>
-                  </Button>
-                </Link>
+                    Properties
+                  </Link>
+                  <button
+                    onClick={() => setIsPropertiesOpen(!isPropertiesOpen)}
+                    className={`px-2 py-2 rounded-lg transition-all ${
+                      isPropertiesOpen || location.pathname.startsWith("/properties/")
+                        ? "text-blue-700 dark:text-blue-400"
+                        : "text-gray-800 dark:text-gray-200"
+                    }`}
+                    aria-label="Toggle properties menu"
+                  >
+                    <ChevronDown className={`h-4 w-4 transition-transform ${isPropertiesOpen ? 'rotate-180' : ''}`} />
+                  </button>
+                </div>
+                <AnimatePresence>
+                  {isPropertiesOpen && (
+                    <motion.div
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: "auto" }}
+                      exit={{ opacity: 0, height: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className="overflow-hidden"
+                    >
+                      <div className="mt-2 pl-4 space-y-1">
+                        {propertiesDropdownLinks.map((item, index) => (
+                          <motion.div
+                            key={item.path}
+                            initial={{ opacity: 0, x: -10 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            transition={{ delay: index * 0.05, duration: 0.2 }}
+                          >
+                            <Link
+                              to={item.path}
+                              className="block px-4 py-2.5 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:text-blue-700 dark:hover:text-blue-400 rounded-lg transition-all duration-200 border-l-2 border-transparent hover:border-blue-600 dark:hover:border-blue-400"
+                              onClick={() => setIsPropertiesOpen(false)}
+                            >
+                              {item.name}
+                            </Link>
+                          </motion.div>
+                        ))}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
+
+              {/* Contact Mobile */}
+              {navLinks
+                .filter((link) => link.name === "Contact")
+                .map((link) => (
+                  <Link
+                    key={link.path}
+                    to={link.path}
+                    className={`flex items-center px-4 py-2 rounded-lg text-base font-semibold transition-all ${
+                      location.pathname === link.path
+                        ? "text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30"
+                        : "text-gray-800 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800"
+                    }`}
+                  >
+                    <span>{link.name}</span>
+                  </Link>
+              ))}
             </div>
           </motion.div>
           )}

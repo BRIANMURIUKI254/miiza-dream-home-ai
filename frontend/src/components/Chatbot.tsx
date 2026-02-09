@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { 
   MessageCircle, X, Send, Home, Calendar, Calculator, User,
   MapPin, Bed, Bath, Ruler, Clock, CheckCircle2, DollarSign
@@ -71,6 +72,7 @@ const convertTimeTo24Hour = (timeStr: string): string => {
 };
 
 const Chatbot = () => {
+  const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState("");
@@ -79,6 +81,8 @@ const Chatbot = () => {
   const [context, setContext] = useState('initial');
   const [selectedProperty, setSelectedProperty] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const [showBookNow, setShowBookNow] = useState(false);
+  const bookNowTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Auto-scroll to bottom
   useEffect(() => {
@@ -96,6 +100,28 @@ const Chatbot = () => {
       );
     }
   }, [isOpen]);
+
+  // Animated BOOK NOW button - appears every 10 seconds
+  useEffect(() => {
+    const showBookNowButton = () => {
+      setShowBookNow(true);
+      // Hide after animation completes (5 seconds)
+      setTimeout(() => {
+        setShowBookNow(false);
+      }, 5000);
+    };
+
+    // Show immediately on mount, then every 10 seconds
+    showBookNowButton();
+    const interval = setInterval(showBookNowButton, 10000);
+
+    return () => {
+      clearInterval(interval);
+      if (bookNowTimeoutRef.current) {
+        clearTimeout(bookNowTimeoutRef.current);
+      }
+    };
+  }, []);
 
   // Helper function to generate unique ID
   const generateId = () => Date.now().toString() + Math.random().toString(36).substr(2, 9);
@@ -623,6 +649,25 @@ const Chatbot = () => {
             </div>
           </div>
         </Card>
+      )}
+
+      {/* Animated BOOK NOW Button */}
+      {!isOpen && (
+        <div
+          className={`fixed bottom-24 right-6 z-40 transition-all duration-500 ease-in-out ${
+            showBookNow
+              ? 'translate-x-0 opacity-100'
+              : 'translate-x-[120%] opacity-0'
+          }`}
+        >
+          <Button
+            onClick={() => navigate('/contact')}
+            className="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white font-bold py-3 px-6 rounded-full shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105 flex items-center gap-2 animate-pulse"
+          >
+            <Calendar className="h-5 w-5" />
+            BOOK NOW
+          </Button>
+        </div>
       )}
     </>
   );

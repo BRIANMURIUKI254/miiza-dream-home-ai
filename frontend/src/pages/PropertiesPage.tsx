@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
@@ -182,6 +182,8 @@ const amenities = [
 
 const PropertiesPage = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
   const [properties, setProperties] = useState<Property[]>([]);
   const [filteredProperties, setFilteredProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
@@ -189,6 +191,7 @@ const PropertiesPage = () => {
   const [viewMode, setViewMode] = useState<'grid' | 'list' | 'map'>('grid');
   const [showFilters, setShowFilters] = useState(false);
   const [savedProperties, setSavedProperties] = useState<number[]>([]);
+  const [selectedMapPropertyId, setSelectedMapPropertyId] = useState<number | null>(null);
   
   // Filter states
   const [filters, setFilters] = useState({
@@ -265,6 +268,33 @@ const PropertiesPage = () => {
       setAvailableNeighbourhoods(neighbourhoods);
     }
   }, [filters.region, filters.city, filters.neighbourhood]);
+
+  // Initialize Buy / Rent / Sell filter from URL query param or route path
+  // If on main /properties route, don't set any filter (show all properties)
+  useEffect(() => {
+    const type = searchParams.get("type");
+    const pathType = location.pathname.split("/").pop(); // Get last segment of path
+    
+    // Only set filter if we're on a specific category page (rent, buy, sell)
+    // If on main /properties route, buySell should remain empty to show all properties
+    if (pathType === "rent" || pathType === "buy" || pathType === "sell") {
+      setFilters(prev => ({
+        ...prev,
+        buySell: pathType as "buy" | "sell" | "rent",
+      }));
+    } else if (type === "buy" || type === "rent" || type === "sell") {
+      setFilters(prev => ({
+        ...prev,
+        buySell: type as "buy" | "sell" | "rent",
+      }));
+    } else if (location.pathname === "/properties") {
+      // Main properties page - clear any buySell filter to show all properties
+      setFilters(prev => ({
+        ...prev,
+        buySell: "",
+      }));
+    }
+  }, [searchParams, location.pathname]);
 
   // Fetch properties from API
   useEffect(() => {
@@ -728,6 +758,21 @@ const PropertiesPage = () => {
           });
         }
         
+        // Buy/Rent/Sell filter (client-side backup to ensure backend categories are respected)
+        // This ensures properties match the category from backend (is_for_rent, is_for_sale)
+        if (filters.buySell) {
+          finalFiltered = finalFiltered.filter(property => {
+            if (filters.buySell === "rent") {
+              // For rent: property must have is_for_rent = true
+              return property.is_for_rent === true;
+            } else if (filters.buySell === "buy" || filters.buySell === "sell") {
+              // For buy/sell: property must have is_for_sale = true
+              return property.is_for_sale === true;
+            }
+            return true; // No filter applied
+          });
+        }
+        
         setFilteredProperties(finalFiltered);
       } catch (error) {
         console.error("Error filtering properties:", error);
@@ -874,6 +919,17 @@ const PropertiesPage = () => {
       </Card>
     );
   };
+
+  // Ensure we always have a selected property when in map view
+  const activeMapProperty: Property | undefined = (() => {
+    if (viewMode !== 'map' || filteredProperties.length === 0) return undefined;
+
+    const existing =
+      selectedMapPropertyId &&
+      filteredProperties.find((property) => property.id === selectedMapPropertyId);
+
+    return existing || filteredProperties[0];
+  })();
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -1353,7 +1409,7 @@ const PropertiesPage = () => {
           </div>
         </div>
 
-        {/* Properties Grid */}
+        {/* Properties Content */}
         {loading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 max-w-7xl mx-auto">
             {[...Array(8)].map((_, i) => (
@@ -1368,11 +1424,169 @@ const PropertiesPage = () => {
             ))}
           </div>
         ) : filteredProperties.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 max-w-7xl mx-auto">
-            {filteredProperties.map(property => (
-              <PropertyCard key={property.id} property={property} />
-            ))}
-          </div>
+          viewMode === 'grid' ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 max-w-7xl mx-auto">
+              {filteredProperties.map((property) => (
+                <PropertyCard key={property.id} property={property} />
+              ))}
+            </div>
+          ) : viewMode === 'list' ? (
+            <div className="space-y-4 max-w-5xl mx-auto">
+              {filteredProperties.map((property) => {
+                const isSaved = savedProperties.includes(property.id);
+
+                return (
+                  <Card
+                    key={property.id}
+                    className="overflow-hidden bg-white shadow-sm hover:shadow-md transition-shadow duration-200 cursor-pointer"
+                    onClick={() => navigate(`/property/${property.id}`)}
+                  >
+                    <div className="flex flex-col md:flex-row">
+                      <div className="relative w-full md:w-64 h-40 md:h-44 flex-shrink-0 bg-gray-200">
+                        <img
+                          src={getPropertyImageUrl(property)}
+                          alt={property.title}
+                          className="w-full h-full object-cover"
+                          loading="lazy"
+                          onError={(e) => {
+                            const target = e.target as HTMLImageElement;
+                            if (target.src !== '/placeholder.svg' && !target.src.includes('placeholder')) {
+                              target.src = '/placeholder.svg';
+                            }
+                          }}
+                        />
+
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleSaved(property.id);
+                          }}
+                          className="absolute top-3 right-3 px-3 py-1 text-xs rounded-full bg-white/90 hover:bg-white text-gray-800"
+                        >
+                          {isSaved ? 'Saved' : 'Save'}
+                        </button>
+
+                        {property.featured && (
+                          <span className="absolute top-3 left-3 px-2 py-1 text-xs rounded-full bg-yellow-500 text-white">
+                            Featured
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex-1 p-4 flex flex-col gap-2">
+                        <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-2">
+                          <div>
+                            <h3 className="text-base font-semibold text-gray-900">
+                              {property.title}
+                            </h3>
+                            <p className="text-xs text-gray-500 capitalize">
+                              {property.property_type?.replace('_', ' ') || property.type}
+                              {property.status === 'development' && property.development_type
+                                ? ` • ${property.development_type.replace(/_/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase())}`
+                                : ''}
+                            </p>
+                            <p className="mt-1 text-sm text-gray-600 flex items-center gap-1">
+                              <MapPin className="w-4 h-4 text-gray-400" />
+                              <span>{property.location}</span>
+                            </p>
+                          </div>
+
+                          <div className="text-right">
+                            <p className="text-sm font-bold text-blue-600">
+                              {formatPropertyPrice(property)}
+                            </p>
+                            {property.type === 'rent' && property.rental_price_per_night && (
+                              <p className="text-xs text-gray-500">
+                                From {property.rental_price_per_night} / night
+                              </p>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-4 text-xs text-gray-600 mt-1">
+                          {property.bedrooms > 0 && <span>{property.bedrooms} beds</span>}
+                          {property.bathrooms > 0 && <span>{property.bathrooms} baths</span>}
+                          {property.area && <span>{property.area}</span>}
+                        </div>
+
+                        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                          <Button
+                            size="sm"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigate(`/property/${property.id}`);
+                            }}
+                            className="text-xs h-8 px-3 bg-blue-600 hover:bg-blue-700"
+                          >
+                            View Details
+                          </Button>
+                          <span className="text-xs text-gray-500">
+                            ID: {property.id}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </Card>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-[2fr,1fr] gap-6 max-w-7xl mx-auto">
+              <div className="h-[420px] bg-gray-200 rounded-lg overflow-hidden">
+                {activeMapProperty ? (
+                  <iframe
+                    title={`Map view for ${activeMapProperty.title}`}
+                    src={`https://www.google.com/maps?q=${encodeURIComponent(
+                      activeMapProperty.address ||
+                        activeMapProperty.location ||
+                        activeMapProperty.city ||
+                        'Nairobi, Kenya'
+                    )}&output=embed`}
+                    className="w-full h-full border-0"
+                    loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-gray-600 text-sm">
+                    Select a property on the right to view it on the map.
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-3 max-h-[420px] overflow-y-auto pr-1">
+                {filteredProperties.map((property) => {
+                  const isActive = activeMapProperty && activeMapProperty.id === property.id;
+
+                  return (
+                    <button
+                      key={property.id}
+                      onClick={() => setSelectedMapPropertyId(property.id)}
+                      className={`w-full text-left rounded-lg border px-3 py-2 text-sm bg-white hover:bg-blue-50 transition-colors ${
+                        isActive ? 'border-blue-500 bg-blue-50' : 'border-gray-200'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="font-semibold text-gray-900 line-clamp-1">
+                            {property.title}
+                          </p>
+                          <p className="text-xs text-gray-600 flex items-center gap-1 mt-1">
+                            <MapPin className="w-3 h-3 text-gray-400" />
+                            <span className="line-clamp-1">
+                              {property.location || property.city}
+                            </span>
+                          </p>
+                        </div>
+                        <p className="text-xs font-semibold text-blue-600 whitespace-nowrap ml-2">
+                          {formatPropertyPrice(property)}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )
         ) : (
           <div className="text-center py-16">
             <div className="text-6xl mb-4">🏠</div>

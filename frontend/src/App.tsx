@@ -6,6 +6,9 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-route
 import Chatbot from "@/components/Chatbot";
 import Index from "./pages/Index";
 import PropertiesPage from "./pages/PropertiesPage";
+import PropertiesRentPage from "./pages/PropertiesRentPage";
+import PropertiesBuyPage from "./pages/PropertiesBuyPage";
+import PropertiesSellPage from "./pages/PropertiesSellPage";
 import PropertyDetailsPage from "./pages/PropertyDetailsPage";
 import AboutPage from "./pages/AboutPage";
 import ContactPage from "./pages/ContactPage";
@@ -68,6 +71,9 @@ const AppContent = () => {
       <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/properties" element={<PropertiesPage />} />
+            <Route path="/properties/rent" element={<PropertiesRentPage />} />
+            <Route path="/properties/buy" element={<PropertiesBuyPage />} />
+            <Route path="/properties/sell" element={<PropertiesSellPage />} />
             <Route path="/property/:id" element={<PropertyDetailsPage />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="/contact" element={<ContactPage />} />
