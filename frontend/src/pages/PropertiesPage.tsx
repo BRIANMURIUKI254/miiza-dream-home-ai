@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { 
+import {
   Loader2,
   MapPin,
   ChevronDown,
@@ -28,7 +28,8 @@ import { propertiesApi, viewingRequestsApi, getPropertyImageUrl, formatPropertyP
 
 const propertyTypes = [
   { id: "apartment", label: "Apartment" },
-  { id: "house", label: "House" },
+  { id: "house", label: "Townhouses" },
+  { id: "villa", label: "Villa" },
   { id: "commercial", label: "Commercial" },
   { id: "office", label: "Office" },
   { id: "airbnb", label: "Airbnb" },
@@ -44,10 +45,7 @@ const regions = [
   "Nairobi", "Central", "Coast", "Eastern", "North Eastern", "Nyanza", "Rift Valley", "Western"
 ];
 
-const cities = [
-  "Nairobi", "Thika", "Kiambu", "Machakos", "Kajiado", "Murang'a", "Nakuru", "Mombasa", "Kisumu", "Eldoret",
-  "London", "Dubai", "New York", "Cape Town", "Lagos", "Cairo"
-];
+// Cities will be fetched dynamically from the API based on actual properties
 
 // City normalization map to handle typos and variations in the database
 // Maps variations to the canonical city name
@@ -74,13 +72,13 @@ const normalizeCity = (city: string): string => {
 };
 
 const locations = [
-  "Westlands", "Karen", "Kilimani", "CBD", "Runda", "Kileleshwa", 
+  "Westlands", "Karen", "Kilimani", "CBD", "Runda", "Kileleshwa",
   "Lavington", "Muthaiga", "Spring Valley", "Nyari",
   "Mayfair", "Marina", "Manhattan", "Waterfront", "Island", "Nile View"
 ];
 
 const neighbourhoods = [
-  "Westlands", "Karen", "Kilimani", "CBD", "Runda", "Kileleshwa", 
+  "Westlands", "Karen", "Kilimani", "CBD", "Runda", "Kileleshwa",
   "Lavington", "Muthaiga", "Spring Valley", "Nyari", "Parklands",
   "Ngong Road", "Langata", "South B", "South C", "Embakasi", "Eastleigh"
 ];
@@ -113,8 +111,8 @@ const locationHierarchy: {
   },
   // City -> Region and City -> Neighborhoods mapping
   cities: {
-    "Nairobi": { 
-      region: "Nairobi", 
+    "Nairobi": {
+      region: "Nairobi",
       neighbourhoods: ["Westlands", "Karen", "Kilimani", "CBD", "Runda", "Kileleshwa", "Lavington", "Muthaiga", "Spring Valley", "Nyari", "Parklands", "Ngong Road", "Langata", "South B", "South C", "Embakasi", "Eastleigh"]
     },
     "Thika": { region: "Central", neighbourhoods: [] },
@@ -135,48 +133,48 @@ const locationHierarchy: {
   },
   // Region -> Cities and Region -> Neighborhoods mapping
   regions: {
-    "Nairobi": { 
-      cities: ["Nairobi"], 
+    "Nairobi": {
+      cities: ["Nairobi"],
       neighbourhoods: ["Westlands", "Karen", "Kilimani", "CBD", "Runda", "Kileleshwa", "Lavington", "Muthaiga", "Spring Valley", "Nyari", "Parklands", "Ngong Road", "Langata", "South B", "South C", "Embakasi", "Eastleigh"]
     },
-    "Central": { 
-      cities: ["Thika", "Kiambu", "Murang'a"], 
+    "Central": {
+      cities: ["Thika", "Kiambu", "Murang'a"],
       neighbourhoods: []
     },
-    "Coast": { 
-      cities: ["Mombasa"], 
+    "Coast": {
+      cities: ["Mombasa"],
       neighbourhoods: []
     },
-    "Eastern": { 
-      cities: ["Machakos"], 
+    "Eastern": {
+      cities: ["Machakos"],
       neighbourhoods: []
     },
-    "North Eastern": { 
-      cities: [], 
+    "North Eastern": {
+      cities: [],
       neighbourhoods: []
     },
-    "Nyanza": { 
-      cities: ["Kisumu"], 
+    "Nyanza": {
+      cities: ["Kisumu"],
       neighbourhoods: []
     },
-    "Rift Valley": { 
-      cities: ["Nakuru", "Kajiado", "Eldoret"], 
+    "Rift Valley": {
+      cities: ["Nakuru", "Kajiado", "Eldoret"],
       neighbourhoods: []
     },
-    "Western": { 
-      cities: [], 
+    "Western": {
+      cities: [],
       neighbourhoods: []
     },
   }
 };
 
 const developments = [
-  "New Development", "Off-Plan", "Pre-Launch", "Under Construction", 
+  "New Development", "Off-Plan", "Pre-Launch", "Under Construction",
   "Completed", "Gated Community", "Mixed-Use Development"
 ];
 
 const amenities = [
-  "Security", "Parking", "Pool", "Gym", "Garden", "Balcony", 
+  "Security", "Parking", "Pool", "Gym", "Garden", "Balcony",
   "Pet-friendly", "Air Conditioning", "Furnished", "WiFi"
 ];
 
@@ -192,7 +190,7 @@ const PropertiesPage = () => {
   const [showFilters, setShowFilters] = useState(false);
   const [savedProperties, setSavedProperties] = useState<number[]>([]);
   const [selectedMapPropertyId, setSelectedMapPropertyId] = useState<number | null>(null);
-  
+
   // Filter states
   const [filters, setFilters] = useState({
     search: "",
@@ -211,7 +209,7 @@ const PropertiesPage = () => {
     development: [] as string[]
   });
 
-  const [currentImageIndex, setCurrentImageIndex] = useState<{[key: number]: number}>({});
+  const [currentImageIndex, setCurrentImageIndex] = useState<{ [key: number]: number }>({});
   const [showQuickView, setShowQuickView] = useState<number | null>(null);
   const [showScheduleModal, setShowScheduleModal] = useState(false);
   const [showSavedModal, setShowSavedModal] = useState(false);
@@ -226,9 +224,13 @@ const PropertiesPage = () => {
   const [showPhotoGallery, setShowPhotoGallery] = useState<number | null>(null);
   const [galleryImageIndex, setGalleryImageIndex] = useState(0);
 
+  // Dynamic cities and suburbs state - fetched from API
+  const [cities, setCities] = useState<string[]>([]);
+  const [suburbs, setSuburbs] = useState<string[]>([]);
+
   // Available options based on current selections (for cascading dropdowns)
   const [availableRegions, setAvailableRegions] = useState<string[]>(regions);
-  const [availableCities, setAvailableCities] = useState<string[]>(cities);
+  const [availableCities, setAvailableCities] = useState<string[]>([]);
   const [availableNeighbourhoods, setAvailableNeighbourhoods] = useState<string[]>(neighbourhoods);
 
   // Update available options based on current selections (cascading dropdowns)
@@ -274,7 +276,7 @@ const PropertiesPage = () => {
   useEffect(() => {
     const type = searchParams.get("type");
     const pathType = location.pathname.split("/").pop(); // Get last segment of path
-    
+
     // Only set filter if we're on a specific category page (rent, buy, sell)
     // If on main /properties route, buySell should remain empty to show all properties
     if (pathType === "rent" || pathType === "buy" || pathType === "sell") {
@@ -316,7 +318,7 @@ const PropertiesPage = () => {
             imageUrlLength: imageUrl.length,
             isValidUrl: imageUrl.startsWith('http'),
           });
-          
+
           // Test if image URL is accessible
           if (imageUrl.startsWith('http')) {
             const testImg = new Image();
@@ -327,6 +329,14 @@ const PropertiesPage = () => {
         }
         setProperties(fetchedProperties);
         setFilteredProperties(fetchedProperties);
+
+        // Fetch dynamic cities and suburbs from properties
+        const fetchedCities = await propertiesApi.getCities();
+        setCities(fetchedCities);
+        setAvailableCities(fetchedCities);
+
+        const fetchedSuburbs = await propertiesApi.getSuburbs();
+        setSuburbs(fetchedSuburbs);
       } catch (error) {
         console.error("Error fetching properties:", error);
         toast.error("Failed to load properties. Please try again later.");
@@ -431,7 +441,7 @@ const PropertiesPage = () => {
         preferred_time: scheduleForm.preferredTime,
         message: scheduleForm.message,
       });
-      
+
       toast.success("Viewing scheduled successfully! We'll contact you soon to confirm.");
       setShowScheduleModal(false);
       setScheduleForm({
@@ -540,29 +550,29 @@ const PropertiesPage = () => {
   // Apply filters and fetch from API
   useEffect(() => {
     if (initialLoad) return; // Wait for initial load
-    
+
     const applyFilters = async () => {
       try {
         setLoading(true);
-        
+
         // Build API params from filters
         const apiParams: Record<string, any> = {};
-        
+
         if (filters.search) {
           apiParams.search = filters.search;
         }
-        
+
         // Only use API filters for single selections (backend doesn't support multi-select)
         // For multi-select, we'll filter client-side after fetching
-        
+
         if (filters.country.length === 1) {
           apiParams.country = filters.country[0];
         }
-        
+
         // City filtering is always done client-side to handle data inconsistencies
         // (e.g., "Nirobi" vs "Nairobi" in the database)
         // This ensures consistent filtering regardless of backend data quality
-        
+
         // Only send property_type to API if exactly 1 type is selected
         // For multiple types, we'll filter client-side
         if (filters.propertyType.length === 1) {
@@ -576,40 +586,40 @@ const PropertiesPage = () => {
           };
           apiParams.property_type = propertyTypeMap[filters.propertyType[0]] || filters.propertyType[0];
         }
-        
+
         // Only send status to API if exactly 1 status is selected
         // For multiple statuses, we'll filter client-side
         if (filters.status.length === 1) {
           apiParams.status = filters.status[0];
         }
-        
+
         // Buy/Sell filter
         if (filters.buySell === "buy" || filters.buySell === "sell") {
           apiParams.is_for_sale = true;
         } else if (filters.buySell === "rent") {
           apiParams.is_for_rent = true;
         }
-        
+
         // Note: Neighbourhood and Development filters are handled client-side
         // to avoid conflicts with the main search query
-        
+
         // Price range filters - convert to numbers for API
         if (filters.priceRange[0] > 0) {
           apiParams.min_price = filters.priceRange[0];
         }
-        
+
         if (filters.priceRange[1] < 100000000) {
           apiParams.max_price = filters.priceRange[1];
         }
-        
+
         if (filters.bedrooms.length > 0) {
           apiParams.bedrooms = filters.bedrooms[0];
         }
-        
+
         if (filters.bathrooms.length > 0) {
           apiParams.min_bathrooms = filters.bathrooms[0];
         }
-        
+
         // Add ordering
         const orderingMap: Record<string, string> = {
           'price-low': 'price',
@@ -618,101 +628,101 @@ const PropertiesPage = () => {
           'featured': '-featured',
         };
         apiParams.ordering = orderingMap[filters.sortBy] || '-created_at';
-        
+
         // Fetch filtered properties
         const filtered = await propertiesApi.getAll(apiParams);
-        
+
         // Apply client-side filters that aren't supported by API
         let finalFiltered = filtered;
-        
+
         // Enhanced search filter - if search query exists, filter by multiple fields
         if (filters.search && filters.search.trim()) {
           const searchLower = filters.search.toLowerCase().trim();
           finalFiltered = finalFiltered.filter(property => {
             // Search in title
             const titleMatch = property.title?.toLowerCase().includes(searchLower) || false;
-            
+
             // Search in description
             const descMatch = property.description?.toLowerCase().includes(searchLower) || false;
-            
+
             // Search in location fields
-            const locationMatch = 
+            const locationMatch =
               property.location?.toLowerCase().includes(searchLower) ||
               property.city?.toLowerCase().includes(searchLower) ||
               property.address?.toLowerCase().includes(searchLower) || false;
-            
+
             // Search in status
             const statusMatch = property.status?.toLowerCase().includes(searchLower) || false;
-            
+
             // Search in development_type
             const developmentTypeMatch = property.development_type?.toLowerCase().includes(searchLower) || false;
-            
+
             // Search in amenities (array of strings)
             const amenitiesMatch = property.amenities && Array.isArray(property.amenities)
-              ? property.amenities.some((amenity: string) => 
-                  amenity.toLowerCase().includes(searchLower)
-                )
+              ? property.amenities.some((amenity: string) =>
+                amenity.toLowerCase().includes(searchLower)
+              )
               : false;
-            
+
             // Search in property_type
             const propertyTypeMatch = property.property_type?.toLowerCase().includes(searchLower) || false;
-            
-            return titleMatch || descMatch || locationMatch || statusMatch || 
-                   developmentTypeMatch || amenitiesMatch || propertyTypeMatch;
+
+            return titleMatch || descMatch || locationMatch || statusMatch ||
+              developmentTypeMatch || amenitiesMatch || propertyTypeMatch;
           });
         }
-        
+
         // Property Type filter (client-side for multiple selections)
         if (filters.propertyType.length > 0) {
-          finalFiltered = finalFiltered.filter(property => 
+          finalFiltered = finalFiltered.filter(property =>
             filters.propertyType.includes(property.property_type)
           );
         }
-        
+
         // City filter (client-side for all selections to handle data variations)
         if (filters.city.length > 0) {
           finalFiltered = finalFiltered.filter(property => {
             const propertyCity = property.city?.toLowerCase().trim() || '';
             const propertyLocation = property.location?.toLowerCase().trim() || '';
-            
+
             // Normalize property city to handle typos
             const normalizedPropertyCity = normalizeCity(propertyCity);
-            
+
             return filters.city.some(selectedCity => {
               const selectedCityLower = selectedCity.toLowerCase().trim();
               const normalizedSelectedCity = normalizeCity(selectedCityLower);
-              
+
               // Match using normalized city names (handles typos like "Nirobi" -> "Nairobi")
               if (normalizedPropertyCity === normalizedSelectedCity) return true;
-              
+
               // Exact match with original names
               if (propertyCity === selectedCityLower) return true;
-              
+
               // Location field contains selected city
               if (propertyLocation.includes(selectedCityLower)) return true;
-              
+
               // Property city contains selected city (partial match)
               if (propertyCity.includes(selectedCityLower)) return true;
-              
+
               // Selected city contains property city (reverse partial match)
               if (selectedCityLower.includes(propertyCity)) return true;
-              
+
               return false;
             });
           });
         }
-        
+
         // Status filter (client-side for multiple selections)
         if (filters.status.length > 0) {
-          finalFiltered = finalFiltered.filter(property => 
+          finalFiltered = finalFiltered.filter(property =>
             filters.status.includes(property.status)
           );
         }
-        
+
         // Region filter (client-side as it's not in API)
         // Check if region name appears in location, city, or address fields
         if (filters.region.length > 0) {
-          finalFiltered = finalFiltered.filter(property => 
+          finalFiltered = finalFiltered.filter(property =>
             filters.region.some(region => {
               const regionLower = region.toLowerCase();
               const locationLower = property.location?.toLowerCase() || '';
@@ -726,26 +736,29 @@ const PropertiesPage = () => {
             })
           );
         }
-        
+
         // Neighbourhood filter (client-side refinement)
         // Check address and location fields for neighborhood name
         // This is the most specific filter, so it's always applied when selected
         if (filters.neighbourhood.length > 0) {
-          finalFiltered = finalFiltered.filter(property => 
+          finalFiltered = finalFiltered.filter(property =>
             filters.neighbourhood.some(neighbourhood => {
               const neighbourhoodLower = neighbourhood.toLowerCase().trim();
               const addressLower = (property.address?.toLowerCase() || '').trim();
               const locationLower = (property.location?.toLowerCase() || '').trim();
-              // Check if neighborhood name appears in address or location
+              const stateLower = (property.state?.toLowerCase() || '').trim();
+              // Check if neighborhood name appears in address, location, or state (suburb/neighbourhood) field
               // Match as substring for flexibility (e.g., "Ngong Road" matches "123 Ngong Road, Nairobi")
               return (
                 addressLower.includes(neighbourhoodLower) ||
-                locationLower.includes(neighbourhoodLower)
+                locationLower.includes(neighbourhoodLower) ||
+                stateLower.includes(neighbourhoodLower) ||
+                stateLower === neighbourhoodLower // Exact match for state field
               );
             })
           );
         }
-        
+
         // Development filter (client-side refinement)
         if (filters.development.length > 0) {
           finalFiltered = finalFiltered.filter(property => {
@@ -757,7 +770,7 @@ const PropertiesPage = () => {
             });
           });
         }
-        
+
         // Buy/Rent/Sell filter (client-side backup to ensure backend categories are respected)
         // This ensures properties match the category from backend (is_for_rent, is_for_sale)
         if (filters.buySell) {
@@ -772,7 +785,7 @@ const PropertiesPage = () => {
             return true; // No filter applied
           });
         }
-        
+
         setFilteredProperties(finalFiltered);
       } catch (error) {
         console.error("Error filtering properties:", error);
@@ -811,16 +824,15 @@ const PropertiesPage = () => {
               }
             }}
           />
-          
+
           {/* Image navigation dots */}
           {property.images && property.images.length > 1 && (
             <div className="absolute bottom-3 left-1/2 transform -translate-x-1/2 flex gap-1">
               {property.images.map((_, index) => (
                 <button
                   key={index}
-                  className={`w-2 h-2 rounded-full transition-all ${
-                    index === currentImage ? "bg-white" : "bg-white/50"
-                  }`}
+                  className={`w-2 h-2 rounded-full transition-all ${index === currentImage ? "bg-white" : "bg-white/50"
+                    }`}
                   onClick={(e) => {
                     e.stopPropagation();
                     setCurrentImageIndex(prev => ({ ...prev, [property.id]: index }));
@@ -856,8 +868,8 @@ const PropertiesPage = () => {
 
           {/* Quick view overlay */}
           <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
-            <Button 
-              variant="secondary" 
+            <Button
+              variant="secondary"
               size="sm"
               onClick={(e) => {
                 e.stopPropagation();
@@ -876,8 +888,8 @@ const PropertiesPage = () => {
             </h3>
             <div className="flex items-center gap-2 mb-1 flex-wrap">
               <p className="text-xs text-gray-500 capitalize">
-              {property.property_type?.replace('_', ' ') || property.type}
-            </p>
+                {property.property_type?.replace('_', ' ') || property.type}
+              </p>
               {property.status === 'development' && property.development_type && (
                 <Badge variant="outline" className="text-xs">
                   {property.development_type.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
@@ -904,8 +916,8 @@ const PropertiesPage = () => {
             <span className="text-sm font-bold text-blue-600">
               {formatPropertyPrice(property)}
             </span>
-            <Button 
-              size="sm" 
+            <Button
+              size="sm"
               onClick={(e) => {
                 e.stopPropagation();
                 navigate(`/property/${property.id}`);
@@ -934,7 +946,7 @@ const PropertiesPage = () => {
   return (
     <div className="min-h-screen bg-gray-50">
       <Navigation />
-      
+
       {/* Hero Section */}
       <section className="bg-gradient-to-r from-blue-600 to-blue-800 text-white py-16">
         <div className="container mx-auto px-4">
@@ -948,17 +960,17 @@ const PropertiesPage = () => {
           </div>
 
           {/* Search Bar - Horizontal Filter Layout */}
-          <div className="max-w-5xl mx-auto">
-            <div className="bg-white rounded-lg p-4 shadow-lg">
-              <div className="flex flex-col lg:flex-row gap-2 items-stretch">
+          <div className="max-w-6xl mx-auto">
+            <div className="bg-white rounded-lg p-3 shadow-lg">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2">
                 {/* Property Type Filter */}
-                <div className="flex-1 min-w-[140px]">
+                <div className="lg:col-span-1">
                   <Popover>
                     <PopoverTrigger asChild>
                       <div className="relative flex items-center border border-gray-300 rounded-lg bg-white h-12 hover:border-gray-400 transition-colors cursor-pointer w-full">
                         <Building2 className="h-5 w-5 ml-3 text-teal-600 flex-shrink-0" />
                         <div className="flex-1 px-2 text-sm text-gray-900 font-medium">
-                          {filters.propertyType.length > 0 
+                          {filters.propertyType.length > 0
                             ? filters.propertyType.length === 1
                               ? propertyTypes.find(t => t.id === filters.propertyType[0])?.label || "Selected"
                               : `${filters.propertyType.length} selected`
@@ -997,13 +1009,13 @@ const PropertiesPage = () => {
                 </div>
 
                 {/* City Filter */}
-                <div className="flex-1 min-w-[140px]">
+                <div className="lg:col-span-1">
                   <Popover>
                     <PopoverTrigger asChild>
                       <div className="relative flex items-center border border-gray-300 rounded-lg bg-white h-12 hover:border-gray-400 transition-colors cursor-pointer w-full">
                         <MapPin className="h-5 w-5 ml-3 text-teal-600 flex-shrink-0" />
                         <div className="flex-1 px-2 text-sm text-gray-900 font-medium">
-                          {filters.city.length > 0 
+                          {filters.city.length > 0
                             ? filters.city.length === 1
                               ? filters.city[0]
                               : `${filters.city.length} selected`
@@ -1025,20 +1037,20 @@ const PropertiesPage = () => {
                                   const newCities = checked
                                     ? [...prev.city, city]
                                     : prev.city.filter(c => c !== city);
-                                  
+
                                   // Update regions based on selected cities
                                   const newRegions = new Set<string>();
                                   newCities.forEach(c => {
                                     const info = locationHierarchy.cities[c];
                                     if (info) newRegions.add(info.region);
                                   });
-                                  
+
                                   // Filter neighborhoods to only those in selected cities
                                   const validNeighborhoods = prev.neighbourhood.filter(n => {
                                     const nInfo = locationHierarchy.neighbourhoods[n];
                                     return nInfo && newCities.includes(nInfo.city);
                                   });
-                                  
+
                                   return {
                                     ...prev,
                                     city: newCities,
@@ -1061,14 +1073,59 @@ const PropertiesPage = () => {
                   </Popover>
                 </div>
 
+                {/* Suburb/Neighbourhood Filter */}
+                <div className="lg:col-span-1">
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <div className="relative flex items-center border border-gray-300 rounded-lg bg-white h-12 hover:border-gray-400 transition-colors cursor-pointer w-full">
+                        <MapPin className="h-5 w-5 ml-3 text-teal-600 flex-shrink-0" />
+                        <div className="flex-1 px-2 text-sm text-gray-900 font-medium">
+                          {filters.neighbourhood.length > 0
+                            ? filters.neighbourhood.length === 1
+                              ? filters.neighbourhood[0]
+                              : `${filters.neighbourhood.length} selected`
+                            : "Select Suburb"}
+                        </div>
+                        <ChevronDown className="h-4 w-4 mr-3 text-gray-500 flex-shrink-0" />
+                      </div>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[200px] p-2 max-h-[300px] overflow-y-auto" align="start">
+                      <div className="space-y-2">
+                        {suburbs.map(suburb => (
+                          <div key={suburb} className="flex items-center space-x-2">
+                            <Checkbox
+                              id={`suburb-${suburb}`}
+                              checked={filters.neighbourhood.includes(suburb)}
+                              onCheckedChange={(checked) => {
+                                setFilters(prev => ({
+                                  ...prev,
+                                  neighbourhood: checked
+                                    ? [...prev.neighbourhood, suburb]
+                                    : prev.neighbourhood.filter(s => s !== suburb)
+                                }));
+                              }}
+                            />
+                            <label
+                              htmlFor={`suburb-${suburb}`}
+                              className="text-sm font-medium leading-none cursor-pointer flex-1"
+                            >
+                              {suburb}
+                            </label>
+                          </div>
+                        ))}
+                      </div>
+                    </PopoverContent>
+                  </Popover>
+                </div>
+
                 {/* Property Status Filter */}
-                <div className="flex-1 min-w-[140px]">
+                <div className="lg:col-span-1">
                   <Popover>
                     <PopoverTrigger asChild>
                       <div className="relative flex items-center border border-gray-300 rounded-lg bg-white h-12 hover:border-gray-400 transition-colors cursor-pointer w-full">
                         <Building2 className="h-5 w-5 ml-3 text-teal-600 flex-shrink-0" />
                         <div className="flex-1 px-2 text-sm text-gray-900 font-medium">
-                          {filters.status.length > 0 
+                          {filters.status.length > 0
                             ? filters.status.length === 1
                               ? filters.status[0].charAt(0).toUpperCase() + filters.status[0].slice(1)
                               : `${filters.status.length} selected`
@@ -1107,15 +1164,14 @@ const PropertiesPage = () => {
                 </div>
 
                 {/* Additional Filters Button */}
-                <div className="flex-shrink-0">
-                  <Button 
+                <div className="lg:col-span-1">
+                  <Button
                     onClick={() => setShowFilters(!showFilters)}
                     variant="outline"
-                    className={`h-12 px-4 md:px-6 transition-colors whitespace-nowrap rounded-lg ${
-                      showFilters || Object.values(filters).some(f => Array.isArray(f) ? f.length > 0 : f !== "" && f !== "newest")
-                        ? "bg-blue-600 text-white border-blue-600 hover:bg-blue-700"
-                        : "hover:bg-blue-50 hover:border-blue-300"
-                    }`}
+                    className={`w-full h-12 px-4 md:px-6 transition-colors whitespace-nowrap rounded-lg ${showFilters || Object.values(filters).some(f => Array.isArray(f) ? f.length > 0 : f !== "" && f !== "newest")
+                      ? "bg-blue-600 text-white border-blue-600 hover:bg-blue-700"
+                      : "hover:bg-blue-50 hover:border-blue-300"
+                      }`}
                   >
                     <span className="hidden sm:inline">Filters</span>
                     <span className="sm:hidden">Filter</span>
@@ -1126,13 +1182,13 @@ const PropertiesPage = () => {
                 </div>
 
                 {/* Search Button */}
-                <div className="flex-shrink-0">
-                  <Button 
+                <div className="lg:col-span-1">
+                  <Button
                     onClick={() => {
                       // Trigger filter refresh
                       setFilters(prev => ({ ...prev }));
                     }}
-                    className="h-12 px-4 md:px-6 bg-teal-600 hover:bg-teal-700 text-white whitespace-nowrap rounded-lg"
+                    className="w-full h-12 px-4 md:px-6 bg-teal-600 hover:bg-teal-700 text-white whitespace-nowrap rounded-lg"
                   >
                     <Search className="h-4 w-4 mr-2" />
                     <span className="hidden sm:inline">Search Properties</span>
@@ -1196,11 +1252,10 @@ const PropertiesPage = () => {
                             : [...filters.propertyType, type.id];
                           setFilters(prev => ({ ...prev, propertyType: newTypes }));
                         }}
-                        className={`p-2 rounded-lg text-sm transition-colors flex items-center ${
-                          filters.propertyType.includes(type.id)
-                            ? "bg-blue-600 text-white"
-                            : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                        }`}
+                        className={`p-2 rounded-lg text-sm transition-colors flex items-center ${filters.propertyType.includes(type.id)
+                          ? "bg-blue-600 text-white"
+                          : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                          }`}
                       >
                         {type.label}
                       </button>
@@ -1286,16 +1341,15 @@ const PropertiesPage = () => {
                     <button
                       key={option.id}
                       onClick={() => {
-                        setFilters(prev => ({ 
-                          ...prev, 
+                        setFilters(prev => ({
+                          ...prev,
                           buySell: prev.buySell === option.id ? "" : option.id as "buy" | "sell" | "rent"
                         }));
                       }}
-                      className={`flex-1 px-3 py-2 rounded-lg text-sm transition-colors ${
-                        filters.buySell === option.id
-                          ? "bg-blue-600 text-white"
-                          : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                      }`}
+                      className={`flex-1 px-3 py-2 rounded-lg text-sm transition-colors ${filters.buySell === option.id
+                        ? "bg-blue-600 text-white"
+                        : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                        }`}
                     >
                       {option.label}
                     </button>
@@ -1315,8 +1369,8 @@ const PropertiesPage = () => {
                       value={filters.development[0] || ""}
                       onChange={(e) => {
                         const value = e.target.value;
-                        setFilters(prev => ({ 
-                          ...prev, 
+                        setFilters(prev => ({
+                          ...prev,
                           development: value ? [value] : []
                         }));
                       }}
@@ -1393,14 +1447,14 @@ const PropertiesPage = () => {
           </div>
 
           <div className="flex items-center gap-4">
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               size="sm"
               onClick={handleViewSavedProperties}
             >
               Saved ({savedProperties.length})
             </Button>
-            <Button 
+            <Button
               size="sm"
               onClick={handleScheduleViewing}
             >
@@ -1538,9 +1592,9 @@ const PropertiesPage = () => {
                     title={`Map view for ${activeMapProperty.title}`}
                     src={`https://www.google.com/maps?q=${encodeURIComponent(
                       activeMapProperty.address ||
-                        activeMapProperty.location ||
-                        activeMapProperty.city ||
-                        'Nairobi, Kenya'
+                      activeMapProperty.location ||
+                      activeMapProperty.city ||
+                      'Nairobi, Kenya'
                     )}&output=embed`}
                     className="w-full h-full border-0"
                     loading="lazy"
@@ -1561,9 +1615,8 @@ const PropertiesPage = () => {
                     <button
                       key={property.id}
                       onClick={() => setSelectedMapPropertyId(property.id)}
-                      className={`w-full text-left rounded-lg border px-3 py-2 text-sm bg-white hover:bg-blue-50 transition-colors ${
-                        isActive ? 'border-blue-500 bg-blue-50' : 'border-gray-200'
-                      }`}
+                      className={`w-full text-left rounded-lg border px-3 py-2 text-sm bg-white hover:bg-blue-50 transition-colors ${isActive ? 'border-blue-500 bg-blue-50' : 'border-gray-200'
+                        }`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
@@ -1622,8 +1675,8 @@ const PropertiesPage = () => {
         {/* Load More Button */}
         {filteredProperties.length > 0 && (
           <div className="text-center mt-12">
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               size="lg"
               onClick={handleLoadMore}
             >
@@ -1636,32 +1689,32 @@ const PropertiesPage = () => {
       {/* Sticky Quick Actions (Mobile) */}
       <div className="fixed bottom-0 left-0 right-0 bg-white border-t shadow-lg p-4 md:hidden">
         <div className="flex gap-2">
-          <Button 
-            size="sm" 
+          <Button
+            size="sm"
             className="flex-1"
             onClick={handleMobileSearch}
           >
             Search
           </Button>
-          <Button 
-            size="sm" 
-            variant="outline" 
+          <Button
+            size="sm"
+            variant="outline"
             className="flex-1"
             onClick={handleMobileSaved}
           >
             Saved
           </Button>
-          <Button 
-            size="sm" 
-            variant="outline" 
+          <Button
+            size="sm"
+            variant="outline"
             className="flex-1"
             onClick={handleMobileCall}
           >
             Call
           </Button>
-          <Button 
-            size="sm" 
-            variant="outline" 
+          <Button
+            size="sm"
+            variant="outline"
             className="flex-1"
             onClick={handleMobileChat}
           >
@@ -1850,7 +1903,7 @@ const PropertiesPage = () => {
                 alt={`Property ${showPhotoGallery} - Image ${galleryImageIndex + 1}`}
                 className="w-full h-auto max-h-[80vh] object-contain rounded-lg"
               />
-              
+
               {/* Image counter */}
               {properties.find(p => p.id === showPhotoGallery)?.images && (
                 <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-black/50 text-white px-3 py-1 rounded-full text-sm">
@@ -1866,9 +1919,8 @@ const PropertiesPage = () => {
                   <button
                     key={index}
                     onClick={() => setGalleryImageIndex(index)}
-                    className={`flex-shrink-0 w-16 h-16 rounded-lg overflow-hidden border-2 transition-all ${
-                      index === galleryImageIndex ? "border-white" : "border-transparent opacity-60 hover:opacity-80"
-                    }`}
+                    className={`flex-shrink-0 w-16 h-16 rounded-lg overflow-hidden border-2 transition-all ${index === galleryImageIndex ? "border-white" : "border-transparent opacity-60 hover:opacity-80"
+                      }`}
                   >
                     <img
                       src={imageObj.image || getPropertyImageUrl(properties.find(p => p.id === showPhotoGallery)!, index)}

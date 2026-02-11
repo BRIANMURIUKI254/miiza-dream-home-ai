@@ -29,6 +29,7 @@ export interface Property {
   max_guests?: number;
   description?: string;
   address?: string;
+  state?: string; // Suburb/Neighbourhood
   amenities?: string[];
   currency?: string;
   created_at?: string;
@@ -88,7 +89,7 @@ async function fetchAPI<T>(
   options: RequestInit = {}
 ): Promise<T> {
   const url = `${API_BASE_URL}${endpoint}`;
-  
+
   const defaultHeaders: HeadersInit = {
     'Content-Type': 'application/json',
   };
@@ -108,7 +109,7 @@ async function fetchAPI<T>(
     const response = await fetch(url, config);
     console.log(`[API] Response status: ${response.status} ${response.statusText}`);
     console.log(`[API] Response headers:`, Object.fromEntries(response.headers.entries()));
-    
+
     if (!response.ok) {
       // Check if response is HTML (error page) instead of JSON
       const contentType = response.headers.get('content-type');
@@ -121,7 +122,7 @@ async function fetchAPI<T>(
           `or 3) The endpoint doesn't exist. Check backend logs for details.`
         );
       }
-      
+
       // Try to parse JSON error response
       const errorData = await response.json().catch(() => ({
         error: `HTTP error! status: ${response.status}`,
@@ -138,7 +139,7 @@ async function fetchAPI<T>(
       console.log(`[API] Response data:`, data);
       return data;
     }
-    
+
     console.warn(`[API] Non-JSON response, returning empty object`);
     return {} as T;
   } catch (error) {
@@ -174,7 +175,7 @@ export const propertiesApi = {
     ordering?: string;
   }): Promise<Property[]> => {
     const queryParams = new URLSearchParams();
-    
+
     if (params) {
       Object.entries(params).forEach(([key, value]) => {
         if (value !== undefined && value !== null && value !== '') {
@@ -185,7 +186,7 @@ export const propertiesApi = {
 
     const endpoint = `/properties/${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
     const response = await fetchAPI<ApiResponse<Property> | Property[]>(endpoint);
-    
+
     // Handle both paginated and non-paginated responses
     if (Array.isArray(response)) {
       return response;
@@ -204,14 +205,40 @@ export const propertiesApi = {
    * Get featured properties
    */
   getFeatured: async (limit?: number): Promise<Property[]> => {
-    // Use query parameter approach - more reliable and matches backend filtering
-    // Pass as boolean true, which will be converted to string "true" by getAll
+    // Try fetching with filter first
     const params: Record<string, any> = { featured: true };
     if (limit) {
       params.limit = limit;
     }
-    const properties = await propertiesApi.getAll(params);
-    return properties;
+
+    try {
+      let properties = await propertiesApi.getAll(params);
+
+      // If no properties found with filter, try fetching all and filtering client-side
+      // This is a fallback in case backend filtering "featured=true" is not working as expected
+      if (properties.length === 0) {
+        // Fetch a larger batch to search for featured properties manually
+        const allProperties = await propertiesApi.getAll({ limit: 100 });
+
+        // Filter manually based on the boolean flag or string "true"
+        const clientFiltered = allProperties.filter(p => p.featured === true || String(p.featured) === 'true');
+
+        if (clientFiltered.length > 0) {
+          properties = clientFiltered;
+
+          // Apply limit if specified
+          if (limit && properties.length > limit) {
+            properties = properties.slice(0, limit);
+          }
+        }
+      }
+
+      return properties;
+    } catch (error) {
+      console.error('Error in getFeatured:', error);
+      // Fallback empty array
+      return [];
+    }
   },
 
   /**
@@ -230,11 +257,26 @@ export const propertiesApi = {
   },
 
   /**
+   * Get unique suburbs/neighbourhoods from all properties (only suburbs that have properties)
+   */
+  getSuburbs: async (): Promise<string[]> => {
+    try {
+      const properties = await propertiesApi.getAll();
+      // Filter out null/undefined/empty state (suburb/neighbourhood) values and get unique sorted list
+      const suburbs = [...new Set(properties.map(p => p.address?.split(',')[0] || (p as any).state).filter(suburb => suburb && suburb.trim() !== ''))].sort();
+      return suburbs;
+    } catch (error) {
+      console.error('Error fetching suburbs:', error);
+      return [];
+    }
+  },
+
+  /**
    * Search properties
    */
   search: async (query: string, params?: Record<string, any>): Promise<Property[]> => {
     const queryParams = new URLSearchParams({ q: query });
-    
+
     if (params) {
       Object.entries(params).forEach(([key, value]) => {
         if (value !== undefined && value !== null && value !== '') {
@@ -337,7 +379,7 @@ export const chatbotApi = {
  */
 export function getPropertyImageUrl(property: Property, index: number = 0): string {
   let imageUrl: string | null = null;
-  
+
   // Priority 1: Check for direct image field (from list serializer) - most common
   if (property.image) {
     imageUrl = String(property.image).trim();
@@ -353,22 +395,22 @@ export function getPropertyImageUrl(property: Property, index: number = 0): stri
       imageUrl = String(image.image).trim();
     }
   }
-  
+
   if (!imageUrl) {
     return '/placeholder.svg';
   }
-  
+
   // If it's already a full URL (including Firebase Storage URLs), return as is
   // Firebase Storage URLs work directly in browsers and don't need proxying
   if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
     return imageUrl;
   }
-  
+
   // If it's a relative path, try to construct full URL
   if (imageUrl.startsWith('/')) {
     return `${BACKEND_BASE_URL}${imageUrl}`;
   }
-  
+
   return imageUrl;
 }
 
@@ -380,19 +422,19 @@ export function formatPropertyPrice(property: Property): string {
   if (property.display_price) {
     return property.display_price;
   }
-  
+
   // Handle rental price per night
   if (property.type === 'rent' && property.rental_price_per_night) {
-    const price = typeof property.rental_price_per_night === 'string' 
-      ? parseFloat(property.rental_price_per_night) 
+    const price = typeof property.rental_price_per_night === 'string'
+      ? parseFloat(property.rental_price_per_night)
       : property.rental_price_per_night;
     return `${property.currency || 'KSh'} ${price.toLocaleString()}/night`;
   }
-  
+
   // Handle regular price
   if (property.price) {
-    const price = typeof property.price === 'string' 
-      ? parseFloat(property.price) 
+    const price = typeof property.price === 'string'
+      ? parseFloat(property.price)
       : property.price;
     const currency = property.currency || 'KSh';
     if (property.type === 'rent') {
@@ -400,7 +442,7 @@ export function formatPropertyPrice(property: Property): string {
     }
     return `${currency} ${price.toLocaleString()}`;
   }
-  
+
   return 'Price on request';
 }
 
@@ -426,13 +468,13 @@ export const pagesApi = {
     if (!response.ok) throw new Error('Failed to fetch pages');
     return response.json();
   },
-  
+
   getBySlug: async (slug: string): Promise<Page> => {
     const response = await fetch(`${API_BASE_URL}/pages/pages/${slug}/`);
     if (!response.ok) throw new Error('Failed to fetch page');
     return response.json();
   },
-  
+
   getByType: async (type: string): Promise<Page[]> => {
     const response = await fetch(`${API_BASE_URL}/pages/pages/by_type/?type=${type}`);
     if (!response.ok) throw new Error('Failed to fetch pages');
@@ -482,16 +524,16 @@ export const articlesApi = {
     }
     // Always filter for published articles for public access
     queryParams.append('published', 'true');
-    
+
     const queryString = queryParams.toString();
     const endpoint = `/news/articles/${queryString ? `?${queryString}` : ''}`;
     return fetchAPI<ArticleListResponse>(endpoint);
   },
-  
+
   getBySlug: async (slug: string): Promise<Article> => {
     return fetchAPI<Article>(`/news/articles/${slug}/`);
   },
-  
+
   getLatest: async (): Promise<Article[]> => {
     return fetchAPI<Article[]>(`/news/articles/latest/`);
   },
@@ -563,21 +605,21 @@ export const jobsApi = {
     const queryParams = new URLSearchParams();
     if (params?.department) queryParams.append('department', params.department);
     if (params?.job_type) queryParams.append('job_type', params.job_type);
-    
+
     const queryString = queryParams.toString();
     const endpoint = `/jobs/${queryString ? `?${queryString}` : ''}`;
     const result = await fetchAPI<Job[]>(endpoint);
     // Handle paginated response
     return Array.isArray(result) ? result : (result as any).results || [];
   },
-  
+
   /**
    * Get a single job by ID
    */
   getById: async (id: number): Promise<Job> => {
     return fetchAPI<Job>(`/jobs/${id}/`);
   },
-  
+
   /**
    * Submit job application
    */
@@ -596,20 +638,20 @@ export const jobsApi = {
     if (formData.availability) {
       data.append('availability', formData.availability);
     }
-    
+
     const response = await fetch(`${API_BASE_URL}/jobs/${jobId}/apply/`, {
       method: 'POST',
       credentials: 'include',
       body: data, // Don't set Content-Type header - browser will set it with boundary
     });
-    
+
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({
         error: `HTTP error! status: ${response.status}`,
       }));
       throw new Error(errorData.error || errorData.details || `HTTP error! status: ${response.status}`);
     }
-    
+
     return await response.json();
   },
 };
@@ -646,7 +688,7 @@ export const eventsApi = {
   getAll: async (): Promise<Event[]> => {
     return fetchAPI<Event[]>(`/dashboard/events/public/`);
   },
-  
+
   /**
    * Get a single event by ID (public endpoint)
    */

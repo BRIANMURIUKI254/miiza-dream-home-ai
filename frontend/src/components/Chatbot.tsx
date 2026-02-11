@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { 
+import {
   MessageCircle, X, Send, Home, Calendar, Calculator, User,
   MapPin, Bed, Bath, Ruler, Clock, CheckCircle2, DollarSign
 } from "lucide-react";
@@ -41,6 +41,8 @@ interface UserPreferences {
 const PROPERTY_TYPE_MAP: Record<string, string> = {
   'apartment': 'apartment',
   'house': 'house',
+  'townhouse': 'house',
+  'townhouses': 'house',
   'villa': 'villa',
   'commercial': 'commercial',
   'office': 'office',
@@ -156,7 +158,7 @@ const Chatbot = () => {
   // Main message processor - calls backend API
   const processMessage = async (userMessage: string) => {
     setIsTyping(true);
-    
+
     try {
       // Build conversation history for context
       const conversationHistory = messages
@@ -166,7 +168,7 @@ const Chatbot = () => {
           text: msg.text,
           timestamp: msg.timestamp.toISOString()
         }));
-      
+
       // Call backend chatbot API
       const response = await chatbotApi.sendMessage({
         message: userMessage,
@@ -174,7 +176,7 @@ const Chatbot = () => {
         preferences: preferences,
         conversation_history: conversationHistory
       });
-      
+
       // Update context and preferences from response
       if (response.context) {
         setContext(response.context);
@@ -182,14 +184,14 @@ const Chatbot = () => {
       if (response.preferences) {
         setPreferences(response.preferences);
       }
-      
+
       // Handle time selection - save booking if time is selected
       const handled = await handleTimeSelectionAndBooking(userMessage);
       if (handled) {
         setIsTyping(false);
         return;
       }
-      
+
       // Add bot message with response
       addBotMessage(
         response.text,
@@ -220,17 +222,17 @@ const Chatbot = () => {
     if (context !== 'select_time' || !TIME_SLOTS.some(slot => lower.includes(slot.toLowerCase()))) {
       return false; // Not a time selection
     }
-    
+
     // Save booking to backend
     setIsTyping(true);
     try {
       // Get today's date and format it
       const today = new Date();
       const formattedDate = today.toISOString().split('T')[0]; // YYYY-MM-DD format
-      
+
       // Convert time format from "9:00 AM" to "09:00:00"
       const convertedTime = convertTimeTo24Hour(userMessage);
-      
+
       // Get property details for the message
       let propertyTitle = '';
       let propertyLocation = '';
@@ -243,7 +245,7 @@ const Chatbot = () => {
           console.error('Error fetching property details:', error);
         }
       }
-      
+
       // Validate that property is selected
       if (!preferences.selectedPropertyId) {
         setIsTyping(false);
@@ -253,7 +255,7 @@ const Chatbot = () => {
         );
         return true;
       }
-      
+
       // Prepare booking data - property is required
       const bookingData: any = {
         name: preferences.name!,
@@ -267,18 +269,18 @@ const Chatbot = () => {
 
       // Submit to backend
       const response = await viewingRequestsApi.submit(bookingData);
-      
+
       setIsTyping(false);
       setContext('viewing_confirmed');
-      
+
       // Extract reference number from response
       const refNumber = response.reference_number || 'VW' + Math.random().toString(36).substr(2, 6).toUpperCase();
-      
+
       addBotMessage(
         `✅ Perfect! Your viewing is confirmed!\n\n📋 Reference: ${refNumber}\n👤 Name: ${preferences.name}\n📧 Email: ${preferences.email}\n📞 Phone: ${preferences.phone}\n🏠 Property: ${propertyTitle}\n📍 Location: ${propertyLocation}\n🕐 Time: ${userMessage}\n\nWe'll send you a confirmation email shortly. Our agent will call you 30 minutes before the appointment.\n\nYour booking has been saved and our admin team will review it shortly!`,
         { quickReplies: ['📅 Schedule another', '🏠 Find more properties', '👤 Talk to agent', '✅ All done'] }
       );
-      
+
       // Reset preferences for next booking (keep name, email, phone for convenience)
       setPreferences(prev => ({
         name: prev.name,
@@ -290,13 +292,13 @@ const Chatbot = () => {
     } catch (error: any) {
       setIsTyping(false);
       console.error('Error saving booking:', error);
-      
+
       // Extract error message if available
       let errorMessage = 'I encountered an issue saving your booking.';
       if (error?.message) {
         errorMessage += ` Error: ${error.message}`;
       }
-      
+
       addBotMessage(
         `${errorMessage}\n\nPlease try again or contact us directly at ${COMPANY_PHONE_DISPLAY}.`,
         { quickReplies: ['Try again', '📞 Call me now', '💬 WhatsApp me', '↩️ Back'] }
@@ -310,7 +312,7 @@ const Chatbot = () => {
     if (!inputValue.trim()) return;
     const message = inputValue.trim();
     addUserMessage(message);
-    
+
     // Handle special actions (call, WhatsApp)
     const lower = message.toLowerCase();
     if (lower.includes('call me now') || (lower.includes('call') && lower.includes('now') && !lower.includes('agent'))) {
@@ -322,7 +324,7 @@ const Chatbot = () => {
       setInputValue("");
       return;
     }
-    
+
     if (lower.includes('whatsapp me') || (lower.includes('whatsapp') && !lower.includes('agent'))) {
       const whatsappNumber = COMPANY_PHONE.replace(/[\s-]/g, '');
       window.open(`https://wa.me/${whatsappNumber}`, '_blank');
@@ -333,7 +335,7 @@ const Chatbot = () => {
       setInputValue("");
       return;
     }
-    
+
     await processMessage(message);
     setInputValue("");
   };
@@ -388,16 +390,14 @@ const Chatbot = () => {
               {messages.map((message) => (
                 <div key={message.id}>
                   <div
-                    className={`flex ${
-                      message.sender === "user" ? "justify-end" : "justify-start"
-                    }`}
+                    className={`flex ${message.sender === "user" ? "justify-end" : "justify-start"
+                      }`}
                   >
                     <div
-                      className={`max-w-[85%] p-3 rounded-2xl ${
-                        message.sender === "user"
+                      className={`max-w-[85%] p-3 rounded-2xl ${message.sender === "user"
                           ? "bg-blue-600 text-white rounded-br-sm"
                           : "bg-white text-gray-800 shadow rounded-bl-sm"
-                      }`}
+                        }`}
                     >
                       <p className="text-sm whitespace-pre-line">{message.text}</p>
                       <p className={`text-xs mt-1 ${message.sender === "user" ? "text-blue-100" : "text-gray-500"}`}>
@@ -436,109 +436,109 @@ const Chatbot = () => {
                       )}
                       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                         {message.propertyCards.map((prop) => (
-                        <Card 
-                          key={prop.id} 
-                          className="group overflow-hidden shadow-md hover:shadow-lg transition-all duration-300 cursor-pointer transform hover:-translate-y-1 rounded-lg"
-                          onClick={() => {
-                            if (context === 'select_property') {
-                              // During property selection, select the property
-                              setPreferences(prev => ({ 
-                                ...prev, 
-                                selectedPropertyId: prop.id,
-                                location: prop.location || prop.city || prev.location
-                              }));
-                              setContext('select_time');
-                              addBotMessage(
-                                `Great choice! You've selected: ${prop.title}\n📍 Location: ${prop.location || prop.city || 'Nairobi'}\n\nWhen would you like to schedule your viewing?`,
-                                { showTimeSlots: true }
-                              );
-                            } else {
-                              // Otherwise, open property details
-                              window.open(`/property/${prop.id}`, '_blank');
-                            }
-                          }}
-                        >
-                          <div className="relative overflow-hidden h-24 sm:h-28">
-                            <img
-                              src={getPropertyImageUrl(prop)}
-                              alt={prop.title}
-                              className="w-full h-full object-cover"
-                              onError={(e) => {
-                                const target = e.target as HTMLImageElement;
-                                target.src = '/placeholder.svg';
-                              }}
-                            />
-                          </div>
-                          
-                          <div className="p-2">
-                            <div className="mb-2">
-                              <h4 className="text-xs font-semibold text-gray-900 mb-1 line-clamp-1 group-hover:text-blue-600 transition-colors">
-                                {prop.title}
-                              </h4>
-                              <p className="text-xs text-gray-500 mb-1 capitalize">
-                                {prop.property_type?.replace('_', ' ') || prop.type}
-                              </p>
-                              <p className="text-xs text-gray-600 flex items-center">
-                                <MapPin className="h-2 w-2 mr-1 flex-shrink-0" />
-                                {prop.location || prop.city || 'Nairobi'}
-                              </p>
+                          <Card
+                            key={prop.id}
+                            className="group overflow-hidden shadow-md hover:shadow-lg transition-all duration-300 cursor-pointer transform hover:-translate-y-1 rounded-lg"
+                            onClick={() => {
+                              if (context === 'select_property') {
+                                // During property selection, select the property
+                                setPreferences(prev => ({
+                                  ...prev,
+                                  selectedPropertyId: prop.id,
+                                  location: prop.location || prop.city || prev.location
+                                }));
+                                setContext('select_time');
+                                addBotMessage(
+                                  `Great choice! You've selected: ${prop.title}\n📍 Location: ${prop.location || prop.city || 'Nairobi'}\n\nWhen would you like to schedule your viewing?`,
+                                  { showTimeSlots: true }
+                                );
+                              } else {
+                                // Otherwise, open property details
+                                window.open(`/property/${prop.id}`, '_blank');
+                              }
+                            }}
+                          >
+                            <div className="relative overflow-hidden h-24 sm:h-28">
+                              <img
+                                src={getPropertyImageUrl(prop)}
+                                alt={prop.title}
+                                className="w-full h-full object-cover"
+                                onError={(e) => {
+                                  const target = e.target as HTMLImageElement;
+                                  target.src = '/placeholder.svg';
+                                }}
+                              />
                             </div>
-                            
-                            <div className="flex items-center gap-2 text-xs text-gray-600 mb-2">
-                              {prop.bedrooms > 0 && (
-                                <span className="flex items-center">
-                                  <Bed className="h-2 w-2 mr-1" />
-                                  {prop.bedrooms} beds
+
+                            <div className="p-2">
+                              <div className="mb-2">
+                                <h4 className="text-xs font-semibold text-gray-900 mb-1 line-clamp-1 group-hover:text-blue-600 transition-colors">
+                                  {prop.title}
+                                </h4>
+                                <p className="text-xs text-gray-500 mb-1 capitalize">
+                                  {prop.property_type?.replace('_', ' ') || prop.type}
+                                </p>
+                                <p className="text-xs text-gray-600 flex items-center">
+                                  <MapPin className="h-2 w-2 mr-1 flex-shrink-0" />
+                                  {prop.location || prop.city || 'Nairobi'}
+                                </p>
+                              </div>
+
+                              <div className="flex items-center gap-2 text-xs text-gray-600 mb-2">
+                                {prop.bedrooms > 0 && (
+                                  <span className="flex items-center">
+                                    <Bed className="h-2 w-2 mr-1" />
+                                    {prop.bedrooms} beds
+                                  </span>
+                                )}
+                                {prop.bathrooms > 0 && (
+                                  <span className="flex items-center">
+                                    <Bath className="h-2 w-2 mr-1" />
+                                    {prop.bathrooms} baths
+                                  </span>
+                                )}
+                                {prop.area && (
+                                  <span className="flex items-center">
+                                    <Ruler className="h-2 w-2 mr-1" />
+                                    {prop.area}
+                                  </span>
+                                )}
+                              </div>
+
+                              <div className="flex items-center justify-between pt-1 border-t border-gray-100">
+                                <span className="text-xs font-bold text-blue-600">
+                                  {formatPropertyPrice(prop)}
                                 </span>
-                              )}
-                              {prop.bathrooms > 0 && (
-                                <span className="flex items-center">
-                                  <Bath className="h-2 w-2 mr-1" />
-                                  {prop.bathrooms} baths
-                                </span>
-                              )}
-                              {prop.area && (
-                                <span className="flex items-center">
-                                  <Ruler className="h-2 w-2 mr-1" />
-                                  {prop.area}
-                                </span>
-                              )}
+                              </div>
+
+                              <Button
+                                size="sm"
+                                className="w-full mt-2 text-xs h-7 bg-blue-600 hover:bg-blue-700"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  if (context === 'select_property') {
+                                    // During property selection, select the property and move to time selection
+                                    setPreferences(prev => ({
+                                      ...prev,
+                                      selectedPropertyId: prop.id,
+                                      location: prop.location || prop.city || prev.location
+                                    }));
+                                    setContext('select_time');
+                                    addBotMessage(
+                                      `Great choice! You've selected: ${prop.title}\n📍 Location: ${prop.location || prop.city || 'Nairobi'}\n\nWhen would you like to schedule your viewing?`,
+                                      { showTimeSlots: true }
+                                    );
+                                  } else {
+                                    // Otherwise, start booking flow
+                                    setPreferences(prev => ({ ...prev, selectedPropertyId: prop.id }));
+                                    handleQuickReply(`Book viewing`);
+                                  }
+                                }}
+                              >
+                                {context === 'select_property' ? '✓ Select This Property' : '📅 Book Viewing'}
+                              </Button>
                             </div>
-                            
-                           <div className="flex items-center justify-between pt-1 border-t border-gray-100">
-                             <span className="text-xs font-bold text-blue-600">
-                                 {formatPropertyPrice(prop)}
-                               </span>
-                             </div>
-                             
-                             <Button
-                               size="sm"
-                               className="w-full mt-2 text-xs h-7 bg-blue-600 hover:bg-blue-700"
-                               onClick={(e) => {
-                                 e.stopPropagation();
-                                 if (context === 'select_property') {
-                                   // During property selection, select the property and move to time selection
-                                   setPreferences(prev => ({ 
-                                     ...prev, 
-                                     selectedPropertyId: prop.id,
-                                     location: prop.location || prop.city || prev.location
-                                   }));
-                                   setContext('select_time');
-                                   addBotMessage(
-                                     `Great choice! You've selected: ${prop.title}\n📍 Location: ${prop.location || prop.city || 'Nairobi'}\n\nWhen would you like to schedule your viewing?`,
-                                     { showTimeSlots: true }
-                                   );
-                                 } else {
-                                   // Otherwise, start booking flow
-                                   setPreferences(prev => ({ ...prev, selectedPropertyId: prop.id }));
-                                   handleQuickReply(`Book viewing`);
-                                 }
-                               }}
-                             >
-                               {context === 'select_property' ? '✓ Select This Property' : '📅 Book Viewing'}
-                             </Button>
-                           </div>
-                        </Card>
+                          </Card>
                         ))}
                       </div>
                     </div>
@@ -654,11 +654,10 @@ const Chatbot = () => {
       {/* Animated BOOK NOW Button */}
       {!isOpen && (
         <div
-          className={`fixed bottom-24 right-6 z-40 transition-all duration-500 ease-in-out ${
-            showBookNow
+          className={`fixed bottom-24 right-6 z-40 transition-all duration-500 ease-in-out ${showBookNow
               ? 'translate-x-0 opacity-100'
               : 'translate-x-[120%] opacity-0'
-          }`}
+            }`}
         >
           <Button
             onClick={() => navigate('/contact')}

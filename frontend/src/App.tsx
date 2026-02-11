@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import Chatbot from "@/components/Chatbot";
+import QuickActions from "@/components/QuickActions";
 import Index from "./pages/Index";
 import PropertiesPage from "./pages/PropertiesPage";
 import PropertiesRentPage from "./pages/PropertiesRentPage";
@@ -65,91 +66,96 @@ const queryClient = new QueryClient();
 const AppContent = () => {
   const location = useLocation();
   const isAdminRoute = location.pathname.startsWith('/admin');
-  
+
   return (
     <>
       <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="/properties" element={<PropertiesPage />} />
-            <Route path="/properties/rent" element={<PropertiesRentPage />} />
-            <Route path="/properties/buy" element={<PropertiesBuyPage />} />
-            <Route path="/properties/sell" element={<PropertiesSellPage />} />
-            <Route path="/property/:id" element={<PropertyDetailsPage />} />
-            <Route path="/about" element={<AboutPage />} />
-            <Route path="/contact" element={<ContactPage />} />
-            <Route path="/careers" element={<CareersPage />} />
-            <Route path="/careers/job/:id" element={<JobDetails />} />
-            <Route path="/articles" element={<NewsArticlesPage />} />
-            <Route path="/articles/:slug" element={<SingleArticle />} />
-            <Route path="/articles-old" element={<ArticlesPage />} />
-            <Route path="/legal" element={<LegalPage />} />
-            <Route path="/announcements" element={<AnnouncementsPage />} />
-            <Route path="/faq" element={<FAQPage />} />
-            <Route path="/events" element={<EventsPage />} />
-            <Route path="/help-center" element={<HelpCenterPage />} />
-            <Route path="/page/:slug" element={<PageView />} />
-            
-            {/* Service Pages */}
-            <Route path="/services/sales" element={<PropertySalesPage />} />
-            <Route path="/services/rentals" element={<PropertyRentalsPage />} />
-            <Route path="/services/management" element={<PropertyManagementPage />} />
-            <Route path="/services/marketing" element={<RealEstateMarketingPage />} />
-            <Route path="/services/tenant-placement" element={<TenantPlacementPage />} />
-            <Route path="/services/advisory" element={<PropertyAdvisoryPage />} />
-            
-            {/* Admin Login */}
-            <Route path="/admin/login" element={<Login />} />
-            
-            {/* Change Password Route */}
-            <Route
-              path="/admin/change-password"
-              element={
-                <AuthGuard>
-                  <ChangePassword />
-                </AuthGuard>
-              }
-            />
-            
-            {/* Protected Dashboard Routes */}
-            <Route
-              path="/admin"
-              element={
-                <AuthGuard>
-                  <DashboardLayout />
-                </AuthGuard>
-              }
-            >
-              <Route index element={<Dashboard />} />
-              <Route path="agent" element={<AgentDashboard />} />
-              <Route path="analytics" element={<Analytics />} />
-              <Route path="properties" element={<DashboardProperties />} />
-              <Route path="properties/add" element={<AddProperty />} />
-              <Route path="properties/edit/:id" element={<EditProperty />} />
-              <Route path="viewings" element={<ViewPendingViewings />} />
-              <Route path="agents" element={<ManageAgents />} />
-              <Route path="contacts" element={<ViewContacts />} />
-              <Route path="users" element={<DashboardUsers />} />
-              <Route path="users/add" element={<AddUser />} />
-              <Route path="users/edit/:id" element={<EditUser />} />
-              <Route path="pages" element={<ManagePages />} />
-              <Route path="pages/add" element={<AddPage />} />
-              <Route path="pages/edit/:id" element={<EditPage />} />
-              <Route path="careers" element={<ManageCareers />} />
-              <Route path="articles" element={<ManageArticles />} />
-              <Route path="articles/add" element={<AddArticle />} />
-              <Route path="articles/edit/:id" element={<EditArticle />} />
-              <Route path="legal" element={<ManageLegal />} />
-              <Route path="announcements" element={<ManageAnnouncements />} />
-              <Route path="testimonials" element={<ManageTestimonials />} />
-              <Route path="events" element={<ManageEvents />} />
-            </Route>
-            
-            {/* Redirect old dashboard routes to admin */}
-            <Route path="/dashboard/*" element={<Navigate to="/admin" replace />} />
-            
-            <Route path="*" element={<NotFound />} />
+        <Route path="/" element={<Index />} />
+        <Route path="/properties" element={<PropertiesPage />} />
+        <Route path="/properties/rent" element={<PropertiesRentPage />} />
+        <Route path="/properties/buy" element={<PropertiesBuyPage />} />
+        <Route path="/properties/sell" element={<PropertiesSellPage />} />
+        <Route path="/property/:id" element={<PropertyDetailsPage />} />
+        <Route path="/about" element={<AboutPage />} />
+        <Route path="/contact" element={<ContactPage />} />
+        <Route path="/careers" element={<CareersPage />} />
+        <Route path="/careers/job/:id" element={<JobDetails />} />
+        <Route path="/articles" element={<NewsArticlesPage />} />
+        <Route path="/articles/:slug" element={<SingleArticle />} />
+        <Route path="/articles-old" element={<ArticlesPage />} />
+        <Route path="/legal" element={<LegalPage />} />
+        <Route path="/announcements" element={<AnnouncementsPage />} />
+        <Route path="/faq" element={<FAQPage />} />
+        <Route path="/events" element={<EventsPage />} />
+        <Route path="/help-center" element={<HelpCenterPage />} />
+        <Route path="/page/:slug" element={<PageView />} />
+
+        {/* Service Pages */}
+        <Route path="/services/sales" element={<PropertySalesPage />} />
+        <Route path="/services/rentals" element={<PropertyRentalsPage />} />
+        <Route path="/services/management" element={<PropertyManagementPage />} />
+        <Route path="/services/marketing" element={<RealEstateMarketingPage />} />
+        <Route path="/services/tenant-placement" element={<TenantPlacementPage />} />
+        <Route path="/services/advisory" element={<PropertyAdvisoryPage />} />
+
+        {/* Admin Login */}
+        <Route path="/admin/login" element={<Login />} />
+
+        {/* Change Password Route */}
+        <Route
+          path="/admin/change-password"
+          element={
+            <AuthGuard>
+              <ChangePassword />
+            </AuthGuard>
+          }
+        />
+
+        {/* Protected Dashboard Routes */}
+        <Route
+          path="/admin"
+          element={
+            <AuthGuard>
+              <DashboardLayout />
+            </AuthGuard>
+          }
+        >
+          <Route index element={<Dashboard />} />
+          <Route path="agent" element={<AgentDashboard />} />
+          <Route path="analytics" element={<Analytics />} />
+          <Route path="properties" element={<DashboardProperties />} />
+          <Route path="properties/add" element={<AddProperty />} />
+          <Route path="properties/edit/:id" element={<EditProperty />} />
+          <Route path="viewings" element={<ViewPendingViewings />} />
+          <Route path="agents" element={<ManageAgents />} />
+          <Route path="contacts" element={<ViewContacts />} />
+          <Route path="users" element={<DashboardUsers />} />
+          <Route path="users/add" element={<AddUser />} />
+          <Route path="users/edit/:id" element={<EditUser />} />
+          <Route path="pages" element={<ManagePages />} />
+          <Route path="pages/add" element={<AddPage />} />
+          <Route path="pages/edit/:id" element={<EditPage />} />
+          <Route path="careers" element={<ManageCareers />} />
+          <Route path="articles" element={<ManageArticles />} />
+          <Route path="articles/add" element={<AddArticle />} />
+          <Route path="articles/edit/:id" element={<EditArticle />} />
+          <Route path="legal" element={<ManageLegal />} />
+          <Route path="announcements" element={<ManageAnnouncements />} />
+          <Route path="testimonials" element={<ManageTestimonials />} />
+          <Route path="events" element={<ManageEvents />} />
+        </Route>
+
+        {/* Redirect old dashboard routes to admin */}
+        <Route path="/dashboard/*" element={<Navigate to="/admin" replace />} />
+
+        <Route path="*" element={<NotFound />} />
       </Routes>
-      {!isAdminRoute && <Chatbot />}
+      {!isAdminRoute && (
+        <>
+          <Chatbot />
+          <QuickActions />
+        </>
+      )}
     </>
   );
 };

@@ -90,7 +90,7 @@ export const EditProperty: React.FC = () => {
           credentials: 'include',
         });
         const property = await response.json();
-        
+
         // Populate form
         setValue('title', property.title || '');
         setValue('description', property.description || '');
@@ -113,7 +113,7 @@ export const EditProperty: React.FC = () => {
         setValue('is_for_rent', property.is_for_rent || false);
         setValue('featured', property.featured || false);
         setValue('amenities', property.amenities || []);
-        
+
         // Set Airbnb state if property type is airbnb
         if (property.property_type === 'airbnb') {
           setIsAirbnb(true);
@@ -158,7 +158,7 @@ export const EditProperty: React.FC = () => {
 
     try {
       const formData = new FormData();
-      
+
       // Add all property fields
       Object.entries(data).forEach(([key, value]) => {
         if (key === 'amenities') {
@@ -197,7 +197,7 @@ export const EditProperty: React.FC = () => {
         queryClient.invalidateQueries({ queryKey: ['dashboard', 'stats'] });
         queryClient.invalidateQueries({ queryKey: ['dashboard', 'analytics'] });
         queryClient.invalidateQueries({ queryKey: ['dashboard', 'activity'] });
-        
+
         toast.success('Property updated successfully!');
         navigate('/admin/properties');
       } else {
@@ -224,8 +224,16 @@ export const EditProperty: React.FC = () => {
     'Outdoor Kitchen', 'Patio', 'Deck', 'Terrace', 'Roof Terrace', 'Storage Room',
     'Maid\'s Quarters', 'Servant Quarters', 'Guest House', 'Garage', 'Carport',
     'Driveway', 'Fence', 'Gate', 'Electric Gate', 'Remote Gate', 'Water Feature',
-    'Fountain', 'Pond', 'Gazebo', 'Pergola', 'Shed', 'Workshop'
-  ];
+    'Fountain', 'Pond', 'Gazebo', 'Pergola', 'Shed', 'Workshop',
+    // New amenities added
+    'Manicured Garden', 'Jogging/Walking Track', 'Children\'s Play Area', 'Toddler\'s Play Area',
+    'Daycare Centre', 'Artcaffe', 'Convenience Store', 'Steam/Sauna - Gents',
+    'Steam/Sauna - Ladies', 'Fully Equipped Gym', 'Yoga/Aerobics/Dance Hall',
+    'Amphitheatre - Open to Sky', 'Pool Deck', 'Viewing Deck', 'Heated Infinity Pool',
+    'Children\'s Pool', 'Meeting Rooms', 'Management Office', 'Meeting Nooks',
+    'Social Hall Opening to Pool Deck', 'Social Hall Kitchen', 'Communal Restrooms',
+    'Indoor Games Area', 'Putting Green', 'Eastern Tower', 'Movie Theatre'
+  ].sort(); // Sort alphabetically for better UX
 
   if (isLoading) {
     return (
@@ -251,7 +259,7 @@ export const EditProperty: React.FC = () => {
         {/* Basic Information */}
         <div className="space-y-4">
           <h2 className="text-xl font-semibold border-b pb-2">Basic Information</h2>
-          
+
           <div>
             <Label htmlFor="title">Property Title *</Label>
             <Input
@@ -285,7 +293,8 @@ export const EditProperty: React.FC = () => {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="apartment">Apartment</SelectItem>
-                  <SelectItem value="house">Town house</SelectItem>
+                  <SelectItem value="house">Townhouses</SelectItem>
+                  <SelectItem value="villa">Villa</SelectItem>
                   <SelectItem value="airbnb">Airbnb</SelectItem>
                   <SelectItem value="commercial">Commercial</SelectItem>
                   <SelectItem value="office">Office</SelectItem>
@@ -349,7 +358,7 @@ export const EditProperty: React.FC = () => {
         {/* Location */}
         <div className="space-y-4">
           <h2 className="text-xl font-semibold border-b pb-2">Location</h2>
-          
+
           <div>
             <Label htmlFor="address">Address *</Label>
             <Input
@@ -382,11 +391,11 @@ export const EditProperty: React.FC = () => {
             </div>
 
             <div>
-              <Label htmlFor="state">State/Region</Label>
+              <Label htmlFor="state">Suburb/Neighbourhood</Label>
               <Input
                 id="state"
                 {...register('state')}
-                placeholder="State or region"
+                placeholder="Suburb or neighbourhood"
               />
             </div>
 
@@ -414,7 +423,7 @@ export const EditProperty: React.FC = () => {
         {/* Property Details */}
         <div className="space-y-4">
           <h2 className="text-xl font-semibold border-b pb-2">Property Details</h2>
-          
+
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div>
               <Label htmlFor="bedrooms">Bedrooms *</Label>
@@ -458,7 +467,7 @@ export const EditProperty: React.FC = () => {
         {/* Pricing */}
         <div className="space-y-4">
           <h2 className="text-xl font-semibold border-b pb-2">Pricing</h2>
-          
+
           <div className="flex items-center space-x-4">
             <div className="flex items-center space-x-2">
               <Checkbox
@@ -556,7 +565,7 @@ export const EditProperty: React.FC = () => {
         {/* Images */}
         <div className="space-y-4">
           <h2 className="text-xl font-semibold border-b pb-2">Images</h2>
-          
+
           <div>
             <Label htmlFor="main_image">Update Main Image (optional)</Label>
             <div className="mt-2">
@@ -615,7 +624,25 @@ export const EditProperty: React.FC = () => {
 
         {/* Amenities */}
         <div className="space-y-4">
-          <h2 className="text-xl font-semibold border-b pb-2">Amenities</h2>
+          <div className="flex items-center justify-between border-b pb-2">
+            <h2 className="text-xl font-semibold">Amenities</h2>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                const currentAmenities = watch('amenities') || [];
+                // If all are selected, deselect all. Otherwise, select all.
+                if (currentAmenities.length === availableAmenities.length) {
+                  setValue('amenities', [] as any); // Cast to any to avoid type complaints if type definition is strict
+                } else {
+                  setValue('amenities', [...availableAmenities] as any);
+                }
+              }}
+            >
+              {(watch('amenities') || []).length === availableAmenities.length ? 'Deselect All' : 'Select All'}
+            </Button>
+          </div>
           <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
             {availableAmenities.map((amenity) => (
               <div key={amenity} className="flex items-center space-x-2">

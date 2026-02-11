@@ -65,7 +65,9 @@ class PropertySerializer(serializers.ModelSerializer):
     def get_area(self, obj):
         """Return formatted area string"""
         if obj.square_feet:
-            return f"{obj.square_feet:,} sqft"
+            # Convert square feet to square meters (1 sqft = 0.092903 sqm)
+            square_meters = obj.square_feet * 0.092903
+            return f"{square_meters:,.0f} sqm"
         return "N/A"
     
     def get_type(self, obj):
