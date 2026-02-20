@@ -118,27 +118,6 @@ All colors MUST be HSL.
     overflow-x: hidden;
     width: 100%;
   }
-
-  /* Hide scrollbars globally */
-  *::-webkit-scrollbar {
-    display: none !important;
-    width: 0 !important;
-    height: 0 !important;
-  }
-
-  * {
-    scrollbar-width: none !important;
-    -ms-overflow-style: none !important;
-  }
-
-  /* Target specific scrollable elements */
-  .overflow-y-auto::-webkit-scrollbar,
-  .overflow-x-auto::-webkit-scrollbar,
-  .overflow-auto::-webkit-scrollbar {
-    display: none !important;
-    width: 0 !important;
-    height: 0 !important;
-  }
 }
 
 @layer utilities {
@@ -161,22 +140,12 @@ All colors MUST be HSL.
   }
 
   .scrollbar-hide {
-    -ms-overflow-style: none !important;  /* Internet Explorer 10+ */
-    scrollbar-width: none !important;  /* Firefox */
+    -ms-overflow-style: none;  /* Internet Explorer 10+ */
+    scrollbar-width: none;  /* Firefox */
   }
   
   .scrollbar-hide::-webkit-scrollbar {
-    display: none !important;  /* Safari and Chrome */
-  }
-
-  /* Additional global scrollbar hiding */
-  .overflow-y-auto::-webkit-scrollbar {
-    display: none !important;
-  }
-
-  .overflow-y-auto {
-    scrollbar-width: none !important;
-    -ms-overflow-style: none !important;
+    display: none;  /* Safari and Chrome */
   }
 
   @keyframes fade-in {

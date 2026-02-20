@@ -212,7 +212,7 @@ export const DashboardLayout: React.FC = () => {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 lg:ml-64 flex flex-col bg-gradient-to-br from-blue-50/40 via-blue-50/30 to-gray-50/50">
+      <main className="flex-1 lg:ml-64 flex flex-col overflow-hidden bg-gradient-to-br from-blue-50/40 via-blue-50/30 to-gray-50/50">
         {/* Top Header Bar */}
         <div className="sticky top-0 z-20 bg-gradient-to-r from-blue-50/70 via-blue-100/40 to-blue-50/70 backdrop-blur-sm border-b border-blue-200/60 px-4 sm:px-6 lg:px-8 py-3 lg:py-4 shadow-sm">
           <div className="flex items-center justify-between lg:justify-end gap-4">
