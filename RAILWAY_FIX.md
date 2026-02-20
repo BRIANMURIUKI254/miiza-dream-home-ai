@@ -46,6 +46,8 @@ Add the Railway domain to `ALLOWED_HOSTS` in your Railway environment variables.
      https://your-frontend-domain.com,https://www.your-frontend-domain.com
      ```
 
+
+,
 5. **Redeploy**
    - After adding/updating variables, Railway will automatically redeploy
    - Or manually trigger a redeploy if needed
