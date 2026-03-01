@@ -53,6 +53,7 @@ export const EditProperty: React.FC = () => {
   const status = watch('status');
   const isForSale = watch('is_for_sale');
   const isForRent = watch('is_for_rent');
+  const isFeatured = watch('featured');
   const [isAirbnb, setIsAirbnb] = useState(false);
   const [cities, setCities] = useState<string[]>([]);
   const [loadingCities, setLoadingCities] = useState(true);
@@ -501,7 +502,8 @@ export const EditProperty: React.FC = () => {
             <div className="flex items-center space-x-2">
               <Checkbox
                 id="featured"
-                {...register('featured')}
+                checked={isFeatured}
+                onCheckedChange={(checked) => setValue('featured', checked as boolean)}
               />
               <Label htmlFor="featured">Featured</Label>
             </div>

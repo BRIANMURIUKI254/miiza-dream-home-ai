@@ -303,7 +303,19 @@ const PropertiesPage = () => {
     const fetchProperties = async () => {
       try {
         setLoading(true);
-        const fetchedProperties = await propertiesApi.getAll();
+        
+        // Check if we should show only featured properties
+        const featuredParam = searchParams.get("featured");
+        let fetchedProperties;
+        
+        if (featuredParam === "true") {
+          // Fetch only featured properties
+          fetchedProperties = await propertiesApi.getFeatured();
+        } else {
+          // Fetch all properties
+          fetchedProperties = await propertiesApi.getAll();
+        }
+        
         // Debug: Check first property's image data
         if (fetchedProperties.length > 0 && process.env.NODE_ENV === 'development') {
           const firstProp = fetchedProperties[0];
@@ -347,7 +359,7 @@ const PropertiesPage = () => {
     };
 
     fetchProperties();
-  }, []);
+  }, [searchParams]);
 
   // Handle image carousel
   const nextImage = (propertyId: number) => {
@@ -952,10 +964,16 @@ const PropertiesPage = () => {
         <div className="container mx-auto px-4">
           <div className="text-center mb-8">
             <h1 className="text-4xl md:text-5xl font-bold mb-4">
-              Find Your Perfect Property
+              {searchParams.get("featured") === "true" 
+                ? "Featured Properties" 
+                : "Find Your Perfect Property"
+              }
             </h1>
             <p className="text-xl text-blue-100 max-w-2xl mx-auto">
-              Discover premium properties across Nairobi with our advanced search and filter system
+              {searchParams.get("featured") === "true"
+                ? "Discover our handpicked selection of premium featured properties"
+                : "Discover premium properties across Nairobi with our advanced search and filter system"
+              }
             </p>
           </div>
 

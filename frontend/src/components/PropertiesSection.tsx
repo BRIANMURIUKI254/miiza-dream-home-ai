@@ -12,7 +12,7 @@ const PropertiesSection = () => {
   // Use React Query for fetching featured properties with proper cache management
   const { data: properties = [], isLoading, error } = useQuery({
     queryKey: ['featured', 'properties'],
-    queryFn: () => propertiesApi.getFeatured(12),
+    queryFn: () => propertiesApi.getFeatured(8), // Limit to 8 properties
     staleTime: 5 * 60 * 1000, // 5 minutes
     refetchOnWindowFocus: false,
     refetchOnMount: true, // Refetch when component mounts
@@ -44,13 +44,20 @@ const PropertiesSection = () => {
             Discover our handpicked selection of premium properties
           </p>
           {properties.length > 0 && (
-            <Button
-              onClick={() => navigate("/properties")}
-              variant="outline"
-              className="mt-4"
-            >
-              View All Properties
-            </Button>
+            <div className="flex gap-4 justify-center mt-4">
+              <Button
+                onClick={() => navigate("/properties?featured=true")}
+                variant="outline"
+              >
+                View All Featured Properties
+              </Button>
+              <Button
+                onClick={() => navigate("/properties")}
+                variant="default"
+              >
+                View All Properties
+              </Button>
+            </div>
           )}
         </motion.div>
 
