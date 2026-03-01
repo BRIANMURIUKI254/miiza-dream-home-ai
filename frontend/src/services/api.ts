@@ -246,13 +246,19 @@ export const propertiesApi = {
    */
   getCities: async (): Promise<string[]> => {
     try {
-      const properties = await propertiesApi.getAll();
-      // Filter out null/undefined/empty cities and get unique sorted list
-      const cities = [...new Set(properties.map(p => p.city).filter(city => city && city.trim() !== ''))].sort();
-      return cities;
+      const cities = await fetchAPI<string[]>('/properties/cities/');
+      return Array.isArray(cities) ? cities : [];
     } catch (error) {
       console.error('Error fetching cities:', error);
-      return [];
+      // Fallback to client-side extraction if endpoint fails
+      try {
+        const properties = await propertiesApi.getAll();
+        const fallbackCities = [...new Set(properties.map(p => p.city).filter(city => city && city.trim() !== ''))].sort();
+        return fallbackCities;
+      } catch (fallbackError) {
+        console.error('Fallback also failed:', fallbackError);
+        return [];
+      }
     }
   },
 
@@ -261,13 +267,19 @@ export const propertiesApi = {
    */
   getSuburbs: async (): Promise<string[]> => {
     try {
-      const properties = await propertiesApi.getAll();
-      // Filter out null/undefined/empty state (suburb/neighbourhood) values and get unique sorted list
-      const suburbs = [...new Set(properties.map(p => p.address?.split(',')[0] || (p as any).state).filter(suburb => suburb && suburb.trim() !== ''))].sort();
-      return suburbs;
+      const suburbs = await fetchAPI<string[]>('/properties/suburbs/');
+      return Array.isArray(suburbs) ? suburbs : [];
     } catch (error) {
       console.error('Error fetching suburbs:', error);
-      return [];
+      // Fallback to client-side extraction if endpoint fails
+      try {
+        const properties = await propertiesApi.getAll();
+        const fallbackSuburbs = [...new Set(properties.map(p => p.address?.split(',')[0] || (p as any).state).filter(suburb => suburb && suburb.trim() !== ''))].sort();
+        return fallbackSuburbs;
+      } catch (fallbackError) {
+        console.error('Fallback also failed:', fallbackError);
+        return [];
+      }
     }
   },
 
