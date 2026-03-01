@@ -186,6 +186,42 @@ class PropertyViewSet(viewsets.ModelViewSet):
         properties = self.get_queryset().filter(city__iexact=city)
         serializer = PropertyListSerializer(properties, many=True)
         return Response(serializer.data)
+    
+    @action(detail=False, methods=['get'])
+    def cities(self, request):
+        """Get unique cities from all properties"""
+        cities = list(Property.objects
+                      .filter(city__isnull=False)
+                      .exclude(city__exact='')
+                      .values_list('city', flat=True)
+                      .distinct()
+                      .order_by('city'))
+        return Response(cities)
+    
+    @action(detail=False, methods=['get'])
+    def suburbs(self, request):
+        """Get unique suburbs/neighbourhoods from all properties"""
+        suburbs = set()
+        
+        # Get suburbs from state field
+        state_suburbs = Property.objects.filter(
+            state__isnull=False
+        ).exclude(state__exact='').values_list('state', flat=True).distinct()
+        suburbs.update(state_suburbs)
+        
+        # Get suburbs from address field (take first part before comma)
+        for property in Property.objects.filter(
+            address__isnull=False
+        ).exclude(address__exact=''):
+            if property.address:
+                # Extract suburb from address (usually first part before comma)
+                suburb = property.address.split(',')[0].strip()
+                if suburb:
+                    suburbs.add(suburb)
+        
+        # Convert to sorted list
+        sorted_suburbs = sorted(list(suburbs))
+        return Response(sorted_suburbs)
 
 
 @api_view(['GET'])
