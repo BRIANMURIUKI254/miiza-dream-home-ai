@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQuery } from '@tanstack/react-query';
 import PropertyCard from "./PropertyCard";
 import { motion } from "framer-motion";
 import { propertiesApi, getPropertyImageUrl, formatPropertyPrice, type Property } from "@/services/api";
@@ -8,27 +8,15 @@ import { Button } from "@/components/ui/button";
 
 const PropertiesSection = () => {
   const navigate = useNavigate();
-  const [properties, setProperties] = useState<Property[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const fetchFeaturedProperties = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-        const featuredProperties = await propertiesApi.getFeatured(12);
-        setProperties(featuredProperties);
-      } catch (err) {
-        console.error("Error fetching featured properties:", err);
-        setError(err instanceof Error ? err.message : "Failed to load properties");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchFeaturedProperties();
-  }, []);
+  // Use React Query for fetching featured properties with proper cache management
+  const { data: properties = [], isLoading, error } = useQuery({
+    queryKey: ['featured', 'properties'],
+    queryFn: () => propertiesApi.getFeatured(12),
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    refetchOnWindowFocus: false,
+    refetchOnMount: true, // Refetch when component mounts
+  });
   const containerVariants = {
     hidden: { opacity: 0 },
     visible: {
@@ -66,7 +54,7 @@ const PropertiesSection = () => {
           )}
         </motion.div>
 
-        {loading ? (
+        {isLoading ? (
           <div className="flex justify-center items-center py-12">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
           </div>

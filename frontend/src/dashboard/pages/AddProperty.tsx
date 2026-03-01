@@ -12,6 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
+import { useFeaturedProperties } from '@/hooks/useFeaturedProperties';
 
 interface PropertyFormData {
   title: string;
@@ -40,6 +41,7 @@ interface PropertyFormData {
 export const AddProperty: React.FC = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { invalidateFeaturedProperties } = useFeaturedProperties();
   const [mainImage, setMainImage] = useState<File | null>(null);
   const [mainImagePreview, setMainImagePreview] = useState<string | null>(null);
   const [images, setImages] = useState<File[]>([]);
@@ -217,6 +219,9 @@ export const AddProperty: React.FC = () => {
         queryClient.invalidateQueries({ queryKey: ['dashboard', 'stats'] });
         queryClient.invalidateQueries({ queryKey: ['dashboard', 'analytics'] });
         queryClient.invalidateQueries({ queryKey: ['dashboard', 'activity'] });
+        
+        // Invalidate featured properties cache to refresh the featured section
+        invalidateFeaturedProperties();
 
         toast.success('Property created successfully!');
         // Redirect to properties list page

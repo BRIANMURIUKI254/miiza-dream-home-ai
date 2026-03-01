@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Checkbox } from '@/components/ui/checkbox';
 import { API_BASE_URL, DASHBOARD_API_BASE_URL } from '../../config/api';
 import { propertiesApi } from '@/services/api';
+import { useFeaturedProperties } from '@/hooks/useFeaturedProperties';
 
 interface PropertyFormData {
   title: string;
@@ -41,6 +42,7 @@ export const EditProperty: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { invalidateFeaturedProperties } = useFeaturedProperties();
   const [mainImage, setMainImage] = useState<File | null>(null);
   const [images, setImages] = useState<File[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -197,6 +199,9 @@ export const EditProperty: React.FC = () => {
         queryClient.invalidateQueries({ queryKey: ['dashboard', 'stats'] });
         queryClient.invalidateQueries({ queryKey: ['dashboard', 'analytics'] });
         queryClient.invalidateQueries({ queryKey: ['dashboard', 'activity'] });
+        
+        // Invalidate featured properties cache to refresh the featured section
+        invalidateFeaturedProperties();
 
         toast.success('Property updated successfully!');
         navigate('/admin/properties');
