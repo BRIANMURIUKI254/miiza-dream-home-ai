@@ -128,6 +128,71 @@ ${property.property_type === 'traditional_home' ? 'This traditional home offers 
 Don't miss this opportunity to ${property.type === 'sale' ? 'own' : 'rent'} this outstanding property in ${property.location}.`;
 };
 
+// Function to deduplicate amenities by mapping similar terms to canonical forms
+const deduplicateAmenities = (amenities: string[]): string[] => {
+  const amenityMap: Record<string, string> = {
+    // Pool variations
+    'pool': 'Pool',
+    'swimming pool': 'Pool',
+    'swimming': 'Pool',
+    'swimming area': 'Pool',
+    
+    // Internet/WiFi variations
+    'wifi': 'WiFi',
+    'wi-fi': 'WiFi',
+    'internet': 'WiFi',
+    'high-speed internet': 'WiFi',
+    'broadband': 'WiFi',
+    'wireless': 'WiFi',
+    
+    // Gym variations
+    'gym': 'Gym',
+    'fitness': 'Gym',
+    'fitness center': 'Gym',
+    'gymnasium': 'Gym',
+    'workout': 'Gym',
+    'exercise': 'Gym',
+    
+    // Security variations
+    'security': 'Security',
+    '24/7 security': 'Security',
+    'security guard': 'Security',
+    'cctv': 'Security',
+    'surveillance': 'Security',
+    
+    // Parking variations
+    'parking': 'Parking',
+    'car park': 'Parking',
+    'garage': 'Parking',
+    'carport': 'Parking',
+    
+    // Other common duplicates
+    'air conditioning': 'Air Conditioning',
+    'ac': 'Air Conditioning',
+    'aircon': 'Air Conditioning',
+    'furnished': 'Furnished',
+    'fully furnished': 'Furnished',
+    'pet friendly': 'Pet-friendly',
+    'pet-friendly': 'Pet-friendly',
+    'pets allowed': 'Pet-friendly',
+  };
+
+  const normalizedAmenities: string[] = [];
+  const seen = new Set<string>();
+
+  amenities.forEach(amenity => {
+    const normalized = amenity.toLowerCase().trim();
+    const canonical = amenityMap[normalized] || amenity;
+    
+    if (!seen.has(canonical)) {
+      seen.add(canonical);
+      normalizedAmenities.push(canonical);
+    }
+  });
+
+  return normalizedAmenities;
+};
+
 // Generate features based on property type and amenities
 const generateFeatures = (property: BackendProperty) => {
   const featureMap: Record<string, { icon: any; label: string }> = {
@@ -147,9 +212,12 @@ const generateFeatures = (property: BackendProperty) => {
 
   const features: Array<{ icon: any; label: string }> = [];
 
+  // Deduplicate amenities first
+  const dedupedAmenities = deduplicateAmenities(property.amenities || []);
+
   // Add amenities from backend
-  if (property.amenities && Array.isArray(property.amenities)) {
-    property.amenities.forEach((amenity: string) => {
+  if (dedupedAmenities.length > 0) {
+    dedupedAmenities.forEach((amenity: string) => {
       if (featureMap[amenity]) {
         features.push(featureMap[amenity]);
       } else {
@@ -159,10 +227,10 @@ const generateFeatures = (property: BackendProperty) => {
   }
 
   // Add basic features if not already included
-  if (!property.amenities?.includes('Security')) {
+  if (!dedupedAmenities.includes('Security')) {
     features.push({ icon: Shield, label: "24/7 Security" });
   }
-  if (!property.amenities?.includes('WiFi')) {
+  if (!dedupedAmenities.includes('WiFi')) {
     features.push({ icon: Wifi, label: "High-Speed WiFi" });
   }
 

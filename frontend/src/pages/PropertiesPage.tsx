@@ -178,6 +178,71 @@ const amenities = [
   "Pet-friendly", "Air Conditioning", "Furnished", "WiFi"
 ];
 
+// Function to deduplicate amenities by mapping similar terms to canonical forms
+const deduplicateAmenities = (amenities: string[]): string[] => {
+  const amenityMap: Record<string, string> = {
+    // Pool variations
+    'pool': 'Pool',
+    'swimming pool': 'Pool',
+    'swimming': 'Pool',
+    'swimming area': 'Pool',
+    
+    // Internet/WiFi variations
+    'wifi': 'WiFi',
+    'wi-fi': 'WiFi',
+    'internet': 'WiFi',
+    'high-speed internet': 'WiFi',
+    'broadband': 'WiFi',
+    'wireless': 'WiFi',
+    
+    // Gym variations
+    'gym': 'Gym',
+    'fitness': 'Gym',
+    'fitness center': 'Gym',
+    'gymnasium': 'Gym',
+    'workout': 'Gym',
+    'exercise': 'Gym',
+    
+    // Security variations
+    'security': 'Security',
+    '24/7 security': 'Security',
+    'security guard': 'Security',
+    'cctv': 'Security',
+    'surveillance': 'Security',
+    
+    // Parking variations
+    'parking': 'Parking',
+    'car park': 'Parking',
+    'garage': 'Parking',
+    'carport': 'Parking',
+    
+    // Other common duplicates
+    'air conditioning': 'Air Conditioning',
+    'ac': 'Air Conditioning',
+    'aircon': 'Air Conditioning',
+    'furnished': 'Furnished',
+    'fully furnished': 'Furnished',
+    'pet friendly': 'Pet-friendly',
+    'pet-friendly': 'Pet-friendly',
+    'pets allowed': 'Pet-friendly',
+  };
+
+  const normalizedAmenities: string[] = [];
+  const seen = new Set<string>();
+
+  amenities.forEach(amenity => {
+    const normalized = amenity.toLowerCase().trim();
+    const canonical = amenityMap[normalized] || amenity;
+    
+    if (!seen.has(canonical)) {
+      seen.add(canonical);
+      normalizedAmenities.push(canonical);
+    }
+  });
+
+  return normalizedAmenities;
+};
+
 const PropertiesPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -669,9 +734,9 @@ const PropertiesPage = () => {
             // Search in development_type
             const developmentTypeMatch = property.development_type?.toLowerCase().includes(searchLower) || false;
 
-            // Search in amenities (array of strings)
+            // Search in amenities (array of strings) - use deduplicated amenities for better matching
             const amenitiesMatch = property.amenities && Array.isArray(property.amenities)
-              ? property.amenities.some((amenity: string) =>
+              ? deduplicateAmenities(property.amenities).some((amenity: string) =>
                 amenity.toLowerCase().includes(searchLower)
               )
               : false;

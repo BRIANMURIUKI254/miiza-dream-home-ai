@@ -432,6 +432,11 @@ export function getPropertyImageUrl(property: Property, index: number = 0): stri
 export function formatPropertyPrice(property: Property): string {
   // Use display_price if available (pre-formatted by backend)
   if (property.display_price) {
+    // Check if display_price already has commas, if not, add them
+    if (property.display_price.match(/\d{4,}/)) {
+      // Find numbers with 4+ digits and add commas
+      return property.display_price.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    }
     return property.display_price;
   }
 

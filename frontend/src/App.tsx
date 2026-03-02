@@ -3,62 +3,71 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { Suspense, lazy } from "react";
 import Chatbot from "@/components/Chatbot";
 import QuickActions from "@/components/QuickActions";
-import Index from "./pages/Index";
-import PropertiesPage from "./pages/PropertiesPage";
-import PropertiesRentPage from "./pages/PropertiesRentPage";
-import PropertiesBuyPage from "./pages/PropertiesBuyPage";
-import PropertiesSellPage from "./pages/PropertiesSellPage";
-import PropertyDetailsPage from "./pages/PropertyDetailsPage";
-import AboutPage from "./pages/AboutPage";
-import ContactPage from "./pages/ContactPage";
-import CareersPage from "./pages/CareersPage";
-import JobDetails from "./pages/JobDetails";
-import ArticlesPage from "./pages/ArticlesPage";
-import NewsArticlesPage from "./pages/news/ArticlesPage";
-import SingleArticle from "./pages/news/SingleArticle";
-import LegalPage from "./pages/LegalPage";
-import AnnouncementsPage from "./pages/AnnouncementsPage";
-import FAQPage from "./pages/FAQPage";
-import EventsPage from "./pages/EventsPage";
-import HelpCenterPage from "./pages/HelpCenterPage";
-import PageView from "./pages/PageView";
-import NotFound from "./pages/NotFound";
-import PropertySalesPage from "./pages/services/PropertySalesPage";
-import PropertyRentalsPage from "./pages/services/PropertyRentalsPage";
-import PropertyManagementPage from "./pages/services/PropertyManagementPage";
-import RealEstateMarketingPage from "./pages/services/RealEstateMarketingPage";
-import TenantPlacementPage from "./pages/services/TenantPlacementPage";
-import PropertyAdvisoryPage from "./pages/services/PropertyAdvisoryPage";
+import PageLoader from "@/components/ui/page-loader";
+import PerformanceMonitor from "@/components/ui/performance-monitor";
+
+// Lazy loaded components
+const Index = lazy(() => import("./pages/Index"));
+const PropertiesPage = lazy(() => import("./pages/PropertiesPage"));
+const PropertiesRentPage = lazy(() => import("./pages/PropertiesRentPage"));
+const PropertiesBuyPage = lazy(() => import("./pages/PropertiesBuyPage"));
+const PropertiesSellPage = lazy(() => import("./pages/PropertiesSellPage"));
+const PropertyDetailsPage = lazy(() => import("./pages/PropertyDetailsPage"));
+const AboutPage = lazy(() => import("./pages/AboutPage"));
+const ContactPage = lazy(() => import("./pages/ContactPage"));
+const CareersPage = lazy(() => import("./pages/CareersPage"));
+const JobDetails = lazy(() => import("./pages/JobDetails"));
+const ArticlesPage = lazy(() => import("./pages/ArticlesPage"));
+const NewsArticlesPage = lazy(() => import("./pages/news/ArticlesPage"));
+const SingleArticle = lazy(() => import("./pages/news/SingleArticle"));
+const LegalPage = lazy(() => import("./pages/LegalPage"));
+const AnnouncementsPage = lazy(() => import("./pages/AnnouncementsPage"));
+const FAQPage = lazy(() => import("./pages/FAQPage"));
+const EventsPage = lazy(() => import("./pages/EventsPage"));
+const HelpCenterPage = lazy(() => import("./pages/HelpCenterPage"));
+const PageView = lazy(() => import("./pages/PageView"));
+const NotFound = lazy(() => import("./pages/NotFound"));
+
+// Service Pages
+const PropertySalesPage = lazy(() => import("./pages/services/PropertySalesPage"));
+const PropertyRentalsPage = lazy(() => import("./pages/services/PropertyRentalsPage"));
+const PropertyManagementPage = lazy(() => import("./pages/services/PropertyManagementPage"));
+const RealEstateMarketingPage = lazy(() => import("./pages/services/RealEstateMarketingPage"));
+const TenantPlacementPage = lazy(() => import("./pages/services/TenantPlacementPage"));
+const PropertyAdvisoryPage = lazy(() => import("./pages/services/PropertyAdvisoryPage"));
+
+// Dashboard components
 import { AuthProvider } from "./dashboard/hooks/useAuth";
 import { AuthGuard } from "./dashboard/components/AuthGuard";
 import { DashboardLayout } from "./dashboard/components/DashboardLayout";
-import { Login } from "./dashboard/pages/Login";
-import { Dashboard } from "./dashboard/pages/Dashboard";
-import { Analytics } from "./dashboard/pages/Analytics";
-import { DashboardProperties } from "./dashboard/pages/DashboardProperties";
-import { DashboardUsers } from "./dashboard/pages/DashboardUsers";
-import { AddProperty } from "./dashboard/pages/AddProperty";
-import { ViewPendingViewings } from "./dashboard/pages/ViewPendingViewings";
-import { ManageAgents } from "./dashboard/pages/ManageAgents";
-import { ViewContacts } from "./dashboard/pages/ViewContacts";
-import { EditProperty } from "./dashboard/pages/EditProperty";
-import { AddUser } from "./dashboard/pages/AddUser";
-import { EditUser } from "./dashboard/pages/EditUser";
-import { ChangePassword } from "./dashboard/pages/ChangePassword";
-import { ManagePages } from "./dashboard/pages/ManagePages";
-import { AddPage } from "./dashboard/pages/AddPage";
-import { EditPage } from "./dashboard/pages/EditPage";
-import { AddArticle } from "./dashboard/pages/AddArticle";
-import { EditArticle } from "./dashboard/pages/EditArticle";
-import { AgentDashboard } from "./dashboard/pages/AgentDashboard";
-import { ManageCareers } from "./dashboard/pages/ManageCareers";
-import { ManageArticles } from "./dashboard/pages/ManageArticles";
-import { ManageLegal } from "./dashboard/pages/ManageLegal";
-import { ManageAnnouncements } from "./dashboard/pages/ManageAnnouncements";
-import { ManageTestimonials } from "./dashboard/pages/ManageTestimonials";
-import { ManageEvents } from "./dashboard/pages/ManageEvents";
+const Login = lazy(() => import("./dashboard/pages/Login").then(module => ({ default: module.Login })));
+const Dashboard = lazy(() => import("./dashboard/pages/Dashboard").then(module => ({ default: module.Dashboard })));
+const Analytics = lazy(() => import("./dashboard/pages/Analytics").then(module => ({ default: module.Analytics })));
+const DashboardProperties = lazy(() => import("./dashboard/pages/DashboardProperties").then(module => ({ default: module.DashboardProperties })));
+const DashboardUsers = lazy(() => import("./dashboard/pages/DashboardUsers").then(module => ({ default: module.DashboardUsers })));
+const AddProperty = lazy(() => import("./dashboard/pages/AddProperty").then(module => ({ default: module.AddProperty })));
+const ViewPendingViewings = lazy(() => import("./dashboard/pages/ViewPendingViewings").then(module => ({ default: module.ViewPendingViewings })));
+const ManageAgents = lazy(() => import("./dashboard/pages/ManageAgents").then(module => ({ default: module.ManageAgents })));
+const ViewContacts = lazy(() => import("./dashboard/pages/ViewContacts").then(module => ({ default: module.ViewContacts })));
+const EditProperty = lazy(() => import("./dashboard/pages/EditProperty").then(module => ({ default: module.EditProperty })));
+const AddUser = lazy(() => import("./dashboard/pages/AddUser").then(module => ({ default: module.AddUser })));
+const EditUser = lazy(() => import("./dashboard/pages/EditUser").then(module => ({ default: module.EditUser })));
+const ChangePassword = lazy(() => import("./dashboard/pages/ChangePassword").then(module => ({ default: module.ChangePassword })));
+const ManagePages = lazy(() => import("./dashboard/pages/ManagePages").then(module => ({ default: module.ManagePages })));
+const AddPage = lazy(() => import("./dashboard/pages/AddPage").then(module => ({ default: module.AddPage })));
+const EditPage = lazy(() => import("./dashboard/pages/EditPage").then(module => ({ default: module.EditPage })));
+const AddArticle = lazy(() => import("./dashboard/pages/AddArticle").then(module => ({ default: module.AddArticle })));
+const EditArticle = lazy(() => import("./dashboard/pages/EditArticle").then(module => ({ default: module.EditArticle })));
+const AgentDashboard = lazy(() => import("./dashboard/pages/AgentDashboard").then(module => ({ default: module.AgentDashboard })));
+const ManageCareers = lazy(() => import("./dashboard/pages/ManageCareers").then(module => ({ default: module.ManageCareers })));
+const ManageArticles = lazy(() => import("./dashboard/pages/ManageArticles").then(module => ({ default: module.ManageArticles })));
+const ManageLegal = lazy(() => import("./dashboard/pages/ManageLegal").then(module => ({ default: module.ManageLegal })));
+const ManageAnnouncements = lazy(() => import("./dashboard/pages/ManageAnnouncements").then(module => ({ default: module.ManageAnnouncements })));
+const ManageTestimonials = lazy(() => import("./dashboard/pages/ManageTestimonials").then(module => ({ default: module.ManageTestimonials })));
+const ManageEvents = lazy(() => import("./dashboard/pages/ManageEvents").then(module => ({ default: module.ManageEvents })));
 
 const queryClient = new QueryClient();
 
@@ -70,43 +79,43 @@ const AppContent = () => {
   return (
     <>
       <Routes>
-        <Route path="/" element={<Index />} />
-        <Route path="/properties" element={<PropertiesPage />} />
-        <Route path="/properties/rent" element={<PropertiesRentPage />} />
-        <Route path="/properties/buy" element={<PropertiesBuyPage />} />
-        <Route path="/properties/sell" element={<PropertiesSellPage />} />
-        <Route path="/property/:id" element={<PropertyDetailsPage />} />
-        <Route path="/about" element={<AboutPage />} />
-        <Route path="/contact" element={<ContactPage />} />
-        <Route path="/careers" element={<CareersPage />} />
-        <Route path="/careers/job/:id" element={<JobDetails />} />
-        <Route path="/articles" element={<NewsArticlesPage />} />
-        <Route path="/articles/:slug" element={<SingleArticle />} />
-        <Route path="/articles-old" element={<ArticlesPage />} />
-        <Route path="/legal" element={<LegalPage />} />
-        <Route path="/announcements" element={<AnnouncementsPage />} />
-        <Route path="/faq" element={<FAQPage />} />
-        <Route path="/events" element={<EventsPage />} />
-        <Route path="/help-center" element={<HelpCenterPage />} />
-        <Route path="/page/:slug" element={<PageView />} />
+        <Route path="/" element={<Suspense fallback={<PageLoader />}><Index /></Suspense>} />
+        <Route path="/properties" element={<Suspense fallback={<PageLoader />}><PropertiesPage /></Suspense>} />
+        <Route path="/properties/rent" element={<Suspense fallback={<PageLoader />}><PropertiesRentPage /></Suspense>} />
+        <Route path="/properties/buy" element={<Suspense fallback={<PageLoader />}><PropertiesBuyPage /></Suspense>} />
+        <Route path="/properties/sell" element={<Suspense fallback={<PageLoader />}><PropertiesSellPage /></Suspense>} />
+        <Route path="/property/:id" element={<Suspense fallback={<PageLoader />}><PropertyDetailsPage /></Suspense>} />
+        <Route path="/about" element={<Suspense fallback={<PageLoader />}><AboutPage /></Suspense>} />
+        <Route path="/contact" element={<Suspense fallback={<PageLoader />}><ContactPage /></Suspense>} />
+        <Route path="/careers" element={<Suspense fallback={<PageLoader />}><CareersPage /></Suspense>} />
+        <Route path="/careers/job/:id" element={<Suspense fallback={<PageLoader />}><JobDetails /></Suspense>} />
+        <Route path="/articles" element={<Suspense fallback={<PageLoader />}><NewsArticlesPage /></Suspense>} />
+        <Route path="/articles/:slug" element={<Suspense fallback={<PageLoader />}><SingleArticle /></Suspense>} />
+        <Route path="/articles-old" element={<Suspense fallback={<PageLoader />}><ArticlesPage /></Suspense>} />
+        <Route path="/legal" element={<Suspense fallback={<PageLoader />}><LegalPage /></Suspense>} />
+        <Route path="/announcements" element={<Suspense fallback={<PageLoader />}><AnnouncementsPage /></Suspense>} />
+        <Route path="/faq" element={<Suspense fallback={<PageLoader />}><FAQPage /></Suspense>} />
+        <Route path="/events" element={<Suspense fallback={<PageLoader />}><EventsPage /></Suspense>} />
+        <Route path="/help-center" element={<Suspense fallback={<PageLoader />}><HelpCenterPage /></Suspense>} />
+        <Route path="/page/:slug" element={<Suspense fallback={<PageLoader />}><PageView /></Suspense>} />
 
         {/* Service Pages */}
-        <Route path="/services/sales" element={<PropertySalesPage />} />
-        <Route path="/services/rentals" element={<PropertyRentalsPage />} />
-        <Route path="/services/management" element={<PropertyManagementPage />} />
-        <Route path="/services/marketing" element={<RealEstateMarketingPage />} />
-        <Route path="/services/tenant-placement" element={<TenantPlacementPage />} />
-        <Route path="/services/advisory" element={<PropertyAdvisoryPage />} />
+        <Route path="/services/sales" element={<Suspense fallback={<PageLoader />}><PropertySalesPage /></Suspense>} />
+        <Route path="/services/rentals" element={<Suspense fallback={<PageLoader />}><PropertyRentalsPage /></Suspense>} />
+        <Route path="/services/management" element={<Suspense fallback={<PageLoader />}><PropertyManagementPage /></Suspense>} />
+        <Route path="/services/marketing" element={<Suspense fallback={<PageLoader />}><RealEstateMarketingPage /></Suspense>} />
+        <Route path="/services/tenant-placement" element={<Suspense fallback={<PageLoader />}><TenantPlacementPage /></Suspense>} />
+        <Route path="/services/advisory" element={<Suspense fallback={<PageLoader />}><PropertyAdvisoryPage /></Suspense>} />
 
         {/* Admin Login */}
-        <Route path="/admin/login" element={<Login />} />
+        <Route path="/admin/login" element={<Suspense fallback={<PageLoader />}><Login /></Suspense>} />
 
         {/* Change Password Route */}
         <Route
           path="/admin/change-password"
           element={
             <AuthGuard>
-              <ChangePassword />
+              <Suspense fallback={<PageLoader />}><ChangePassword /></Suspense>
             </AuthGuard>
           }
         />
@@ -120,35 +129,35 @@ const AppContent = () => {
             </AuthGuard>
           }
         >
-          <Route index element={<Dashboard />} />
-          <Route path="agent" element={<AgentDashboard />} />
-          <Route path="analytics" element={<Analytics />} />
-          <Route path="properties" element={<DashboardProperties />} />
-          <Route path="properties/add" element={<AddProperty />} />
-          <Route path="properties/edit/:id" element={<EditProperty />} />
-          <Route path="viewings" element={<ViewPendingViewings />} />
-          <Route path="agents" element={<ManageAgents />} />
-          <Route path="contacts" element={<ViewContacts />} />
-          <Route path="users" element={<DashboardUsers />} />
-          <Route path="users/add" element={<AddUser />} />
-          <Route path="users/edit/:id" element={<EditUser />} />
-          <Route path="pages" element={<ManagePages />} />
-          <Route path="pages/add" element={<AddPage />} />
-          <Route path="pages/edit/:id" element={<EditPage />} />
-          <Route path="careers" element={<ManageCareers />} />
-          <Route path="articles" element={<ManageArticles />} />
-          <Route path="articles/add" element={<AddArticle />} />
-          <Route path="articles/edit/:id" element={<EditArticle />} />
-          <Route path="legal" element={<ManageLegal />} />
-          <Route path="announcements" element={<ManageAnnouncements />} />
-          <Route path="testimonials" element={<ManageTestimonials />} />
-          <Route path="events" element={<ManageEvents />} />
+          <Route index element={<Suspense fallback={<PageLoader />}><Dashboard /></Suspense>} />
+          <Route path="agent" element={<Suspense fallback={<PageLoader />}><AgentDashboard /></Suspense>} />
+          <Route path="analytics" element={<Suspense fallback={<PageLoader />}><Analytics /></Suspense>} />
+          <Route path="properties" element={<Suspense fallback={<PageLoader />}><DashboardProperties /></Suspense>} />
+          <Route path="properties/add" element={<Suspense fallback={<PageLoader />}><AddProperty /></Suspense>} />
+          <Route path="properties/edit/:id" element={<Suspense fallback={<PageLoader />}><EditProperty /></Suspense>} />
+          <Route path="viewings" element={<Suspense fallback={<PageLoader />}><ViewPendingViewings /></Suspense>} />
+          <Route path="agents" element={<Suspense fallback={<PageLoader />}><ManageAgents /></Suspense>} />
+          <Route path="contacts" element={<Suspense fallback={<PageLoader />}><ViewContacts /></Suspense>} />
+          <Route path="users" element={<Suspense fallback={<PageLoader />}><DashboardUsers /></Suspense>} />
+          <Route path="users/add" element={<Suspense fallback={<PageLoader />}><AddUser /></Suspense>} />
+          <Route path="users/edit/:id" element={<Suspense fallback={<PageLoader />}><EditUser /></Suspense>} />
+          <Route path="pages" element={<Suspense fallback={<PageLoader />}><ManagePages /></Suspense>} />
+          <Route path="pages/add" element={<Suspense fallback={<PageLoader />}><AddPage /></Suspense>} />
+          <Route path="pages/edit/:id" element={<Suspense fallback={<PageLoader />}><EditPage /></Suspense>} />
+          <Route path="careers" element={<Suspense fallback={<PageLoader />}><ManageCareers /></Suspense>} />
+          <Route path="articles" element={<Suspense fallback={<PageLoader />}><ManageArticles /></Suspense>} />
+          <Route path="articles/add" element={<Suspense fallback={<PageLoader />}><AddArticle /></Suspense>} />
+          <Route path="articles/edit/:id" element={<Suspense fallback={<PageLoader />}><EditArticle /></Suspense>} />
+          <Route path="legal" element={<Suspense fallback={<PageLoader />}><ManageLegal /></Suspense>} />
+          <Route path="announcements" element={<Suspense fallback={<PageLoader />}><ManageAnnouncements /></Suspense>} />
+          <Route path="testimonials" element={<Suspense fallback={<PageLoader />}><ManageTestimonials /></Suspense>} />
+          <Route path="events" element={<Suspense fallback={<PageLoader />}><ManageEvents /></Suspense>} />
         </Route>
 
         {/* Redirect old dashboard routes to admin */}
         <Route path="/dashboard/*" element={<Navigate to="/admin" replace />} />
 
-        <Route path="*" element={<NotFound />} />
+        <Route path="*" element={<Suspense fallback={<PageLoader />}><NotFound /></Suspense>} />
       </Routes>
       {!isAdminRoute && (
         <>
@@ -173,6 +182,7 @@ const App = () => (
           }}
         >
           <AppContent />
+          <PerformanceMonitor />
         </BrowserRouter>
       </AuthProvider>
     </TooltipProvider>
