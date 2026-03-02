@@ -218,28 +218,7 @@ export const EditProperty: React.FC = () => {
   };
 
   const availableAmenities = [
-    'WiFi', 'Parking', 'Pool', 'Gym', 'Garden', 'Balcony', 'Air Conditioning',
-    'Security', 'Furnished', 'Pet-friendly', 'Elevator', 'Fireplace', 'Water Heater',
-    'Dishwasher', 'Microwave', 'Refrigerator', 'Washing Machine', 'Dryer', 'TV',
-    'Cable TV', 'Satellite TV', 'Internet', 'Telephone', 'Central Heating', 'Ceiling Fans',
-    'Walk-in Closet', 'Hardwood Floors', 'Carpet', 'Tile Floors', 'Marble Floors',
-    'Kitchen Island', 'Granite Countertops', 'Stainless Steel Appliances', 'Built-in Wardrobes',
-    'Study Room', 'Home Office', 'Playground', 'Tennis Court', 'Basketball Court',
-    'Swimming Pool', 'Jacuzzi', 'Sauna', 'Steam Room', 'Spa', 'Concierge', 'Doorman',
-    'Gated Community', '24/7 Security', 'CCTV', 'Alarm System', 'Intercom', 'Generator',
-    'Solar Power', 'Water Tank', 'Borehole', 'Landscaped Garden', 'Barbecue Area',
-    'Outdoor Kitchen', 'Patio', 'Deck', 'Terrace', 'Roof Terrace', 'Storage Room',
-    'Maid\'s Quarters', 'Servant Quarters', 'Guest House', 'Garage', 'Carport',
-    'Driveway', 'Fence', 'Gate', 'Electric Gate', 'Remote Gate', 'Water Feature',
-    'Fountain', 'Pond', 'Gazebo', 'Pergola', 'Shed', 'Workshop',
-    // New amenities added
-    'Manicured Garden', 'Jogging/Walking Track', 'Children\'s Play Area', 'Toddler\'s Play Area',
-    'Daycare Centre', 'Artcaffe', 'Convenience Store', 'Steam/Sauna - Gents',
-    'Steam/Sauna - Ladies', 'Fully Equipped Gym', 'Yoga/Aerobics/Dance Hall',
-    'Amphitheatre - Open to Sky', 'Pool Deck', 'Viewing Deck', 'Heated Infinity Pool',
-    'Children\'s Pool', 'Meeting Rooms', 'Management Office', 'Meeting Nooks',
-    'Social Hall Opening to Pool Deck', 'Social Hall Kitchen', 'Communal Restrooms',
-    'Indoor Games Area', 'Putting Green', 'Eastern Tower', 'Movie Theatre'
+    '24/7 Security', 'Air Conditioning', 'Alarm System', 'Amphitheatre - Open to Sky', 'Artcaffe', 'Balcony', 'Barbecue Area', 'Basketball Court', 'Borehole', 'Built-in Wardrobes', 'CCTV', 'Cable TV', 'Carport', 'Ceiling Fans', 'Central Heating', "Children's Play Area", "Children's Pool", 'Communal Restrooms', 'Concierge', 'Convenience Store', 'Daycare Centre', 'Deck', 'Dishwasher', 'Doorman', 'Driveway', 'Dryer', 'Eastern Tower', 'Electric Gate', 'Elevator', 'Fence', 'Fireplace', 'Fountain', 'Fully Equipped Gym', 'Furnished', 'Garage', 'Garden', 'Gated Community', 'Gazebo', 'Generator', 'Granite Countertops', 'Guest House', 'Hardwood Floors', 'Home Office', 'Indoor Games Area', 'Intercom', 'WiFi', 'Jacuzzi', 'Jogging/Walking Track', 'Kitchen Island', "Maid's Quarters", 'Management Office', 'Marble Floors', 'Meeting Nooks', 'Meeting Rooms', 'Microwave', 'Movie Theatre', 'Outdoor Kitchen', 'Parking', 'Patio', 'Pergola', 'Pet-friendly', 'Pond', 'Pool', 'Pool Deck', 'Putting Green', 'Refrigerator', 'Roof Terrace', 'Sauna', 'Social Hall Kitchen', 'Social Hall Opening to Pool Deck', 'Solar Power', 'Spa', 'Stainless Steel Appliances', 'Steam Room', 'Storage Room', 'Study Room', 'TV', 'Telephone', 'Tennis Court', 'Terrace', 'Tile Floors', 'Viewing Deck', 'Walk-in Closet', 'Washing Machine', 'Water Feature', 'Water Heater', 'Water Tank', 'Workshop', 'Yoga/Aerobics/Dance Hall'
   ].sort(); // Sort alphabetically for better UX
 
   if (isLoading) {
@@ -464,7 +443,6 @@ export const EditProperty: React.FC = () => {
               <Input
                 id="max_guests"
                 type="number"
-                disabled={!isAirbnb}
                 {...register('max_guests', { min: 1, valueAsNumber: true })}
               />
             </div>
