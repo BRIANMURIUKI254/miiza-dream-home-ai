@@ -54,6 +54,7 @@ export const EditProperty: React.FC = () => {
   const isForSale = watch('is_for_sale');
   const isForRent = watch('is_for_rent');
   const isFeatured = watch('featured');
+  const selectedAmenities = watch('amenities') || [];
   const [isAirbnb, setIsAirbnb] = useState(false);
   const [cities, setCities] = useState<string[]>([]);
   const [loadingCities, setLoadingCities] = useState(true);
@@ -638,16 +639,15 @@ export const EditProperty: React.FC = () => {
               variant="outline"
               size="sm"
               onClick={() => {
-                const currentAmenities = watch('amenities') || [];
                 // If all are selected, deselect all. Otherwise, select all.
-                if (currentAmenities.length === availableAmenities.length) {
+                if (selectedAmenities.length === availableAmenities.length) {
                   setValue('amenities', [] as any); // Cast to any to avoid type complaints if type definition is strict
                 } else {
                   setValue('amenities', [...availableAmenities] as any);
                 }
               }}
             >
-              {(watch('amenities') || []).length === availableAmenities.length ? 'Deselect All' : 'Select All'}
+              {selectedAmenities.length === availableAmenities.length ? 'Deselect All' : 'Select All'}
             </Button>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
@@ -655,12 +655,12 @@ export const EditProperty: React.FC = () => {
               <div key={amenity} className="flex items-center space-x-2">
                 <Checkbox
                   id={`amenity-${amenity}`}
+                  checked={selectedAmenities.includes(amenity)}
                   onCheckedChange={(checked) => {
-                    const currentAmenities = watch('amenities') || [];
                     if (checked) {
-                      setValue('amenities', [...currentAmenities, amenity]);
+                      setValue('amenities', [...selectedAmenities, amenity]);
                     } else {
-                      setValue('amenities', currentAmenities.filter((a) => a !== amenity));
+                      setValue('amenities', selectedAmenities.filter((a) => a !== amenity));
                     }
                   }}
                 />
