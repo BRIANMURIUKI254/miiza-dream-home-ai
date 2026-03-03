@@ -466,7 +466,7 @@ const PropertiesPage = () => {
   const handleCallAgent = (property: Property) => {
     toast.success(`Calling agent for "${property.title}"...`);
     // In a real app, this would initiate a phone call
-    window.open(`tel:+254797227734`, '_self');
+    window.open(`tel:+254717334422`, '_self');
   };
 
   const handleChatAgent = (property: Property) => {
@@ -595,7 +595,7 @@ const PropertiesPage = () => {
   };
 
   const handleMobileCall = () => {
-    window.open(`tel:+254797227734`, '_self');
+    window.open(`tel:+254717334422`, '_self');
     toast.success("Calling MiiZA Realtors...");
   };
 
@@ -1940,7 +1940,7 @@ const PropertiesPage = () => {
               <div className="mt-6 p-4 bg-gray-50 rounded-lg">
                 <h3 className="text-sm font-medium text-gray-900 mb-2">Need immediate assistance?</h3>
                 <div className="text-sm text-gray-600">
-                  <p>Call us: <a href="tel:+254797227734" className="text-blue-600 hover:underline">+254-797-227-734</a></p>
+                  <p>Call us: <a href="tel:+254717334422" className="text-blue-600 hover:underline">+254-717-334-422</a></p>
                   <p>Email: <a href="mailto:info@miizarealtors.com" className="text-blue-600 hover:underline">info@miizarealtors.com</a></p>
                 </div>
               </div>

@@ -68,8 +68,8 @@ const ContactForm = () => {
               <div className="space-y-5 sm:space-y-6">
                 <div>
                   <h3 className="font-semibold text-sm sm:text-base mb-1">Call Us</h3>
-                  <a href="tel:+254717443322" className="text-primary-foreground/80 hover:text-white transition-colors text-sm sm:text-base">
-                    +254-717-443-322
+                  <a href="tel:+254717334422" className="text-primary-foreground/80 hover:text-white transition-colors text-sm sm:text-base">
+                    +254-717-334-422
                   </a>
                 </div>
 

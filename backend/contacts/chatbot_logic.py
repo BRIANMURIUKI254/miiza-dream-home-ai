@@ -9,8 +9,8 @@ from properties.models import Property
 from properties.serializers import PropertyListSerializer
 
 # Constants
-COMPANY_PHONE = '+254717443322'
-COMPANY_PHONE_DISPLAY = '+254-717-443-322'
+COMPANY_PHONE = '+254717334422'
+COMPANY_PHONE_DISPLAY = '+254-717-334-422'
 COMPANY_EMAIL = 'info@miizarealtors.com'
 COMPANY_LOCATION = 'Kilimani, Nairobi, Kenya'
 

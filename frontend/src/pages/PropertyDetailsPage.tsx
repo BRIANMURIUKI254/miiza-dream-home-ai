@@ -419,7 +419,7 @@ const PropertyDetailsPage = () => {
   };
 
   const handleWhatsApp = () => {
-    const whatsappNumber = "+254700000000";
+    const whatsappNumber = "+254717334422";
     const message = encodeURIComponent(
       `Hi, I'm interested in ${property.title} located in ${property.location}. Can you provide more information?`
     );
@@ -666,7 +666,7 @@ const PropertyDetailsPage = () => {
                     WhatsApp
                   </Button>
                   <Button variant="outline" className="w-full" size="lg" asChild>
-                    <a href="tel:+254700000000">
+                    <a href="tel:+254717334422">
                       <Phone className="mr-2 h-5 w-5" />
                       Call Now
                     </a>

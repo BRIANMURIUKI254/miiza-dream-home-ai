@@ -5,8 +5,8 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 
 const QuickActions = () => {
     const [isExpanded, setIsExpanded] = useState(false);
-    const phoneNumber = "254717443322";
-    const whatsappNumber = "254717443322";
+    const phoneNumber = "254717334422";
+    const whatsappNumber = "254717334422";
 
     const handleCall = () => {
         window.location.href = `tel:+${phoneNumber}`;

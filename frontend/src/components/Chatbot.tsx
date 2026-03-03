@@ -51,8 +51,8 @@ const PROPERTY_TYPE_MAP: Record<string, string> = {
 };
 
 // Contact information from website
-const COMPANY_PHONE = '+254717443322'; // Main phone number from Footer
-const COMPANY_PHONE_DISPLAY = '+254-717-443-322';
+const COMPANY_PHONE = '+254717334422'; // Main phone number from Footer
+const COMPANY_PHONE_DISPLAY = '+254-717-334-422';
 const COMPANY_EMAIL = 'info@miizarealtors.com';
 const COMPANY_LOCATION = 'Kilimani, Nairobi, Kenya';
 

@@ -230,8 +230,8 @@ const Footer = () => {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 sm:gap-12 mb-8 sm:mb-12">
           <div>
             <h3 className="text-orange-500 text-sm sm:text-base font-semibold mb-2 sm:mb-3 uppercase tracking-wide">Phone</h3>
-            <a href="tel:+254717443322" className="text-white text-xl sm:text-2xl lg:text-3xl font-bold hover:text-orange-400 transition-colors block">
-              +254-717-443-322
+            <a href="tel:+254717334422" className="text-white text-xl sm:text-2xl lg:text-3xl font-bold hover:text-orange-400 transition-colors block">
+              +254-717-334-422
             </a>
           </div>
           <div>
