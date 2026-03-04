@@ -74,8 +74,6 @@ export const AddProperty: React.FC = () => {
   const isForRent = watch('is_for_rent');
   const selectedAmenities = watch('amenities') || [];
   const [isAirbnb, setIsAirbnb] = useState(false);
-  const [cities, setCities] = useState<string[]>([]);
-  const [loadingCities, setLoadingCities] = useState(true);
 
   // Auto-check Airbnb when property type is airbnb
   useEffect(() => {
@@ -84,23 +82,6 @@ export const AddProperty: React.FC = () => {
       setValue('is_for_rent', true);
     }
   }, [propertyType, setValue]);
-
-  // Fetch cities from backend
-  useEffect(() => {
-    const fetchCities = async () => {
-      try {
-        setLoadingCities(true);
-        const citiesList = await propertiesApi.getCities();
-        setCities(citiesList);
-      } catch (error) {
-        console.error('Error fetching cities:', error);
-        toast.error('Failed to load cities');
-      } finally {
-        setLoadingCities(false);
-      }
-    };
-    fetchCities();
-  }, []);
 
   const handleMainImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -370,20 +351,11 @@ export const AddProperty: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
               <Label htmlFor="city">City *</Label>
-              <Select
-                onValueChange={(value) => setValue('city', value, { shouldValidate: true })}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder={loadingCities ? "Loading cities..." : "Select city"} />
-                </SelectTrigger>
-                <SelectContent>
-                  {cities.map((city) => (
-                    <SelectItem key={city} value={city}>
-                      {city}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Input
+                id="city"
+                {...register('city', { required: 'City is required' })}
+                placeholder="Enter city name"
+              />
               {errors.city && <p className="text-red-500 text-sm mt-1">{errors.city.message}</p>}
             </div>
 
