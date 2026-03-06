@@ -77,10 +77,10 @@ const Navigation = () => {
               alt="MIIZA REALTORS"
               className={`w-auto transition-all object-contain ${
                 location.pathname === "/" 
-                  ? "h-4 sm:h-5" 
+                  ? "h-6 sm:h-8" 
                   : "h-3.5 sm:h-4.5"
               }`}
-              style={{ maxWidth: '115px', height: 'auto' }}
+              style={{ maxWidth: '150px', height: 'auto' }}
             />
           </Link>
 

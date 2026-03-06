@@ -85,6 +85,7 @@ const AppContent = () => {
         <Route path="/properties/buy" element={<Suspense fallback={<PageLoader />}><PropertiesBuyPage /></Suspense>} />
         <Route path="/properties/sell" element={<Suspense fallback={<PageLoader />}><PropertiesSellPage /></Suspense>} />
         <Route path="/property/:id" element={<Suspense fallback={<PageLoader />}><PropertyDetailsPage /></Suspense>} />
+        <Route path="/property/:id/:slug" element={<Suspense fallback={<PageLoader />}><PropertyDetailsPage /></Suspense>} />
         <Route path="/about" element={<Suspense fallback={<PageLoader />}><AboutPage /></Suspense>} />
         <Route path="/contact" element={<Suspense fallback={<PageLoader />}><ContactPage /></Suspense>} />
         <Route path="/careers" element={<Suspense fallback={<PageLoader />}><CareersPage /></Suspense>} />

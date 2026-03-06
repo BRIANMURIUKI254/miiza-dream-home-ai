@@ -2,6 +2,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
+import { getPropertyUrl, type Property } from "@/services/api";
 
 interface PropertyCardProps {
   id?: number;
@@ -15,6 +16,7 @@ interface PropertyCardProps {
   type: "sale" | "rent";
   propertyType?: string;
   guests?: number;
+  slug?: string;
 }
 
 const PropertyCard = ({
@@ -29,12 +31,38 @@ const PropertyCard = ({
   type,
   propertyType,
   guests,
+  slug,
 }: PropertyCardProps) => {
   const navigate = useNavigate();
 
+  const property: Property = {
+    id,
+    title,
+    slug,
+    property_type: propertyType || '',
+    status: '',
+    city: 'Nairobi',
+    location,
+    bedrooms,
+    bathrooms,
+    area,
+    price,
+    display_price: price,
+    is_for_sale: type === 'sale',
+    is_for_rent: type === 'rent',
+    type,
+    image,
+    guests,
+    featured: false,
+  };
+
+  const handleCardClick = () => {
+    navigate(getPropertyUrl(property));
+  };
+
   const handleBookNow = (e: React.MouseEvent) => {
     e.stopPropagation();
-    navigate(`/property/${id}`);
+    navigate(getPropertyUrl(property));
   };
 
   return (
@@ -45,7 +73,10 @@ const PropertyCard = ({
       transition={{ duration: 0.5 }}
       whileHover={{ y: -8 }}
     >
-      <Card className="group overflow-hidden shadow-md hover:shadow-xl transition-all duration-300 rounded-lg h-full flex flex-col">
+      <Card 
+        className="group overflow-hidden shadow-md hover:shadow-xl transition-all duration-300 rounded-lg h-full flex flex-col cursor-pointer"
+        onClick={handleCardClick}
+      >
         <div className="relative overflow-hidden h-32 sm:h-36 bg-gray-200">
           <motion.img
             src={image || '/placeholder.svg'}

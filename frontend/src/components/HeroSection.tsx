@@ -103,8 +103,8 @@ const HeroSection = () => {
                   transition={{ duration: 0.9, delay: 0.2, ease: [0.43, 0.13, 0.23, 0.96] }}
                   className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold mb-4 sm:mb-6 leading-tight"
                 >
-                  Your Property, Our Priority<br className="hidden sm:block" />
-                  <span className="sm:hidden"> </span>
+                  Nairobi Real Estate Experts<br className="hidden sm:block" />
+                  <span className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl">Find Your Dream Property</span>
                 </motion.h1>
                 <motion.p
                   key={`desc-${index}`}
@@ -113,7 +113,7 @@ const HeroSection = () => {
                   transition={{ duration: 0.9, delay: 0.4, ease: [0.43, 0.13, 0.23, 0.96] }}
                   className="text-base sm:text-lg md:text-xl lg:text-2xl mb-6 sm:mb-8 max-w-2xl mx-auto leading-relaxed"
                 >
-                  Reliable, innovative property solutions tailored to your needs across Kenya
+                  Premium apartments, homes & rentals across Nairobi. Flexible leasing options with expert property management services.
                 </motion.p>
                 <motion.div
                   key={`button-${index}`}

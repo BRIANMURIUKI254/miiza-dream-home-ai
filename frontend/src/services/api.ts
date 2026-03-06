@@ -7,6 +7,7 @@ import { API_BASE_URL, BACKEND_BASE_URL } from '../config/api';
 export interface Property {
   id: number;
   title: string;
+  slug?: string;
   property_type: string;
   status: string;
   development_type?: string;
@@ -712,5 +713,22 @@ export const eventsApi = {
   getById: async (id: number): Promise<Event> => {
     return fetchAPI<Event>(`/dashboard/events/public/${id}/`);
   },
+};
+
+/**
+ * Utility functions for SEO-friendly URLs
+ */
+export const createSlug = (text: string): string => {
+  return text
+    .toLowerCase()
+    .trim()
+    .replace(/[^\w\s-]/g, '') // Remove special characters
+    .replace(/[\s_-]+/g, '-') // Replace spaces and underscores with hyphens
+    .replace(/^-+|-+$/g, ''); // Remove leading/trailing hyphens
+};
+
+export const getPropertyUrl = (property: Property): string => {
+  const slug = property.slug || createSlug(property.title);
+  return `/property/${property.id}/${slug}`;
 };
 
