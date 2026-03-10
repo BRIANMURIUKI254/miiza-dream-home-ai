@@ -67,13 +67,15 @@ const getImageUrl = (imageUrl: string | null | undefined): string => {
   return getMediaUrl(imageUrl);
 };
 
-// Display area from backend: use API area string, or format square_feet if provided
+// Display area from backend: use real-time square_meters when available, else API area string, else square_feet
 const getDisplayArea = (property: BackendProperty): string => {
+  const sqm = property.square_meters;
+  if (sqm != null && sqm > 0) return `${Number(sqm).toLocaleString()} sqm`;
   if (property.area && property.area !== 'N/A') return property.area;
   const sqft = property.square_feet;
   if (sqft != null && sqft > 0) {
-    const sqm = Math.round(sqft * 0.092903);
-    return `${sqm.toLocaleString()} sqm`;
+    const computed = Math.round(sqft * 0.092903);
+    return `${computed.toLocaleString()} sqm`;
   }
   return '—';
 };
@@ -95,6 +97,7 @@ interface BackendProperty {
   bathrooms: number;
   square_feet: number | null;
   area: string;
+  square_meters?: number | null;
   max_guests: number;
   price: string;
   rental_price_per_night: string | null;

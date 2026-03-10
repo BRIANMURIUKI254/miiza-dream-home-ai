@@ -27,6 +27,7 @@ class PropertySerializer(serializers.ModelSerializer):
     display_price = serializers.SerializerMethodField()
     location = serializers.SerializerMethodField()
     area = serializers.SerializerMethodField()
+    square_meters = serializers.SerializerMethodField()
     guests = serializers.IntegerField(source='max_guests', read_only=True)
     type = serializers.SerializerMethodField()
     display_bedrooms = serializers.SerializerMethodField()
@@ -37,7 +38,7 @@ class PropertySerializer(serializers.ModelSerializer):
         fields = [
             'id', 'title', 'slug', 'description', 'property_type', 'status', 'development_type',
             'address', 'city', 'state', 'zip_code', 'country', 'location',
-            'bedrooms', 'bathrooms', 'display_bedrooms', 'display_bathrooms', 'square_feet', 'area', 'max_guests', 'guests',
+            'bedrooms', 'bathrooms', 'display_bedrooms', 'display_bathrooms', 'square_feet', 'area', 'square_meters', 'max_guests', 'guests',
             'price', 'rental_price_per_night', 'currency', 'display_price',
             'is_for_sale', 'is_for_rent', 'type',
             'amenities', 'main_image', 'images',
@@ -65,13 +66,19 @@ class PropertySerializer(serializers.ModelSerializer):
         return f"{obj.city}, {obj.country}"
     
     def get_area(self, obj):
-        """Return formatted area string"""
-        if obj.square_feet:
+        """Return formatted area string (square meters from square_feet)"""
+        if obj.square_feet is not None and obj.square_feet > 0:
             # Convert square feet to square meters (1 sqft = 0.092903 sqm)
-            square_meters = obj.square_feet * 0.092903
-            return f"{square_meters:,.0f} sqm"
+            sqm = obj.square_feet * 0.092903
+            return f"{sqm:,.0f} sqm"
         return "N/A"
-    
+
+    def get_square_meters(self, obj):
+        """Return numeric square meters for this property (from square_feet). Used for real-time display."""
+        if obj.square_feet is not None and obj.square_feet > 0:
+            return round(obj.square_feet * 0.092903, 2)
+        return None
+
     def get_type(self, obj):
         """Return type for frontend compatibility"""
         return 'rent' if obj.is_for_rent else 'sale'
