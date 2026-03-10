@@ -58,8 +58,8 @@ class Property(models.Model):
     country = models.CharField(max_length=100, default='Kenya')
     
     # Property details
-    bedrooms = models.IntegerField(validators=[MinValueValidator(0)])
-    bathrooms = models.IntegerField(validators=[MinValueValidator(0)])
+    bedrooms = models.CharField(max_length=100, help_text="Number of bedrooms (comma-separated for multiple units)")
+    bathrooms = models.CharField(max_length=100, help_text="Number of bathrooms (comma-separated for multiple units)")
     square_feet = models.IntegerField(validators=[MinValueValidator(0)], blank=True, null=True)
     max_guests = models.IntegerField(validators=[MinValueValidator(1)], default=2, help_text="Maximum number of guests")
     
@@ -92,6 +92,62 @@ class Property(models.Model):
     
     def __str__(self):
         return self.title
+    
+    def get_bedroom_list(self):
+        """Return bedrooms as a list of integers"""
+        if not self.bedrooms:
+            return []
+        try:
+            return [int(b.strip()) for b in self.bedrooms.split(',') if b.strip().isdigit()]
+        except (ValueError, AttributeError):
+            return []
+    
+    def get_bathroom_list(self):
+        """Return bathrooms as a list of integers"""
+        if not self.bathrooms:
+            return []
+        try:
+            return [int(b.strip()) for b in self.bathrooms.split(',') if b.strip().isdigit()]
+        except (ValueError, AttributeError):
+            return []
+    
+    def get_min_bedrooms(self):
+        """Return minimum number of bedrooms"""
+        bedroom_list = self.get_bedroom_list()
+        return min(bedroom_list) if bedroom_list else 0
+    
+    def get_max_bedrooms(self):
+        """Return maximum number of bedrooms"""
+        bedroom_list = self.get_bedroom_list()
+        return max(bedroom_list) if bedroom_list else 0
+    
+    def get_min_bathrooms(self):
+        """Return minimum number of bathrooms"""
+        bathroom_list = self.get_bathroom_list()
+        return min(bathroom_list) if bathroom_list else 0
+    
+    def get_max_bathrooms(self):
+        """Return maximum number of bathrooms"""
+        bathroom_list = self.get_bathroom_list()
+        return max(bathroom_list) if bathroom_list else 0
+    
+    def get_display_bedrooms(self):
+        """Return formatted bedrooms string for display"""
+        bedroom_list = self.get_bedroom_list()
+        if not bedroom_list:
+            return "0"
+        if len(bedroom_list) == 1:
+            return str(bedroom_list[0])
+        return f"{min(bedroom_list)}-{max(bedroom_list)}"
+    
+    def get_display_bathrooms(self):
+        """Return formatted bathrooms string for display"""
+        bathroom_list = self.get_bathroom_list()
+        if not bathroom_list:
+            return "0"
+        if len(bathroom_list) == 1:
+            return str(bathroom_list[0])
+        return f"{min(bathroom_list)}-{max(bathroom_list)}"
     
     def get_display_price(self):
         """Return formatted price string for frontend"""

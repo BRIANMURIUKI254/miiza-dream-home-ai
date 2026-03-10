@@ -25,8 +25,8 @@ interface PropertyFormData {
   state: string;
   zip_code: string;
   country: string;
-  bedrooms: number;
-  bathrooms: number;
+  bedrooms: string;
+  bathrooms: string;
   square_feet: number;
   max_guests: number;
   price: number;
@@ -58,6 +58,25 @@ export const EditProperty: React.FC = () => {
   const [isAirbnb, setIsAirbnb] = useState(false);
   const [cities, setCities] = useState<string[]>([]);
   const [loadingCities, setLoadingCities] = useState(true);
+
+  // Validation function for comma-separated numbers
+  const validateCommaSeparatedNumbers = (value: string) => {
+    if (!value || value.trim() === '') {
+      return 'This field is required';
+    }
+    
+    const numbers = value.split(',').map(n => n.trim());
+    const isValid = numbers.every(n => {
+      const num = parseInt(n);
+      return !isNaN(num) && num >= 0 && num.toString() === n;
+    });
+    
+    if (!isValid) {
+      return 'Please enter valid positive numbers separated by commas (e.g., 1,2,4,6)';
+    }
+    
+    return true;
+  };
 
   // Auto-check Airbnb when property type is airbnb
   useEffect(() => {
@@ -106,8 +125,8 @@ export const EditProperty: React.FC = () => {
         setValue('state', property.state || '');
         setValue('zip_code', property.zip_code || '');
         setValue('country', property.country || 'Kenya');
-        setValue('bedrooms', property.bedrooms || 0);
-        setValue('bathrooms', property.bathrooms || 0);
+        setValue('bedrooms', property.bedrooms || '');
+        setValue('bathrooms', property.bathrooms || '');
         setValue('square_feet', property.square_feet || 0);
         setValue('max_guests', property.max_guests || 2);
         setValue('price', property.price || 0);
@@ -415,18 +434,28 @@ export const EditProperty: React.FC = () => {
               <Label htmlFor="bedrooms">Bedrooms *</Label>
               <Input
                 id="bedrooms"
-                type="number"
-                {...register('bedrooms', { required: true, min: 0, valueAsNumber: true })}
+                type="text"
+                {...register('bedrooms', { 
+                  required: 'Bedrooms is required',
+                  validate: validateCommaSeparatedNumbers
+                })}
+                placeholder="e.g., 1,2,4,6"
               />
+              {errors.bedrooms && <p className="text-red-500 text-sm mt-1">{errors.bedrooms.message}</p>}
             </div>
 
             <div>
               <Label htmlFor="bathrooms">Bathrooms *</Label>
               <Input
                 id="bathrooms"
-                type="number"
-                {...register('bathrooms', { required: true, min: 0, valueAsNumber: true })}
+                type="text"
+                {...register('bathrooms', { 
+                  required: 'Bathrooms is required',
+                  validate: validateCommaSeparatedNumbers
+                })}
+                placeholder="e.g., 1,2,4,6"
               />
+              {errors.bathrooms && <p className="text-red-500 text-sm mt-1">{errors.bathrooms.message}</p>}
             </div>
 
             <div>

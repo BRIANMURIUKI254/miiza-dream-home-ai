@@ -78,14 +78,29 @@ class PropertyViewSet(viewsets.ModelViewSet):
         bedrooms = self.request.query_params.get('bedrooms', None)
         if bedrooms:
             try:
-                queryset = queryset.filter(bedrooms=int(bedrooms))
+                # Handle both single integer and comma-separated values
+                if ',' in bedrooms:
+                    # If it's comma-separated, check if property has any of these bedroom counts
+                    bedroom_values = [int(b.strip()) for b in bedrooms.split(',')]
+                    bedroom_q = Q()
+                    for value in bedroom_values:
+                        bedroom_q |= Q(bedrooms__contains=str(value))
+                    queryset = queryset.filter(bedroom_q)
+                else:
+                    # Single value
+                    queryset = queryset.filter(bedrooms__contains=str(int(bedrooms)))
             except ValueError:
                 pass
         
         min_bedrooms = self.request.query_params.get('min_bedrooms', None)
         if min_bedrooms:
             try:
-                queryset = queryset.filter(bedrooms__gte=int(min_bedrooms))
+                min_value = int(min_bedrooms)
+                # Filter properties that have at least the minimum number of bedrooms
+                filtered_q = Q()
+                for i in range(min_value, 21):  # Reasonable upper limit
+                    filtered_q |= Q(bedrooms__contains=str(i))
+                queryset = queryset.filter(filtered_q)
             except ValueError:
                 pass
         
@@ -93,7 +108,12 @@ class PropertyViewSet(viewsets.ModelViewSet):
         min_bathrooms = self.request.query_params.get('min_bathrooms', None)
         if min_bathrooms:
             try:
-                queryset = queryset.filter(bathrooms__gte=int(min_bathrooms))
+                min_value = int(min_bathrooms)
+                # Filter properties that have at least the minimum number of bathrooms
+                filtered_q = Q()
+                for i in range(min_value, 21):  # Reasonable upper limit
+                    filtered_q |= Q(bathrooms__contains=str(i))
+                queryset = queryset.filter(filtered_q)
             except ValueError:
                 pass
         

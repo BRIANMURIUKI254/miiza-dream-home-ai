@@ -29,13 +29,15 @@ class PropertySerializer(serializers.ModelSerializer):
     area = serializers.SerializerMethodField()
     guests = serializers.IntegerField(source='max_guests', read_only=True)
     type = serializers.SerializerMethodField()
+    display_bedrooms = serializers.SerializerMethodField()
+    display_bathrooms = serializers.SerializerMethodField()
     
     class Meta:
         model = Property
         fields = [
             'id', 'title', 'description', 'property_type', 'status', 'development_type',
             'address', 'city', 'state', 'zip_code', 'country', 'location',
-            'bedrooms', 'bathrooms', 'square_feet', 'area', 'max_guests', 'guests',
+            'bedrooms', 'bathrooms', 'display_bedrooms', 'display_bathrooms', 'square_feet', 'area', 'max_guests', 'guests',
             'price', 'rental_price_per_night', 'currency', 'display_price',
             'is_for_sale', 'is_for_rent', 'type',
             'amenities', 'main_image', 'images',
@@ -73,6 +75,14 @@ class PropertySerializer(serializers.ModelSerializer):
     def get_type(self, obj):
         """Return type for frontend compatibility"""
         return 'rent' if obj.is_for_rent else 'sale'
+    
+    def get_display_bedrooms(self, obj):
+        """Return formatted bedrooms string for frontend"""
+        return obj.get_display_bedrooms()
+    
+    def get_display_bathrooms(self, obj):
+        """Return formatted bathrooms string for frontend"""
+        return obj.get_display_bathrooms()
 
 
 class PropertyListSerializer(serializers.ModelSerializer):
@@ -84,6 +94,8 @@ class PropertyListSerializer(serializers.ModelSerializer):
     type = serializers.SerializerMethodField()
     image = serializers.SerializerMethodField()
     main_image = serializers.SerializerMethodField()
+    display_bedrooms = serializers.SerializerMethodField()
+    display_bathrooms = serializers.SerializerMethodField()
     
     def get_image(self, obj):
         """Return the full Firebase URL for the main image (alias)"""
@@ -104,7 +116,7 @@ class PropertyListSerializer(serializers.ModelSerializer):
         model = Property
         fields = [
             'id', 'title', 'property_type', 'status', 'development_type',
-            'city', 'location', 'bedrooms', 'bathrooms', 'area',
+            'city', 'location', 'bedrooms', 'bathrooms', 'display_bedrooms', 'display_bathrooms', 'area',
             'price', 'display_price', 'is_for_sale', 'is_for_rent', 'type',
             'image', 'main_image', 'featured', 'guests'
         ]
@@ -122,3 +134,11 @@ class PropertyListSerializer(serializers.ModelSerializer):
     
     def get_type(self, obj):
         return 'rent' if obj.is_for_rent else 'sale'
+    
+    def get_display_bedrooms(self, obj):
+        """Return formatted bedrooms string for frontend"""
+        return obj.get_display_bedrooms()
+    
+    def get_display_bathrooms(self, obj):
+        """Return formatted bathrooms string for frontend"""
+        return obj.get_display_bathrooms()
