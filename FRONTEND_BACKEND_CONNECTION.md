@@ -6,7 +6,7 @@ This document describes how the frontend and backend are connected in the MiiZA 
 
 The frontend (React + Vite) communicates with the backend (Django REST Framework) through a centralized API service layer.
 
-## Architecture
+## Architecture   
 
 ### Frontend API Service
 - **Location**: `frontend/src/services/api.ts`
