@@ -85,14 +85,11 @@ export interface ApiResponse<T> {
   results?: T[];
 }
 
-/** Display area from API (area string or square_feet); for use in cards and lists. */
+/** Display area from API in square feet (area string or square_feet); for use in cards and lists. */
 export function getDisplayArea(p: Property): string {
   if (p.area && p.area !== 'N/A') return p.area;
   const sqft = p.square_feet;
-  if (sqft != null && sqft > 0) {
-    const sqm = Math.round(sqft * 0.092903);
-    return `${sqm.toLocaleString()} sqm`;
-  }
+  if (sqft != null && sqft > 0) return `${Number(sqft).toLocaleString()} sqft`;
   return '—';
 }
 
