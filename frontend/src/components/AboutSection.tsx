@@ -217,13 +217,23 @@ const AboutSection = () => {
           transition={{ duration: 0.6, delay: 0.8 }}
           className="text-center"
         >
-          <Button 
-            size="lg" 
-            className="bg-accent hover:bg-accent/90 w-full sm:w-auto"
-            onClick={() => navigate('/properties')}
-          >
-            Explore Our Properties
-          </Button>
+          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <Button 
+              size="lg" 
+              className="bg-accent hover:bg-accent/90 w-full sm:w-auto"
+              onClick={() => navigate('/properties')}
+            >
+              Explore Our Properties
+            </Button>
+            <Button 
+              size="lg" 
+              variant="outline"
+              className="border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white w-full sm:w-auto"
+              onClick={() => navigate('/faq')}
+            >
+              FAQ
+            </Button>
+          </div>
         </motion.div>
       </div>
     </section>

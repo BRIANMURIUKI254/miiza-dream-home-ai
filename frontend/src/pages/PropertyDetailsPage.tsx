@@ -262,7 +262,7 @@ const generateNeighborhood = (property: BackendProperty) => {
 };
 
 const PropertyDetailsPage = () => {
-  const { id } = useParams<{ id: string }>();
+  const { id, slug } = useParams<{ id?: string; slug?: string }>();
   const navigate = useNavigate();
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isSaved, setIsSaved] = useState(false);
@@ -276,18 +276,42 @@ const PropertyDetailsPage = () => {
 
   // Fetch property data from backend
   const { data: property, isLoading, error } = useQuery<BackendProperty>({
-    queryKey: ['property', id],
+    queryKey: ['property', id || slug],
     queryFn: async () => {
-      if (!id) throw new Error('Property ID is required');
-      const response = await fetch(`${API_BASE_URL}/properties/${id}/`, {
-        credentials: 'include',
-      });
-      if (!response.ok) {
+      const identifier = id || slug;
+      if (!identifier) throw new Error('Property identifier is required');
+      
+      // Try to fetch by ID first, then by slug if ID fails
+      try {
+        const response = await fetch(`${API_BASE_URL}/properties/${identifier}/`, {
+          credentials: 'include',
+        });
+        if (!response.ok) throw new Error('Property not found');
+        return response.json();
+      } catch (error) {
+        // If it's a slug, we might need to search by slug instead
+        if (slug) {
+          const searchResponse = await fetch(`${API_BASE_URL}/properties/?search=${slug}`, {
+            credentials: 'include',
+          });
+          if (searchResponse.ok) {
+            const data = await searchResponse.json();
+            const properties = data.results || data;
+            const foundProperty = properties.find((p: any) => 
+              p.slug === slug || 
+              p.title.toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-') === slug
+            );
+            if (foundProperty) {
+              // Redirect to the proper URL with ID for consistency
+              navigate(`/property/${foundProperty.id}`, { replace: true });
+              return foundProperty;
+            }
+          }
+        }
         throw new Error('Property not found');
       }
-      return response.json();
     },
-    enabled: !!id,
+    enabled: !!(id || slug),
   });
 
   // Get similar properties (same type, different ID) - MUST be before early returns

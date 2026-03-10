@@ -729,6 +729,6 @@ export const createSlug = (text: string): string => {
 
 export const getPropertyUrl = (property: Property): string => {
   const slug = property.slug || createSlug(property.title);
-  return `/property/${property.id}/${slug}`;
+  return `/property/${slug}`;
 };
 

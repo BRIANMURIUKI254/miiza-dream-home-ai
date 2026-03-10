@@ -102,6 +102,7 @@ const PropertiesSection = () => {
                   type={property.type}
                   propertyType={property.property_type}
                   guests={property.guests || property.max_guests}
+                  slug={property.slug}
                 />
               ))}
             </motion.div>
