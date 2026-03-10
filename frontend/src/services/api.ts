@@ -728,6 +728,7 @@ export const createSlug = (text: string): string => {
 };
 
 export const getPropertyUrl = (property: Property): string => {
+  // Prioritize slug-based URLs for SEO-friendly URLs
   const slug = property.slug || createSlug(property.title);
   return `/property/${slug}`;
 };

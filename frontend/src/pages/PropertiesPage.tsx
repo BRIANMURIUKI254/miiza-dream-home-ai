@@ -26,6 +26,15 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Checkbox } from "@/components/ui/checkbox";
 import { propertiesApi, viewingRequestsApi, getPropertyImageUrl, formatPropertyPrice, type Property } from "@/services/api";
 
+// Utility function to generate slugs from titles
+const generateSlug = (title: string): string => {
+  return title
+    .toLowerCase()
+    .replace(/[^\w\s-]/g, '') // Remove special characters
+    .replace(/\s+/g, '-') // Replace spaces with hyphens
+    .trim();
+};
+
 const propertyTypes = [
   { id: "apartment", label: "Apartment" },
   { id: "house", label: "Townhouses" },
@@ -997,7 +1006,7 @@ const PropertiesPage = () => {
               size="sm"
               onClick={(e) => {
                 e.stopPropagation();
-                navigate(`/property/${property.id}`);
+                navigate(`/property/${generateSlug(property.title)}`);
               }}
               className="text-xs h-8 px-3 bg-blue-600 hover:bg-blue-700"
             >
@@ -1576,7 +1585,7 @@ const PropertiesPage = () => {
                   <Card
                     key={property.id}
                     className="overflow-hidden bg-white shadow-sm hover:shadow-md transition-shadow duration-200 cursor-pointer"
-                    onClick={() => navigate(`/property/${property.id}`)}
+                    onClick={() => navigate(`/property/${generateSlug(property.title)}`)}
                   >
                     <div className="flex flex-col md:flex-row">
                       <div className="relative w-full md:w-64 h-40 md:h-44 flex-shrink-0 bg-gray-200">
@@ -1651,7 +1660,7 @@ const PropertiesPage = () => {
                             size="sm"
                             onClick={(e) => {
                               e.stopPropagation();
-                              navigate(`/property/${property.id}`);
+                              navigate(`/property/${generateSlug(property.title)}`);
                             }}
                             className="text-xs h-8 px-3 bg-blue-600 hover:bg-blue-700"
                           >

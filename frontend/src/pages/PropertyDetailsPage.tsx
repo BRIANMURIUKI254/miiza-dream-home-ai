@@ -42,6 +42,15 @@ import {
 import PropertyCard from "@/components/PropertyCard";
 import { API_BASE_URL, getMediaUrl } from "@/config/api";
 
+// Utility function to generate slugs from titles
+const generateSlug = (title: string): string => {
+  return title
+    .toLowerCase()
+    .replace(/[^\w\s-]/g, '') // Remove special characters
+    .replace(/\s+/g, '-') // Replace spaces with hyphens
+    .trim();
+};
+
 // Helper function to format price
 const formatPrice = (price: number, currency: string, type: string) => {
   const currencySymbol = currency === 'KSH' ? 'KSh' : currency;
@@ -281,7 +290,21 @@ const PropertyDetailsPage = () => {
       const identifier = id || slug;
       if (!identifier) throw new Error('Property identifier is required');
       
-      // Try to fetch by ID first, then by slug if ID fails
+      // If we have a slug, try slug-based lookup first
+      if (slug) {
+        try {
+          const response = await fetch(`${API_BASE_URL}/properties/slug/${slug}/`, {
+            credentials: 'include',
+          });
+          if (response.ok) {
+            return response.json();
+          }
+        } catch (error) {
+          console.log('Slug lookup failed, trying ID lookup');
+        }
+      }
+      
+      // Fallback to ID-based lookup (for backward compatibility)
       try {
         const response = await fetch(`${API_BASE_URL}/properties/${identifier}/`, {
           credentials: 'include',
@@ -289,7 +312,7 @@ const PropertyDetailsPage = () => {
         if (!response.ok) throw new Error('Property not found');
         return response.json();
       } catch (error) {
-        // If it's a slug, we might need to search by slug instead
+        // If it's a slug and ID lookup failed, try searching by title
         if (slug) {
           const searchResponse = await fetch(`${API_BASE_URL}/properties/?search=${slug}`, {
             credentials: 'include',
@@ -298,12 +321,9 @@ const PropertyDetailsPage = () => {
             const data = await searchResponse.json();
             const properties = data.results || data;
             const foundProperty = properties.find((p: any) => 
-              p.slug === slug || 
-              p.title.toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-') === slug
+              generateSlug(p.title) === slug
             );
             if (foundProperty) {
-              // Redirect to the proper URL with ID for consistency
-              navigate(`/property/${foundProperty.id}`, { replace: true });
               return foundProperty;
             }
           }

@@ -4,6 +4,8 @@ from rest_framework.response import Response
 from django.db.models import Q
 from django.http import HttpResponse
 from django.views.decorators.cache import cache_control
+from django.shortcuts import get_object_or_404
+from django.utils.text import slugify
 import requests
 from .models import Property
 from .serializers import PropertySerializer, PropertyListSerializer
@@ -284,3 +286,28 @@ def proxy_image(request, image_path):
         return HttpResponse(f'Error loading image: {str(e)}', status=500)
     except Exception as e:
         return HttpResponse(f'Error: {str(e)}', status=500)
+
+
+@api_view(['GET'])
+def property_by_slug(request, slug):
+    """
+    Get property by slug (generated from title)
+    """
+    try:
+        # Try to find property by matching slugified title
+        properties = Property.objects.all()
+        for property in properties:
+            if slugify(property.title) == slug:
+                serializer = PropertySerializer(property)
+                return Response(serializer.data)
+        
+        # If not found, return 404
+        return Response(
+            {'error': 'Property not found'},
+            status=status.HTTP_404_NOT_FOUND
+        )
+    except Exception as e:
+        return Response(
+            {'error': str(e)},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
