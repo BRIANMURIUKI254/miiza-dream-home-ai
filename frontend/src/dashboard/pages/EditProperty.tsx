@@ -11,7 +11,6 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { API_BASE_URL, DASHBOARD_API_BASE_URL } from '../../config/api';
-import { propertiesApi } from '@/services/api';
 import { useFeaturedProperties } from '@/hooks/useFeaturedProperties';
 
 interface PropertyFormData {
@@ -56,8 +55,6 @@ export const EditProperty: React.FC = () => {
   const isFeatured = watch('featured');
   const selectedAmenities = watch('amenities') || [];
   const [isAirbnb, setIsAirbnb] = useState(false);
-  const [cities, setCities] = useState<string[]>([]);
-  const [loadingCities, setLoadingCities] = useState(true);
 
   // Validation function for comma-separated numbers
   const validateCommaSeparatedNumbers = (value: string) => {
@@ -87,23 +84,6 @@ export const EditProperty: React.FC = () => {
       setIsAirbnb(false);
     }
   }, [propertyType, setValue]);
-
-  // Fetch cities from backend
-  useEffect(() => {
-    const fetchCities = async () => {
-      try {
-        setLoadingCities(true);
-        const citiesList = await propertiesApi.getCities();
-        setCities(citiesList);
-      } catch (error) {
-        console.error('Error fetching cities:', error);
-        toast.error('Failed to load cities');
-      } finally {
-        setLoadingCities(false);
-      }
-    };
-    fetchCities();
-  }, []);
 
   useEffect(() => {
     // Fetch property data
@@ -377,21 +357,11 @@ export const EditProperty: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
               <Label htmlFor="city">City *</Label>
-              <Select
-                value={watch('city')}
-                onValueChange={(value) => setValue('city', value, { shouldValidate: true })}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder={loadingCities ? "Loading cities..." : "Select city"} />
-                </SelectTrigger>
-                <SelectContent>
-                  {cities.map((city) => (
-                    <SelectItem key={city} value={city}>
-                      {city}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Input
+                id="city"
+                {...register('city', { required: 'City is required' })}
+                placeholder="Enter city name"
+              />
               {errors.city && <p className="text-red-500 text-sm mt-1">{errors.city.message}</p>}
             </div>
 

@@ -10,7 +10,7 @@ interface PropertyCardProps {
   title: string;
   location: string;
   price: string;
-  bedrooms: number;
+  bedrooms: number | string;
   bathrooms: number;
   area: string;
   type: "sale" | "rent";
@@ -43,7 +43,7 @@ const PropertyCard = ({
     status: '',
     city: 'Nairobi',
     location,
-    bedrooms,
+    bedrooms: typeof bedrooms === 'number' ? bedrooms : Number(bedrooms) || 0,
     bathrooms,
     area,
     price,
@@ -115,8 +115,9 @@ const PropertyCard = ({
           {guests && (
             <span>{guests} guests</span>
           )}
-          <span>{bedrooms} beds</span>
+          {bedrooms != null && String(bedrooms) !== "" && <span>{bedrooms} beds</span>}
           {bathrooms > 0 && <span>{bathrooms} baths</span>}
+          {area && area !== "—" && <span>{area}</span>}
         </div>
         
         <div className="flex items-center justify-between pt-2 border-t border-gray-100 mt-auto">

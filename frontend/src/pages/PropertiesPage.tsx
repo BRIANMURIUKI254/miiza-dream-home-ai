@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
-import { propertiesApi, viewingRequestsApi, getPropertyImageUrl, formatPropertyPrice, type Property } from "@/services/api";
+import { propertiesApi, viewingRequestsApi, getPropertyImageUrl, formatPropertyPrice, getDisplayArea, getDisplayBedrooms, type Property } from "@/services/api";
 
 // Utility function to generate slugs from titles (matches Django's slugify behavior)
 const generateSlug = (title: string): string => {
@@ -302,6 +302,7 @@ const PropertiesPage = () => {
   // Dynamic cities and suburbs state - fetched from API
   const [cities, setCities] = useState<string[]>([]);
   const [suburbs, setSuburbs] = useState<string[]>([]);
+  const [loadingSuburbs, setLoadingSuburbs] = useState(true);
 
   // Available options based on current selections (for cascading dropdowns)
   const [availableRegions, setAvailableRegions] = useState<string[]>(regions);
@@ -372,6 +373,24 @@ const PropertiesPage = () => {
       }));
     }
   }, [searchParams, location.pathname]);
+
+  // Fetch all suburbs from API for the Select Suburb dropdown (runs on mount)
+  useEffect(() => {
+    const fetchSuburbs = async () => {
+      try {
+        setLoadingSuburbs(true);
+        const fetchedSuburbs = await propertiesApi.getSuburbs();
+        setSuburbs(fetchedSuburbs);
+      } catch (error) {
+        console.error("Error fetching suburbs:", error);
+        toast.error("Failed to load suburbs.");
+        setSuburbs([]);
+      } finally {
+        setLoadingSuburbs(false);
+      }
+    };
+    fetchSuburbs();
+  }, []);
 
   // Fetch properties from API
   useEffect(() => {
@@ -991,13 +1010,13 @@ const PropertiesPage = () => {
           </div>
 
           <div className="flex items-center gap-3 text-xs text-gray-600 mb-2">
-            {property.bedrooms > 0 && (
+            {getDisplayBedrooms(property) !== "—" && (
               <span className="flex items-center">
-                {property.bedrooms} beds
+                {getDisplayBedrooms(property)} beds
               </span>
             )}
             <span className="flex items-center">
-              {property.area}
+              {getDisplayArea(property)}
             </span>
           </div>
 
@@ -1186,7 +1205,12 @@ const PropertiesPage = () => {
                     </PopoverTrigger>
                     <PopoverContent className="w-[200px] p-2 max-h-[300px] overflow-y-auto" align="start">
                       <div className="space-y-2">
-                        {suburbs.map(suburb => (
+                        {loadingSuburbs ? (
+                          <p className="text-sm text-gray-500 py-2 text-center">Loading suburbs...</p>
+                        ) : suburbs.length === 0 ? (
+                          <p className="text-sm text-gray-500 py-2 text-center">No suburbs found</p>
+                        ) : (
+                        suburbs.map(suburb => (
                           <div key={suburb} className="flex items-center space-x-2">
                             <Checkbox
                               id={`suburb-${suburb}`}
@@ -1207,7 +1231,8 @@ const PropertiesPage = () => {
                               {suburb}
                             </label>
                           </div>
-                        ))}
+                        ))
+                        )}
                       </div>
                     </PopoverContent>
                   </Popover>
@@ -1654,9 +1679,9 @@ const PropertiesPage = () => {
                         </div>
 
                         <div className="flex flex-wrap items-center gap-4 text-xs text-gray-600 mt-1">
-                          {property.bedrooms > 0 && <span>{property.bedrooms} beds</span>}
+                          {getDisplayBedrooms(property) !== "—" && <span>{getDisplayBedrooms(property)} beds</span>}
                           {property.bathrooms > 0 && <span>{property.bathrooms} baths</span>}
-                          {property.area && <span>{property.area}</span>}
+                          <span>{getDisplayArea(property)}</span>
                         </div>
 
                         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">

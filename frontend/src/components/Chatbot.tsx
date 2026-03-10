@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { propertiesApi, viewingRequestsApi, chatbotApi, getPropertyImageUrl, formatPropertyPrice, type Property as ApiProperty } from "@/services/api";
+import { propertiesApi, viewingRequestsApi, chatbotApi, getPropertyImageUrl, formatPropertyPrice, getDisplayArea, getDisplayBedrooms, type Property as ApiProperty } from "@/services/api";
 
 // Types
 interface Message {
@@ -485,10 +485,10 @@ const Chatbot = () => {
                               </div>
 
                               <div className="flex items-center gap-2 text-xs text-gray-600 mb-2">
-                                {prop.bedrooms > 0 && (
+                                {getDisplayBedrooms(prop) !== "—" && (
                                   <span className="flex items-center">
                                     <Bed className="h-2 w-2 mr-1" />
-                                    {prop.bedrooms} beds
+                                    {getDisplayBedrooms(prop)} beds
                                   </span>
                                 )}
                                 {prop.bathrooms > 0 && (
@@ -497,12 +497,10 @@ const Chatbot = () => {
                                     {prop.bathrooms} baths
                                   </span>
                                 )}
-                                {prop.area && (
-                                  <span className="flex items-center">
-                                    <Ruler className="h-2 w-2 mr-1" />
-                                    {prop.area}
-                                  </span>
-                                )}
+                                <span className="flex items-center">
+                                  <Ruler className="h-2 w-2 mr-1" />
+                                  {getDisplayArea(prop)}
+                                </span>
                               </div>
 
                               <div className="flex items-center justify-between pt-1 border-t border-gray-100">

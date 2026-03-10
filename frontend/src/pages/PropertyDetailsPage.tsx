@@ -67,6 +67,17 @@ const getImageUrl = (imageUrl: string | null | undefined): string => {
   return getMediaUrl(imageUrl);
 };
 
+// Display area from backend: use API area string, or format square_feet if provided
+const getDisplayArea = (property: BackendProperty): string => {
+  if (property.area && property.area !== 'N/A') return property.area;
+  const sqft = property.square_feet;
+  if (sqft != null && sqft > 0) {
+    const sqm = Math.round(sqft * 0.092903);
+    return `${sqm.toLocaleString()} sqm`;
+  }
+  return '—';
+};
+
 // Interface for backend property data
 interface BackendProperty {
   id: number;
@@ -654,7 +665,7 @@ const PropertyDetailsPage = () => {
                 </div>
                 <div className="text-center p-4 bg-blue-50 rounded-lg">
                   <Square className="h-8 w-8 mx-auto mb-2 text-blue-600" />
-                  <div className="text-2xl font-bold text-gray-900">{property.area}</div>
+                  <div className="text-2xl font-bold text-gray-900">{getDisplayArea(property)}</div>
                   <div className="text-sm text-gray-600">Total Area</div>
                 </div>
                 <div className="text-center p-4 bg-blue-50 rounded-lg">

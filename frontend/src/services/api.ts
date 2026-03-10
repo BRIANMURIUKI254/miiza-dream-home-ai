@@ -15,7 +15,10 @@ export interface Property {
   location: string;
   bedrooms: number;
   bathrooms: number;
+  display_bedrooms?: string;
+  display_bathrooms?: string;
   area: string;
+  square_feet?: number | null;
   price: number | string; // Can be number or string from API
   rental_price_per_night?: number | string;
   display_price: string;
@@ -80,6 +83,25 @@ export interface ApiResponse<T> {
   next?: string | null;
   previous?: string | null;
   results?: T[];
+}
+
+/** Display area from API (area string or square_feet); for use in cards and lists. */
+export function getDisplayArea(p: Property): string {
+  if (p.area && p.area !== 'N/A') return p.area;
+  const sqft = p.square_feet;
+  if (sqft != null && sqft > 0) {
+    const sqm = Math.round(sqft * 0.092903);
+    return `${sqm.toLocaleString()} sqm`;
+  }
+  return '—';
+}
+
+/** Display bedrooms from API (display_bedrooms or bedrooms); for use in cards and lists. */
+export function getDisplayBedrooms(p: Property): string {
+  if (p.display_bedrooms) return p.display_bedrooms;
+  const b = p.bedrooms as number | string | null | undefined;
+  if (b != null && String(b).trim() !== '') return String(b);
+  return '—';
 }
 
 /**

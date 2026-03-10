@@ -2,7 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { useQuery } from '@tanstack/react-query';
 import PropertyCard from "./PropertyCard";
 import { motion } from "framer-motion";
-import { propertiesApi, getPropertyImageUrl, formatPropertyPrice, type Property } from "@/services/api";
+import { propertiesApi, getPropertyImageUrl, formatPropertyPrice, getDisplayArea, getDisplayBedrooms, type Property } from "@/services/api";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -96,9 +96,9 @@ const PropertiesSection = () => {
                   title={property.title}
                   location={property.location}
                   price={formatPropertyPrice(property)}
-                  bedrooms={property.bedrooms}
+                  bedrooms={getDisplayBedrooms(property)}
                   bathrooms={property.bathrooms}
-                  area={property.area}
+                  area={getDisplayArea(property)}
                   type={property.type}
                   propertyType={property.property_type}
                   guests={property.guests || property.max_guests}
