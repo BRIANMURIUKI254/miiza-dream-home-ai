@@ -292,13 +292,37 @@ const PropertyDetailsPage = () => {
     queryFn: async () => {
       if (!identifier) throw new Error('Property identifier is required');
 
-      // Non-numeric: use slug endpoint (canonical for /property/amto-view)
+      // Non-numeric: use slug endpoint (canonical for /property/<slug>)
       if (!isNumeric) {
-        const response = await fetch(`${API_BASE_URL}/properties/slug/${encodeURIComponent(identifier)}/`, {
-          credentials: 'include',
-        });
-        if (response.ok) return response.json();
-        if (response.status === 404) throw new Error('Property not found');
+        const slugValue = identifier;
+        const response = await fetch(
+          `${API_BASE_URL}/properties/slug/${encodeURIComponent(slugValue)}/`,
+          { credentials: 'include' }
+        );
+
+        if (response.ok) {
+          return response.json();
+        }
+
+        if (response.status === 404) {
+          // Fallback: search by title and match frontend-generated slug
+          const searchResponse = await fetch(
+            `${API_BASE_URL}/properties/?search=${encodeURIComponent(slugValue)}`,
+            { credentials: 'include' }
+          );
+
+          if (searchResponse.ok) {
+            const data = await searchResponse.json();
+            const list = data.results || data;
+            const match = list.find((p: any) => generateSlug(p.title) === slugValue);
+            if (match) {
+              return match;
+            }
+          }
+
+          throw new Error('Property not found');
+        }
+
         throw new Error(`Request failed: ${response.status}`);
       }
 

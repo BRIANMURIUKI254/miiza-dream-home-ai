@@ -1,3 +1,4 @@
+import re
 from rest_framework import viewsets, filters, status
 from rest_framework.decorators import action, api_view
 from rest_framework.response import Response
@@ -9,6 +10,18 @@ from django.utils.text import slugify
 import requests
 from .models import Property
 from .serializers import PropertySerializer, PropertyListSerializer
+
+
+def _slug_matches(slug_from_request, title):
+    """Match request slug against both Django slugify and frontend-style slug (e.g. 23-4 from '2,3 & 4')."""
+    if not title:
+        return False
+    django_slug = slugify(title).strip('-')
+    if django_slug == slug_from_request:
+        return True
+    # Frontend: remove [^\w\s-], then replace spaces with -, then strip hyphens
+    frontend_slug = re.sub(r'[-\s]+', '-', re.sub(r'[^\w\s-]', '', title.lower().strip())).strip('-')
+    return bool(frontend_slug and frontend_slug == slug_from_request)
 
 
 class PropertyViewSet(viewsets.ModelViewSet):
@@ -291,12 +304,18 @@ def proxy_image(request, image_path):
 @api_view(['GET'])
 def property_by_slug(request, slug):
     """
-    Get property by slug (from model slug field).
+    Get property by slug (DB slug field, with fallback to slugified title match).
     """
     try:
-        property = Property.objects.filter(slug=slug).first()
-        if property:
-            serializer = PropertySerializer(property)
+        prop = Property.objects.filter(slug=slug).first()
+        if not prop:
+            # Fallback: match by slugified title (Django or frontend-style slug)
+            for p in Property.objects.only('id', 'title').all():
+                if _slug_matches(slug, p.title):
+                    prop = Property.objects.get(pk=p.id)
+                    break
+        if prop:
+            serializer = PropertySerializer(prop)
             return Response(serializer.data)
         return Response(
             {'error': 'Property not found'},
@@ -312,13 +331,18 @@ def property_by_slug(request, slug):
 @api_view(['GET'])
 def property_by_slug_direct(request, slug):
     """
-    Get property by slug (from model slug field).
-    Used for /api/properties/<slug>/; also supports numeric slug as primary key fallback.
+    Get property by slug (DB slug field, with fallback to slugified title and numeric pk).
     """
     try:
         prop = Property.objects.filter(slug=slug).first()
         if not prop and slug.isdigit():
             prop = Property.objects.filter(pk=int(slug)).first()
+        if not prop:
+            # Fallback: match by slugified title (Django or frontend-style slug)
+            for p in Property.objects.only('id', 'title').all():
+                if _slug_matches(slug, p.title):
+                    prop = Property.objects.get(pk=p.id)
+                    break
         if prop:
             serializer = PropertySerializer(prop)
             return Response(serializer.data)

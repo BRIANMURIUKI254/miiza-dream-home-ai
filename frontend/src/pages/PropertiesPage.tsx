@@ -899,7 +899,6 @@ const PropertiesPage = () => {
             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
             loading={isAboveFold ? "eager" : "lazy"}
             decoding="async"
-            fetchPriority={isAboveFold ? "high" : undefined}
             onError={(e) => {
               // Fallback to placeholder if image fails to load
               const target = e.target as HTMLImageElement;
