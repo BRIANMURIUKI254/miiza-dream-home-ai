@@ -1,5 +1,6 @@
 from django.db import models
 from django.core.validators import MinValueValidator
+from django.utils.text import slugify
 from config.firebase_storage_backend import FirebaseStorage
 
 
@@ -39,6 +40,7 @@ class Property(models.Model):
     ]
     
     title = models.CharField(max_length=200)
+    slug = models.SlugField(max_length=200, unique=True, blank=True)
     description = models.TextField()
     property_type = models.CharField(max_length=20, choices=PROPERTY_TYPE_CHOICES)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='available')
@@ -92,6 +94,13 @@ class Property(models.Model):
     
     def __str__(self):
         return self.title
+    
+    def save(self, *args, **kwargs):
+        # Auto-generate slug from title if not provided
+        if not self.slug:
+            # Use same logic as frontend generateSlug function
+            self.slug = slugify(self.title).strip('-')
+        super().save(*args, **kwargs)
     
     def get_bedroom_list(self):
         """Return bedrooms as a list of integers"""

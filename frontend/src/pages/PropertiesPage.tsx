@@ -26,13 +26,14 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Checkbox } from "@/components/ui/checkbox";
 import { propertiesApi, viewingRequestsApi, getPropertyImageUrl, formatPropertyPrice, type Property } from "@/services/api";
 
-// Utility function to generate slugs from titles
+// Utility function to generate slugs from titles (matches Django's slugify behavior)
 const generateSlug = (title: string): string => {
   return title
     .toLowerCase()
+    .trim() // Trim whitespace first
     .replace(/[^\w\s-]/g, '') // Remove special characters
     .replace(/\s+/g, '-') // Replace spaces with hyphens
-    .trim();
+    .replace(/^-+|-+$/g, ''); // Remove leading/trailing hyphens
 };
 
 const propertyTypes = [
@@ -884,9 +885,10 @@ const PropertiesPage = () => {
     applyFilters();
   }, [filters, initialLoad]);
 
-  const PropertyCard = ({ property }: { property: Property }) => {
+  const PropertyCard = ({ property, index = 0 }: { property: Property; index?: number }) => {
     const currentImage = currentImageIndex[property.id] || 0;
     const isSaved = savedProperties.includes(property.id);
+    const isAboveFold = index < 8;
 
     return (
       <Card className="group overflow-hidden shadow-md hover:shadow-lg transition-all duration-300 cursor-pointer transform hover:-translate-y-1 rounded-lg">
@@ -895,7 +897,9 @@ const PropertiesPage = () => {
             src={getPropertyImageUrl(property, currentImage)}
             alt={property.title}
             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-            loading="lazy"
+            loading={isAboveFold ? "eager" : "lazy"}
+            decoding="async"
+            fetchPriority={isAboveFold ? "high" : undefined}
             onError={(e) => {
               // Fallback to placeholder if image fails to load
               const target = e.target as HTMLImageElement;
@@ -1006,7 +1010,7 @@ const PropertiesPage = () => {
               size="sm"
               onClick={(e) => {
                 e.stopPropagation();
-                navigate(`/property/${generateSlug(property.title)}`);
+                navigate(`/property/${property.slug ?? generateSlug(property.title)}`);
               }}
               className="text-xs h-8 px-3 bg-blue-600 hover:bg-blue-700"
             >
@@ -1572,8 +1576,8 @@ const PropertiesPage = () => {
         ) : filteredProperties.length > 0 ? (
           viewMode === 'grid' ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 max-w-7xl mx-auto">
-              {filteredProperties.map((property) => (
-                <PropertyCard key={property.id} property={property} />
+              {filteredProperties.map((property, index) => (
+                <PropertyCard key={property.id} property={property} index={index} />
               ))}
             </div>
           ) : viewMode === 'list' ? (
@@ -1585,7 +1589,7 @@ const PropertiesPage = () => {
                   <Card
                     key={property.id}
                     className="overflow-hidden bg-white shadow-sm hover:shadow-md transition-shadow duration-200 cursor-pointer"
-                    onClick={() => navigate(`/property/${generateSlug(property.title)}`)}
+                    onClick={() => navigate(`/property/${property.slug ?? generateSlug(property.title)}`)}
                   >
                     <div className="flex flex-col md:flex-row">
                       <div className="relative w-full md:w-64 h-40 md:h-44 flex-shrink-0 bg-gray-200">
@@ -1594,6 +1598,7 @@ const PropertiesPage = () => {
                           alt={property.title}
                           className="w-full h-full object-cover"
                           loading="lazy"
+                          decoding="async"
                           onError={(e) => {
                             const target = e.target as HTMLImageElement;
                             if (target.src !== '/placeholder.svg' && !target.src.includes('placeholder')) {
@@ -1660,7 +1665,7 @@ const PropertiesPage = () => {
                             size="sm"
                             onClick={(e) => {
                               e.stopPropagation();
-                              navigate(`/property/${generateSlug(property.title)}`);
+                              navigate(`/property/${property.slug ?? generateSlug(property.title)}`);
                             }}
                             className="text-xs h-8 px-3 bg-blue-600 hover:bg-blue-700"
                           >

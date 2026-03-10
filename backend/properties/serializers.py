@@ -35,7 +35,7 @@ class PropertySerializer(serializers.ModelSerializer):
     class Meta:
         model = Property
         fields = [
-            'id', 'title', 'description', 'property_type', 'status', 'development_type',
+            'id', 'title', 'slug', 'description', 'property_type', 'status', 'development_type',
             'address', 'city', 'state', 'zip_code', 'country', 'location',
             'bedrooms', 'bathrooms', 'display_bedrooms', 'display_bathrooms', 'square_feet', 'area', 'max_guests', 'guests',
             'price', 'rental_price_per_night', 'currency', 'display_price',
@@ -115,7 +115,7 @@ class PropertyListSerializer(serializers.ModelSerializer):
     class Meta:
         model = Property
         fields = [
-            'id', 'title', 'property_type', 'status', 'development_type',
+            'id', 'title', 'slug', 'property_type', 'status', 'development_type',
             'city', 'location', 'bedrooms', 'bathrooms', 'display_bedrooms', 'display_bathrooms', 'area',
             'price', 'display_price', 'is_for_sale', 'is_for_rent', 'type',
             'image', 'main_image', 'featured', 'guests'

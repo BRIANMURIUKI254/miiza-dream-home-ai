@@ -42,13 +42,14 @@ import {
 import PropertyCard from "@/components/PropertyCard";
 import { API_BASE_URL, getMediaUrl } from "@/config/api";
 
-// Utility function to generate slugs from titles
+// Utility function to generate slugs from titles (matches Django's slugify behavior)
 const generateSlug = (title: string): string => {
   return title
     .toLowerCase()
+    .trim() // Trim whitespace first
     .replace(/[^\w\s-]/g, '') // Remove special characters
     .replace(/\s+/g, '-') // Replace spaces with hyphens
-    .trim();
+    .replace(/^-+|-+$/g, ''); // Remove leading/trailing hyphens
 };
 
 // Helper function to format price
@@ -283,55 +284,34 @@ const PropertyDetailsPage = () => {
     viewingDate: "",
   });
 
-  // Fetch property data from backend
-  const { data: property, isLoading, error } = useQuery<BackendProperty>({
-    queryKey: ['property', id || slug],
+  // Fetch property data from backend (by slug or numeric id)
+  const identifier = id ?? slug ?? '';
+  const isNumeric = identifier ? /^\d+$/.test(identifier) : false;
+  const { data: property, isLoading, error, isError } = useQuery<BackendProperty>({
+    queryKey: ['property', identifier],
     queryFn: async () => {
-      const identifier = id || slug;
       if (!identifier) throw new Error('Property identifier is required');
-      
-      // If we have a slug, try slug-based lookup first
-      if (slug) {
-        try {
-          const response = await fetch(`${API_BASE_URL}/properties/slug/${slug}/`, {
-            credentials: 'include',
-          });
-          if (response.ok) {
-            return response.json();
-          }
-        } catch (error) {
-          console.log('Slug lookup failed, trying ID lookup');
-        }
-      }
-      
-      // Fallback to ID-based lookup (for backward compatibility)
-      try {
-        const response = await fetch(`${API_BASE_URL}/properties/${identifier}/`, {
+
+      // Non-numeric: use slug endpoint (canonical for /property/amto-view)
+      if (!isNumeric) {
+        const response = await fetch(`${API_BASE_URL}/properties/slug/${encodeURIComponent(identifier)}/`, {
           credentials: 'include',
         });
-        if (!response.ok) throw new Error('Property not found');
-        return response.json();
-      } catch (error) {
-        // If it's a slug and ID lookup failed, try searching by title
-        if (slug) {
-          const searchResponse = await fetch(`${API_BASE_URL}/properties/?search=${slug}`, {
-            credentials: 'include',
-          });
-          if (searchResponse.ok) {
-            const data = await searchResponse.json();
-            const properties = data.results || data;
-            const foundProperty = properties.find((p: any) => 
-              generateSlug(p.title) === slug
-            );
-            if (foundProperty) {
-              return foundProperty;
-            }
-          }
-        }
-        throw new Error('Property not found');
+        if (response.ok) return response.json();
+        if (response.status === 404) throw new Error('Property not found');
+        throw new Error(`Request failed: ${response.status}`);
       }
+
+      // Numeric id: use detail endpoint
+      const response = await fetch(`${API_BASE_URL}/properties/${identifier}/`, {
+        credentials: 'include',
+      });
+      if (response.ok) return response.json();
+      if (response.status === 404) throw new Error('Property not found');
+      throw new Error(`Request failed: ${response.status}`);
     },
-    enabled: !!(id || slug),
+    enabled: !!identifier,
+    retry: false, // Do not retry on 404 to avoid spamming the API
   });
 
   // Get similar properties (same type, different ID) - MUST be before early returns
@@ -372,17 +352,21 @@ const PropertyDetailsPage = () => {
     );
   }
 
-  if (error || !property) {
+  if (isError || error || !property) {
     return (
       <div className="min-h-screen bg-white">
         <Navigation />
-        <div className="container mx-auto px-4 py-20 text-center">
-          <h1 className="text-3xl font-bold mb-4">Property Not Found</h1>
-          <p className="text-gray-600 mb-8">The property you're looking for doesn't exist.</p>
-          <Button onClick={() => navigate("/properties")}>
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to Properties
-          </Button>
+        <div className="container mx-auto px-4 py-20 flex flex-col items-center justify-center min-h-[60vh]">
+          <div className="max-w-md text-center space-y-4">
+            <h1 className="text-3xl font-bold text-gray-900">Property not found</h1>
+            <p className="text-gray-600">
+              The property you're looking for doesn't exist or may have been removed.
+            </p>
+            <Button onClick={() => navigate("/properties")} className="mt-4">
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Back to Properties
+            </Button>
+          </div>
         </div>
         <Footer />
       </div>
@@ -509,6 +493,8 @@ const PropertyDetailsPage = () => {
                 src={allImages[currentImageIndex]}
                 alt={`${property.title} - Image ${currentImageIndex + 1}`}
                 className="w-full h-full object-cover"
+                loading="eager"
+                decoding="async"
               />
             ) : (
               <div className="w-full h-full bg-gray-200 flex items-center justify-center">

@@ -85,6 +85,7 @@ const PropertyCard = ({
             whileHover={{ scale: 1.1 }}
             transition={{ duration: 0.3 }}
             loading="lazy"
+            decoding="async"
             onError={(e) => {
               // Fallback to placeholder if image fails to load
               const target = e.target as HTMLImageElement;

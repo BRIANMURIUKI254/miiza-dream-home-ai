@@ -291,17 +291,37 @@ def proxy_image(request, image_path):
 @api_view(['GET'])
 def property_by_slug(request, slug):
     """
-    Get property by slug (generated from title)
+    Get property by slug (from model slug field).
     """
     try:
-        # Try to find property by matching slugified title
-        properties = Property.objects.all()
-        for property in properties:
-            if slugify(property.title) == slug:
-                serializer = PropertySerializer(property)
-                return Response(serializer.data)
-        
-        # If not found, return 404
+        property = Property.objects.filter(slug=slug).first()
+        if property:
+            serializer = PropertySerializer(property)
+            return Response(serializer.data)
+        return Response(
+            {'error': 'Property not found'},
+            status=status.HTTP_404_NOT_FOUND
+        )
+    except Exception as e:
+        return Response(
+            {'error': str(e)},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
+
+
+@api_view(['GET'])
+def property_by_slug_direct(request, slug):
+    """
+    Get property by slug (from model slug field).
+    Used for /api/properties/<slug>/; also supports numeric slug as primary key fallback.
+    """
+    try:
+        prop = Property.objects.filter(slug=slug).first()
+        if not prop and slug.isdigit():
+            prop = Property.objects.filter(pk=int(slug)).first()
+        if prop:
+            serializer = PropertySerializer(prop)
+            return Response(serializer.data)
         return Response(
             {'error': 'Property not found'},
             status=status.HTTP_404_NOT_FOUND
