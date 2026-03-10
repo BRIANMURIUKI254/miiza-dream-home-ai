@@ -204,89 +204,40 @@ const AboutSection = () => {
               >
                 <span className="text-green-600 font-bold text-lg mt-0.5">✓</span>
                 <p className="text-base sm:text-lg text-muted-foreground flex-1">{point}</p>
+              </motion.div>
+            ))}
+          </div>
+        </motion.div>
+
+        {/* CTA */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.6, delay: 0.8 }}
+          className="text-center"
+        >
+          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <Button 
+              size="lg" 
+              className="bg-accent hover:bg-accent/90 w-full sm:w-auto"
+              onClick={() => navigate('/properties')}
+            >
+              Explore Our Properties
+            </Button>
+            <Button 
+              size="lg" 
+              variant="outline"
+              className="border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-blue-600 w-full sm:w-auto"
+              onClick={() => navigate('/faq')}
+            >
+              FAQ
+            </Button>
+          </div>
         </motion.div>
       </div>
-
-      {/* Core Values */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.6, delay: 0.6 }}
-        className="mb-12 sm:mb-16"
-      >
-        <h3 className="text-2xl sm:text-3xl font-bold mb-6 text-center text-foreground">Our Core Values</h3>
-        <div className="flex flex-wrap justify-center gap-3 sm:gap-4">
-          {coreValues.map((value, index) => (
-            <motion.div
-              key={index}
-              initial={{ opacity: 0, scale: 0.9 }}
-              whileInView={{ opacity: 1, scale: 1 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.3, delay: 0.6 + index * 0.1 }}
-              className="bg-blue-600 text-white px-4 sm:px-6 py-2 sm:py-3 rounded-full text-sm sm:text-base font-semibold"
-            >
-              {value}
-            </motion.div>
-          ))}
-        </div>
-      </motion.div>
-
-      {/* Why Choose Us */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.6, delay: 0.7 }}
-        className="max-w-4xl mx-auto mb-12 sm:mb-16"
-      >
-        <h3 className="text-2xl sm:text-3xl font-bold mb-6 text-center text-foreground">Why Choose Us</h3>
-        <div className="space-y-3 sm:space-y-4">
-          {whyChooseUs.map((point, index) => (
-            <motion.div
-              key={index}
-              initial={{ opacity: 0, x: -20 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.4, delay: 0.7 + index * 0.1 }}
-              className="flex items-start gap-3 bg-card p-4 rounded-lg border-l-4 border-green-500"
-            >
-              <span className="text-green-600 font-bold text-lg mt-0.5">✓</span>
-              <p className="text-base sm:text-lg text-muted-foreground flex-1">{point}</p>
-            </motion.div>
-          ))}
-        </div>
-      </motion.div>
-
-      {/* CTA */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.6, delay: 0.8 }}
-        className="text-center"
-      >
-        <div className="flex flex-col sm:flex-row gap-4 justify-center">
-          <Button 
-            size="lg" 
-            className="bg-accent hover:bg-accent/90 w-full sm:w-auto"
-            onClick={() => navigate('/properties')}
-          >
-            Explore Our Properties
-          </Button>
-          <Button 
-            size="lg" 
-            variant="outline"
-            className="border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-blue-600 w-full sm:w-auto"
-            onClick={() => navigate('/faq')}
-          >
-            FAQ
-          </Button>
-        </div>
-      </motion.div>
-    </div>
-  </section>
-);
+    </section>
+  );
 };
 
 export default AboutSection;

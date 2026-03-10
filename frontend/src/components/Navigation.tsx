@@ -41,9 +41,9 @@ const Navigation = () => {
   ];
 
   const propertiesDropdownLinks = [
-    { name: "Rent", path: "/properties/rent" },
     { name: "Buy", path: "/properties/buy" },
     { name: "Sell", path: "/properties/sell" },
+    { name: "Rent", path: "/properties/rent" },
   ];
 
   const servicesLinks = [
