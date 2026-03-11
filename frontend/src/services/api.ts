@@ -13,8 +13,8 @@ export interface Property {
   development_type?: string;
   city: string;
   location: string;
-  bedrooms: number;
-  bathrooms: number;
+  bedrooms: number | string; // single number or comma-separated e.g. "6,5,6"
+  bathrooms: number | string; // single number or comma-separated e.g. "2,4,7"
   display_bedrooms?: string;
   display_bathrooms?: string;
   area: string;
@@ -93,10 +93,18 @@ export function getDisplayArea(p: Property): string {
   return '—';
 }
 
-/** Display bedrooms from API (display_bedrooms or bedrooms); for use in cards and lists. */
+/** Display bedrooms from API (display_bedrooms or bedrooms); single number or comma-separated as-is. */
 export function getDisplayBedrooms(p: Property): string {
   if (p.display_bedrooms) return p.display_bedrooms;
-  const b = p.bedrooms as number | string | null | undefined;
+  const b = p.bedrooms;
+  if (b != null && String(b).trim() !== '') return String(b);
+  return '—';
+}
+
+/** Display bathrooms from API (display_bathrooms or bathrooms); single number or comma-separated as-is. */
+export function getDisplayBathrooms(p: Property): string {
+  if (p.display_bathrooms) return p.display_bathrooms;
+  const b = p.bathrooms;
   if (b != null && String(b).trim() !== '') return String(b);
   return '—';
 }

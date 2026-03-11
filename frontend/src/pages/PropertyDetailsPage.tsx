@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import Navigation from "@/components/Navigation";
@@ -40,7 +40,7 @@ import {
   Loader2,
 } from "lucide-react";
 import PropertyCard from "@/components/PropertyCard";
-import { API_BASE_URL, getMediaUrl } from "@/config/api";
+import { API_BASE_URL, BACKEND_BASE_URL, getMediaUrl } from "@/config/api";
 
 // Utility function to generate slugs from titles (matches Django's slugify behavior)
 const generateSlug = (title: string): string => {
@@ -75,6 +75,12 @@ const getDisplayArea = (property: BackendProperty): string => {
   return '—';
 };
 
+// Display bedrooms/bathrooms as-is: single number or comma-separated (e.g. "6,5,6")
+const getDisplayBedBath = (value: number | string | null | undefined): string => {
+  if (value == null || String(value).trim() === '') return '—';
+  return String(value);
+};
+
 // Interface for backend property data
 interface BackendProperty {
   id: number;
@@ -88,8 +94,8 @@ interface BackendProperty {
   state: string;
   country: string;
   location: string;
-  bedrooms: number;
-  bathrooms: number;
+  bedrooms: number | string; // single number or comma-separated e.g. "6,5,6"
+  bathrooms: number | string; // single number or comma-separated e.g. "2,4,7"
   square_feet: number | null;
   area: string;
   max_guests: number;
@@ -124,12 +130,10 @@ const generateDescription = (property: BackendProperty) => {
   };
 
   const typeLabel = typeLabels[property.property_type] || property.property_type;
-  const bedroomText = property.bedrooms > 0 
-    ? `${property.bedrooms} bedroom${property.bedrooms > 1 ? 's' : ''}` 
-    : '';
-  const bathroomText = property.bathrooms > 0 
-    ? `${property.bathrooms} bathroom${property.bathrooms > 1 ? 's' : ''}` 
-    : '';
+  const bedroomsStr = getDisplayBedBath(property.bedrooms);
+  const bathroomsStr = getDisplayBedBath(property.bathrooms);
+  const bedroomText = bedroomsStr !== '—' ? `${bedroomsStr} bedroom${bedroomsStr.includes(',') || Number(property.bedrooms) !== 1 ? 's' : ''}` : '';
+  const bathroomText = bathroomsStr !== '—' ? `${bathroomsStr} bathroom${bathroomsStr.includes(',') || Number(property.bathrooms) !== 1 ? 's' : ''}` : '';
 
   return `Discover this exceptional ${typeLabel} located in the heart of ${property.location}. 
   
@@ -137,7 +141,7 @@ This ${property.featured ? 'featured ' : ''}property offers ${bedroomText ? bedr
 
 This property combines modern design with practical functionality, making it perfect for ${property.property_type === 'office' || property.property_type === 'commercial' ? 'business' : 'comfortable living'}.
 
-The property features high-quality finishes, ${property.bedrooms > 0 ? 'spacious rooms' : 'flexible layouts'}, and is situated in a prime location with easy access to essential amenities, shopping centers, schools, and transportation networks.
+The property features high-quality finishes, ${bedroomsStr !== '—' ? 'spacious rooms' : 'flexible layouts'}, and is situated in a prime location with easy access to essential amenities, shopping centers, schools, and transportation networks.
 
 ${property.property_type === 'apartment' || property.property_type === 'house' || property.property_type === 'villa' ? 'The interior is designed for modern living with attention to detail and comfort.' : ''}
 ${property.property_type === 'office' || property.property_type === 'commercial' ? 'The space is ideal for businesses looking for a professional environment in a strategic location.' : ''}
@@ -252,13 +256,15 @@ const generateFeatures = (property: BackendProperty) => {
     features.push({ icon: Wifi, label: "High-Speed WiFi" });
   }
 
-  // Add property details
-  if (property.bedrooms > 0) {
-    features.push({ icon: Bed, label: `${property.bedrooms} Bedroom${property.bedrooms > 1 ? 's' : ''}` });
+  // Add property details (support single number or comma-separated display)
+  const bedroomsDisplay = getDisplayBedBath(property.bedrooms);
+  if (bedroomsDisplay !== '—') {
+    features.push({ icon: Bed, label: `${bedroomsDisplay} Bedroom${bedroomsDisplay.includes(',') || Number(property.bedrooms) !== 1 ? 's' : ''}` });
   }
 
-  if (property.bathrooms > 0) {
-    features.push({ icon: Bath, label: `${property.bathrooms} Bathroom${property.bathrooms > 1 ? 's' : ''}` });
+  const bathroomsDisplay = getDisplayBedBath(property.bathrooms);
+  if (bathroomsDisplay !== '—') {
+    features.push({ icon: Bath, label: `${bathroomsDisplay} Bathroom${bathroomsDisplay.includes(',') || Number(property.bathrooms) !== 1 ? 's' : ''}` });
   }
 
   return features;
@@ -283,6 +289,7 @@ const PropertyDetailsPage = () => {
   const { id, slug } = useParams<{ id?: string; slug?: string }>();
   const navigate = useNavigate();
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [mainImageLoaded, setMainImageLoaded] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
   const [formData, setFormData] = useState({
     name: "",
@@ -366,10 +373,50 @@ const PropertyDetailsPage = () => {
     ...property.images.map(img => getImageUrl(img.image))
   ].filter(Boolean) : [];
 
+  const allImagesRef = useRef<string[]>([]);
+  allImagesRef.current = allImages;
+
   useEffect(() => {
     window.scrollTo(0, 0);
     setCurrentImageIndex(0); // Reset to first image when property changes
+    setMainImageLoaded(false);
   }, [id, property]);
+
+  // Preconnect to media origin so hero image loads faster
+  useEffect(() => {
+    try {
+      const origin = new URL(BACKEND_BASE_URL).origin;
+      const link = document.createElement("link");
+      link.rel = "preconnect";
+      link.href = origin;
+      link.crossOrigin = "anonymous";
+      document.head.appendChild(link);
+      return () => link.remove();
+    } catch {
+      return undefined;
+    }
+  }, []);
+
+  // Preload first image and adjacent carousel images for instant display
+  useEffect(() => {
+    const images = allImagesRef.current;
+    if (!property?.id || images.length === 0) return;
+    const links: HTMLLinkElement[] = [];
+    const addPreload = (url: string) => {
+      const link = document.createElement('link');
+      link.rel = 'preload';
+      link.as = 'image';
+      link.href = url;
+      document.head.appendChild(link);
+      links.push(link);
+    };
+    addPreload(images[0]);
+    const nextIdx = (currentImageIndex + 1) % images.length;
+    const prevIdx = (currentImageIndex - 1 + images.length) % images.length;
+    if (images[nextIdx] && nextIdx !== 0) addPreload(images[nextIdx]);
+    if (images[prevIdx] && prevIdx !== 0 && prevIdx !== nextIdx) addPreload(images[prevIdx]);
+    return () => links.forEach((link) => link.remove());
+  }, [property?.id, currentImageIndex]);
 
   if (isLoading) {
     return (
@@ -407,12 +454,14 @@ const PropertyDetailsPage = () => {
 
   const nextImage = () => {
     if (allImages.length > 0) {
+      setMainImageLoaded(false);
       setCurrentImageIndex((prev) => (prev + 1) % allImages.length);
     }
   };
 
   const prevImage = () => {
     if (allImages.length > 0) {
+      setMainImageLoaded(false);
       setCurrentImageIndex((prev) => (prev - 1 + allImages.length) % allImages.length);
     }
   };
@@ -521,13 +570,26 @@ const PropertyDetailsPage = () => {
           {/* Main Image */}
           <div className="relative h-[400px] md:h-[600px]">
             {allImages.length > 0 ? (
-              <img
-                src={allImages[currentImageIndex]}
-                alt={`${property.title} - Image ${currentImageIndex + 1}`}
-                className="w-full h-full object-cover"
-                loading="eager"
-                decoding="async"
-              />
+              <>
+                {/* Skeleton placeholder - shows instantly while image loads */}
+                <div
+                  className={`absolute inset-0 bg-gray-200 animate-pulse transition-opacity duration-200 ${
+                    mainImageLoaded ? "opacity-0 pointer-events-none" : "opacity-100"
+                  }`}
+                  aria-hidden
+                />
+                <img
+                  src={allImages[currentImageIndex]}
+                  alt={`${property.title} - Image ${currentImageIndex + 1}`}
+                  className={`w-full h-full object-cover transition-opacity duration-300 ${
+                    mainImageLoaded ? "opacity-100" : "opacity-0"
+                  }`}
+                  loading="eager"
+                  decoding="async"
+                  {...{ fetchpriority: "high" as const }}
+                  onLoad={() => setMainImageLoaded(true)}
+                />
+              </>
             ) : (
               <div className="w-full h-full bg-gray-200 flex items-center justify-center">
                 <Camera className="h-16 w-16 text-gray-400" />
@@ -574,18 +636,27 @@ const PropertyDetailsPage = () => {
             </div>
           </div>
 
-          {/* Thumbnail Strip */}
+          {/* Thumbnail Strip - lazy load thumbnails beyond first 4 for faster initial paint */}
           {allImages.length > 0 && (
             <div className="flex gap-2 p-4 overflow-x-auto bg-white">
               {allImages.map((image, index) => (
                 <button
                   key={index}
-                  onClick={() => setCurrentImageIndex(index)}
+                  onClick={() => {
+                    setMainImageLoaded(false);
+                    setCurrentImageIndex(index);
+                  }}
                   className={`flex-shrink-0 w-20 h-20 rounded-lg overflow-hidden border-2 transition-all ${
                     currentImageIndex === index ? "border-blue-600 scale-105" : "border-gray-200"
                   }`}
                 >
-                  <img src={image} alt={`Thumbnail ${index + 1}`} className="w-full h-full object-cover" />
+                  <img
+                    src={image}
+                    alt={`Thumbnail ${index + 1}`}
+                    className="w-full h-full object-cover"
+                    loading={index < 4 ? "eager" : "lazy"}
+                    decoding="async"
+                  />
                 </button>
               ))}
             </div>
@@ -652,12 +723,12 @@ const PropertyDetailsPage = () => {
               <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
                 <div className="text-center p-4 bg-blue-50 rounded-lg">
                   <Bed className="h-8 w-8 mx-auto mb-2 text-blue-600" />
-                  <div className="text-2xl font-bold text-gray-900">{property.bedrooms}</div>
+                  <div className="text-2xl font-bold text-gray-900">{getDisplayBedBath(property.bedrooms)}</div>
                   <div className="text-sm text-gray-600">Bedrooms</div>
                 </div>
                 <div className="text-center p-4 bg-blue-50 rounded-lg">
                   <Bath className="h-8 w-8 mx-auto mb-2 text-blue-600" />
-                  <div className="text-2xl font-bold text-gray-900">{property.bathrooms}</div>
+                  <div className="text-2xl font-bold text-gray-900">{getDisplayBedBath(property.bathrooms)}</div>
                   <div className="text-sm text-gray-600">Bathrooms</div>
                 </div>
                 <div className="text-center p-4 bg-blue-50 rounded-lg">

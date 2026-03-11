@@ -129,9 +129,27 @@ All requested features have been successfully implemented:
 
 ## 🐛 Troubleshooting
 
+### `GET /api/dashboard/user/` returns 403 (Forbidden)
+
+Two possible causes:
+
+1. **Not logged in (session not sent)**  
+   The backend may still return 403 when the session cookie is missing or wrong (e.g. cross-origin). Fixes:
+   - Log in first via `POST /api/dashboard/login/` from the **same origin** that will call `/user/`.
+   - If frontend and backend are on different domains (e.g. frontend on Vercel, backend on Railway), set **CORS** and **CSRF trusted origins** so the frontend origin is allowed and cookies are sent:
+     - Railway (or your backend host): set `CORS_ALLOWED_ORIGINS` and `CSRF_TRUSTED_ORIGINS` to include your frontend URL (e.g. `https://your-app.vercel.app`).
+   - Ensure the frontend uses `credentials: 'include'` for dashboard API requests (already set in `dashboardApi.ts` and `useAuth.tsx`).
+
+2. **Logged in but user not allowed**  
+   The account must have dashboard access. Fixes:
+   - In Django admin (or DB): set the user’s **Staff status** (`is_staff=True`) and/or **Superuser**, or set **Agent** (`is_agent=True`) if using agents.
+   - Only users with at least one of: `is_staff`, `is_superuser`, or `is_agent` can use the dashboard.
+
+After the latest backend change, **401** = not authenticated, **403** = authenticated but not allowed.
+
 ### "Authentication Required" error
 - Make sure you're logged in
-- Check that your user has `is_staff=True`
+- Check that your user has `is_staff=True` or `is_agent=True`
 - Clear browser cookies and try again
 
 ### Property creation fails

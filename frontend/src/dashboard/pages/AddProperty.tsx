@@ -422,8 +422,9 @@ export const AddProperty: React.FC = () => {
                   required: 'Bedrooms is required',
                   validate: validateCommaSeparatedNumbers
                 })}
-                placeholder="e.g., 1,2,4,6"
+                placeholder="e.g., 3 or 6,5,6"
               />
+              <p className="text-xs text-gray-500 mt-1">Single number or comma-separated (e.g. 3 or 6,5,6)</p>
               {errors.bedrooms && <p className="text-red-500 text-sm mt-1">{errors.bedrooms.message}</p>}
             </div>
 
@@ -436,13 +437,14 @@ export const AddProperty: React.FC = () => {
                   required: 'Bathrooms is required',
                   validate: validateCommaSeparatedNumbers
                 })}
-                placeholder="e.g., 1,2,4,6"
+                placeholder="e.g., 2 or 2,4,7"
               />
+              <p className="text-xs text-gray-500 mt-1">Single number or comma-separated (e.g. 2 or 2,4,7)</p>
               {errors.bathrooms && <p className="text-red-500 text-sm mt-1">{errors.bathrooms.message}</p>}
             </div>
 
             <div>
-              <Label htmlFor="square_feet">Square Meters</Label>
+              <Label htmlFor="square_feet">Square Feet</Label>
               <Input
                 id="square_feet"
                 type="number"

@@ -24,7 +24,8 @@ import {
 } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
-import { propertiesApi, viewingRequestsApi, getPropertyImageUrl, formatPropertyPrice, getDisplayArea, getDisplayBedrooms, type Property } from "@/services/api";
+import { propertiesApi, viewingRequestsApi, getPropertyImageUrl, formatPropertyPrice, getDisplayArea, getDisplayBedrooms, getDisplayBathrooms, type Property } from "@/services/api";
+import { BACKEND_BASE_URL } from "@/config/api";
 
 // Utility function to generate slugs from titles (matches Django's slugify behavior)
 const generateSlug = (title: string): string => {
@@ -298,6 +299,7 @@ const PropertiesPage = () => {
   });
   const [showPhotoGallery, setShowPhotoGallery] = useState<number | null>(null);
   const [galleryImageIndex, setGalleryImageIndex] = useState(0);
+  const [loadedImageIds, setLoadedImageIds] = useState<Set<number>>(new Set());
 
   // Dynamic cities and suburbs state - fetched from API
   const [cities, setCities] = useState<string[]>([]);
@@ -373,6 +375,33 @@ const PropertiesPage = () => {
       }));
     }
   }, [searchParams, location.pathname]);
+
+  // Preconnect to media origin so image requests start faster
+  useEffect(() => {
+    try {
+      const origin = new URL(BACKEND_BASE_URL).origin;
+      const link = document.createElement("link");
+      link.rel = "preconnect";
+      link.href = origin;
+      link.crossOrigin = "anonymous";
+      document.head.appendChild(link);
+      return () => link.remove();
+    } catch {
+      return undefined;
+    }
+  }, []);
+
+  // Preload first 6 property images so they start loading before cards render
+  useEffect(() => {
+    const toPreload = filteredProperties.slice(0, 6);
+    toPreload.forEach((p) => {
+      const url = getPropertyImageUrl(p);
+      if (url && url.startsWith("http")) {
+        const img = new Image();
+        img.src = url;
+      }
+    });
+  }, [filteredProperties]);
 
   // Fetch all suburbs from API for the Select Suburb dropdown (runs on mount)
   useEffect(() => {
@@ -912,21 +941,20 @@ const PropertiesPage = () => {
     return (
       <Card className="group overflow-hidden shadow-md hover:shadow-lg transition-all duration-300 cursor-pointer transform hover:-translate-y-1 rounded-lg">
         <div className="relative overflow-hidden h-32 sm:h-36 bg-gray-200">
+          {!loadedImageIds.has(property.id) && (
+            <div className="absolute inset-0 bg-gray-200 animate-pulse z-[0]" aria-hidden />
+          )}
           <img
             src={getPropertyImageUrl(property, currentImage)}
             alt={property.title}
-            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+            className={`relative z-[1] w-full h-full object-cover transition-all duration-300 group-hover:scale-105 ${loadedImageIds.has(property.id) ? "opacity-100" : "opacity-0"}`}
             loading={isAboveFold ? "eager" : "lazy"}
             decoding="async"
+            {...(isAboveFold ? { fetchpriority: "high" as const } : {})}
+            onLoad={() => setLoadedImageIds((prev) => new Set(prev).add(property.id))}
             onError={(e) => {
-              // Fallback to placeholder if image fails to load
+              setLoadedImageIds((prev) => new Set(prev).add(property.id));
               const target = e.target as HTMLImageElement;
-              console.error('Image failed to load:', {
-                propertyId: property.id,
-                attemptedUrl: target.src,
-                imageField: property.image,
-                mainImageField: property.main_image,
-              });
               if (target.src !== '/placeholder.svg' && !target.src.includes('placeholder')) {
                 target.src = '/placeholder.svg';
               }
@@ -1013,6 +1041,11 @@ const PropertiesPage = () => {
             {getDisplayBedrooms(property) !== "—" && (
               <span className="flex items-center">
                 {getDisplayBedrooms(property)} beds
+              </span>
+            )}
+            {getDisplayBathrooms(property) !== "—" && (
+              <span className="flex items-center">
+                {getDisplayBathrooms(property)} baths
               </span>
             )}
             <span className="flex items-center">
@@ -1680,7 +1713,7 @@ const PropertiesPage = () => {
 
                         <div className="flex flex-wrap items-center gap-4 text-xs text-gray-600 mt-1">
                           {getDisplayBedrooms(property) !== "—" && <span>{getDisplayBedrooms(property)} beds</span>}
-                          {property.bathrooms > 0 && <span>{property.bathrooms} baths</span>}
+                          {getDisplayBathrooms(property) !== "—" && <span>{getDisplayBathrooms(property)} baths</span>}
                           <span>{getDisplayArea(property)}</span>
                         </div>
 
@@ -2023,6 +2056,9 @@ const PropertiesPage = () => {
                 src={getPropertyImageUrl(properties.find(p => p.id === showPhotoGallery)!, galleryImageIndex)}
                 alt={`Property ${showPhotoGallery} - Image ${galleryImageIndex + 1}`}
                 className="w-full h-auto max-h-[80vh] object-contain rounded-lg"
+                loading="eager"
+                decoding="async"
+                {...{ fetchpriority: "high" as const }}
               />
 
               {/* Image counter */}
@@ -2047,6 +2083,8 @@ const PropertiesPage = () => {
                       src={imageObj.image || getPropertyImageUrl(properties.find(p => p.id === showPhotoGallery)!, index)}
                       alt={`Thumbnail ${index + 1}`}
                       className="w-full h-full object-cover"
+                      loading={index < 4 ? "eager" : "lazy"}
+                      decoding="async"
                     />
                   </button>
                 ))}

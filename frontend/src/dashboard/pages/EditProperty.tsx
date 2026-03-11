@@ -105,8 +105,8 @@ export const EditProperty: React.FC = () => {
         setValue('state', property.state || '');
         setValue('zip_code', property.zip_code || '');
         setValue('country', property.country || 'Kenya');
-        setValue('bedrooms', property.bedrooms || '');
-        setValue('bathrooms', property.bathrooms || '');
+        setValue('bedrooms', property.bedrooms != null ? String(property.bedrooms) : '');
+        setValue('bathrooms', property.bathrooms != null ? String(property.bathrooms) : '');
         setValue('square_feet', property.square_feet || 0);
         setValue('max_guests', property.max_guests || 2);
         setValue('price', property.price || 0);
@@ -409,8 +409,9 @@ export const EditProperty: React.FC = () => {
                   required: 'Bedrooms is required',
                   validate: validateCommaSeparatedNumbers
                 })}
-                placeholder="e.g., 1,2,4,6"
+                placeholder="e.g., 3 or 6,5,6"
               />
+              <p className="text-xs text-gray-500 mt-1">Single number or comma-separated (e.g. 3 or 6,5,6)</p>
               {errors.bedrooms && <p className="text-red-500 text-sm mt-1">{errors.bedrooms.message}</p>}
             </div>
 
@@ -423,13 +424,14 @@ export const EditProperty: React.FC = () => {
                   required: 'Bathrooms is required',
                   validate: validateCommaSeparatedNumbers
                 })}
-                placeholder="e.g., 1,2,4,6"
+                placeholder="e.g., 2 or 2,4,7"
               />
+              <p className="text-xs text-gray-500 mt-1">Single number or comma-separated (e.g. 2 or 2,4,7)</p>
               {errors.bathrooms && <p className="text-red-500 text-sm mt-1">{errors.bathrooms.message}</p>}
             </div>
 
             <div>
-              <Label htmlFor="square_feet">Square Meters</Label>
+              <Label htmlFor="square_feet">Square Feet</Label>
               <Input
                 id="square_feet"
                 type="number"

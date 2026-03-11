@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
@@ -11,7 +12,7 @@ interface PropertyCardProps {
   location: string;
   price: string;
   bedrooms: number | string;
-  bathrooms: number;
+  bathrooms: number | string; // single number or comma-separated e.g. "2,4,7"
   area: string;
   type: "sale" | "rent";
   propertyType?: string;
@@ -34,6 +35,7 @@ const PropertyCard = ({
   slug,
 }: PropertyCardProps) => {
   const navigate = useNavigate();
+  const [imageLoaded, setImageLoaded] = useState(false);
 
   const property: Property = {
     id,
@@ -43,8 +45,8 @@ const PropertyCard = ({
     status: '',
     city: 'Nairobi',
     location,
-    bedrooms: typeof bedrooms === 'number' ? bedrooms : Number(bedrooms) || 0,
-    bathrooms,
+    bedrooms: bedrooms ?? '',
+    bathrooms: bathrooms ?? '',
     area,
     price,
     display_price: price,
@@ -78,16 +80,20 @@ const PropertyCard = ({
         onClick={handleCardClick}
       >
         <div className="relative overflow-hidden h-32 sm:h-36 bg-gray-200">
+          {!imageLoaded && (
+            <div className="absolute inset-0 bg-gray-200 animate-pulse" aria-hidden />
+          )}
           <motion.img
             src={image || '/placeholder.svg'}
             alt={title}
-            className="w-full h-full object-cover"
+            className={`w-full h-full object-cover transition-opacity duration-200 ${imageLoaded ? "opacity-100" : "opacity-0"}`}
             whileHover={{ scale: 1.1 }}
             transition={{ duration: 0.3 }}
             loading="lazy"
             decoding="async"
+            onLoad={() => setImageLoaded(true)}
             onError={(e) => {
-              // Fallback to placeholder if image fails to load
+              setImageLoaded(true);
               const target = e.target as HTMLImageElement;
               if (target.src !== '/placeholder.svg' && !target.src.includes('placeholder')) {
                 target.src = '/placeholder.svg';
@@ -115,8 +121,8 @@ const PropertyCard = ({
           {guests && (
             <span>{guests} guests</span>
           )}
-          {bedrooms != null && String(bedrooms) !== "" && <span>{bedrooms} beds</span>}
-          {bathrooms > 0 && <span>{bathrooms} baths</span>}
+          {bedrooms != null && String(bedrooms).trim() !== "" && <span>{bedrooms} beds</span>}
+          {bathrooms != null && String(bathrooms).trim() !== "" && <span>{bathrooms} baths</span>}
           {area && area !== "—" && <span>{area}</span>}
         </div>
         

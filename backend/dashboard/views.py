@@ -169,22 +169,18 @@ def dashboard_logout(request):
 
 
 @api_view(['GET'])
-@permission_classes([IsAuthenticated])
+@permission_classes([AllowAny])  # Check auth in view so we can return 401 vs 403
 @authentication_classes([CSRFExemptSessionAuthentication])
 def get_current_user(request):
-    """Get current authenticated user"""
-    # Check if user is authenticated (not anonymous)
+    """Get current authenticated user. Returns 401 if not logged in, 403 if not allowed."""
+    # 401: not authenticated (no/invalid session cookie)
     if not request.user.is_authenticated:
         return Response(
             {'error': 'Authentication required'},
             status=status.HTTP_401_UNAUTHORIZED
         )
-    
-    # Allow access for:
-    # - superusers (full admin)
-    # - staff users (admin dashboard, matches docs)
-    # - agents (agent dashboard)
-    if not (request.user.is_superuser or request.user.is_staff or request.user.is_agent):
+    # 403: authenticated but not allowed (must be staff, superuser, or agent)
+    if not (request.user.is_superuser or request.user.is_staff or getattr(request.user, 'is_agent', False)):
         return Response(
             {
                 'error': 'You do not have permission to access the dashboard. '
