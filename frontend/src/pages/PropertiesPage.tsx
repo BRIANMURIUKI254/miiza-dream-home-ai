@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
-import { propertiesApi, viewingRequestsApi, getPropertyImageUrl, formatPropertyPrice, getDisplayArea, getDisplayBedrooms, getDisplayBathrooms, type Property } from "@/services/api";
+import { propertiesApi, viewingRequestsApi, getPropertyImageUrl, formatPropertyPrice, getDisplayArea, getDisplayBedrooms, getDisplayBathrooms, getPropertyUrl, type Property } from "@/services/api";
 import { BACKEND_BASE_URL } from "@/config/api";
 
 // Utility function to generate slugs from titles (matches Django's slugify behavior)
@@ -937,6 +937,7 @@ const PropertiesPage = () => {
     const currentImage = currentImageIndex[property.id] || 0;
     const isSaved = savedProperties.includes(property.id);
     const isAboveFold = index < 8;
+    const propertyDetailUrl = getPropertyUrl(property);
 
     return (
       <Card className="group overflow-hidden shadow-md hover:shadow-lg transition-all duration-300 cursor-pointer transform hover:-translate-y-1 rounded-lg">
@@ -1061,7 +1062,9 @@ const PropertiesPage = () => {
               size="sm"
               onClick={(e) => {
                 e.stopPropagation();
-                navigate(`/property/${property.slug ?? generateSlug(property.title)}`);
+                e.preventDefault();
+                // Full navigation so the detail page always shows (matches featured properties behavior)
+                window.location.href = propertyDetailUrl;
               }}
               className="text-xs h-8 px-3 bg-blue-600 hover:bg-blue-700"
             >

@@ -8,7 +8,6 @@ import Chatbot from "@/components/Chatbot";
 import QuickActions from "@/components/QuickActions";
 import PageLoader from "@/components/ui/page-loader";
 import PerformanceMonitor from "@/components/ui/performance-monitor";
-
 // Lazy loaded components
 const Index = lazy(() => import("./pages/Index"));
 const PropertiesPage = lazy(() => import("./pages/PropertiesPage"));
@@ -84,8 +83,7 @@ const AppContent = () => {
         <Route path="/properties/rent" element={<Suspense fallback={<PageLoader />}><PropertiesRentPage /></Suspense>} />
         <Route path="/properties/buy" element={<Suspense fallback={<PageLoader />}><PropertiesBuyPage /></Suspense>} />
         <Route path="/properties/sell" element={<Suspense fallback={<PageLoader />}><PropertiesSellPage /></Suspense>} />
-        <Route path="/property/:slug" element={<Suspense fallback={<PageLoader />}><PropertyDetailsPage /></Suspense>} />
-        <Route path="/property/:id" element={<Suspense fallback={<PageLoader />}><PropertyDetailsPage /></Suspense>} />
+        <Route path="/property/:identifier" element={<Suspense fallback={<PageLoader />}><PropertyDetailsPage key={location.pathname} /></Suspense>} />
         <Route path="/about" element={<Suspense fallback={<PageLoader />}><AboutPage /></Suspense>} />
         <Route path="/contact" element={<Suspense fallback={<PageLoader />}><ContactPage /></Suspense>} />
         <Route path="/careers" element={<Suspense fallback={<PageLoader />}><CareersPage /></Suspense>} />

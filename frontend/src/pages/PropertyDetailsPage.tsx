@@ -286,7 +286,8 @@ const generateNeighborhood = (property: BackendProperty) => {
 };
 
 const PropertyDetailsPage = () => {
-  const { id, slug } = useParams<{ id?: string; slug?: string }>();
+  const { identifier: identifierParam } = useParams<{ identifier: string }>();
+  const identifier = identifierParam ?? '';
   const navigate = useNavigate();
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [mainImageLoaded, setMainImageLoaded] = useState(false);
@@ -300,9 +301,8 @@ const PropertyDetailsPage = () => {
   });
 
   // Fetch property data from backend (by slug or numeric id)
-  const identifier = id ?? slug ?? '';
   const isNumeric = identifier ? /^\d+$/.test(identifier) : false;
-  const { data: property, isLoading, error, isError } = useQuery<BackendProperty>({
+  const { data: rawProperty, isLoading, error, isError } = useQuery<BackendProperty>({
     queryKey: ['property', identifier],
     queryFn: async () => {
       if (!identifier) throw new Error('Property identifier is required');
@@ -316,7 +316,12 @@ const PropertyDetailsPage = () => {
         );
 
         if (response.ok) {
-          return response.json();
+          const data = await response.json();
+          // Ensure we got a single property, not a list (e.g. wrong endpoint)
+          if (Array.isArray(data) || data == null || (typeof data === 'object' && data.id == null)) {
+            throw new Error('Property not found');
+          }
+          return data as BackendProperty;
         }
 
         if (response.status === 404) {
@@ -329,9 +334,9 @@ const PropertyDetailsPage = () => {
           if (searchResponse.ok) {
             const data = await searchResponse.json();
             const list = data.results || data;
-            const match = list.find((p: any) => generateSlug(p.title) === slugValue);
-            if (match) {
-              return match;
+            const match = Array.isArray(list) ? list.find((p: any) => generateSlug(p.title) === slugValue) : null;
+            if (match && match.id != null) {
+              return match as BackendProperty;
             }
           }
 
@@ -345,13 +350,25 @@ const PropertyDetailsPage = () => {
       const response = await fetch(`${API_BASE_URL}/properties/${identifier}/`, {
         credentials: 'include',
       });
-      if (response.ok) return response.json();
+      if (response.ok) {
+        const data = await response.json();
+        if (Array.isArray(data) || data == null || data.id == null) {
+          throw new Error('Property not found');
+        }
+        return data as BackendProperty;
+      }
       if (response.status === 404) throw new Error('Property not found');
       throw new Error(`Request failed: ${response.status}`);
     },
     enabled: !!identifier,
     retry: false, // Do not retry on 404 to avoid spamming the API
   });
+
+  // Only treat as a valid single property (reject list/array or malformed response)
+  const property =
+    rawProperty != null && !Array.isArray(rawProperty) && rawProperty.id != null
+      ? (rawProperty as BackendProperty)
+      : undefined;
 
   // Get similar properties (same type, different ID) - MUST be before early returns
   const { data: similarPropertiesData } = useQuery({
@@ -380,7 +397,7 @@ const PropertyDetailsPage = () => {
     window.scrollTo(0, 0);
     setCurrentImageIndex(0); // Reset to first image when property changes
     setMainImageLoaded(false);
-  }, [id, property]);
+  }, [identifier, property]);
 
   // Preconnect to media origin so hero image loads faster
   useEffect(() => {
@@ -557,7 +574,7 @@ const PropertyDetailsPage = () => {
         <Button
           variant="ghost"
           onClick={() => navigate("/properties")}
-          className="text-gray-600 hover:text-gray-900"
+          className="text-gray-600 hover:text-gray-900 transition-colors duration-150"
         >
           <ArrowLeft className="mr-2 h-4 w-4" />
           Back to Properties
@@ -571,19 +588,21 @@ const PropertyDetailsPage = () => {
           <div className="relative h-[400px] md:h-[600px]">
             {allImages.length > 0 ? (
               <>
-                {/* Skeleton placeholder - shows instantly while image loads */}
+                {/* Skeleton placeholder - static, no animation to avoid glitching */}
                 <div
-                  className={`absolute inset-0 bg-gray-200 animate-pulse transition-opacity duration-200 ${
+                  className={`absolute inset-0 bg-gray-200 ${
                     mainImageLoaded ? "opacity-0 pointer-events-none" : "opacity-100"
                   }`}
+                  style={{ transition: "opacity 0.2s ease-out" }}
                   aria-hidden
                 />
                 <img
                   src={allImages[currentImageIndex]}
                   alt={`${property.title} - Image ${currentImageIndex + 1}`}
-                  className={`w-full h-full object-cover transition-opacity duration-300 ${
+                  className={`w-full h-full object-cover ${
                     mainImageLoaded ? "opacity-100" : "opacity-0"
                   }`}
+                  style={{ transition: "opacity 0.25s ease-out" }}
                   loading="eager"
                   decoding="async"
                   {...{ fetchpriority: "high" as const }}
@@ -599,13 +618,13 @@ const PropertyDetailsPage = () => {
             {/* Navigation Arrows */}
             <button
               onClick={prevImage}
-              className="absolute left-4 top-1/2 -translate-y-1/2 bg-white/90 hover:bg-white p-3 rounded-full shadow-lg transition-all"
+              className="absolute left-4 top-1/2 -translate-y-1/2 bg-white/90 hover:bg-white p-3 rounded-full shadow-lg transition-colors duration-150"
             >
               <ChevronLeft className="h-6 w-6 text-gray-800" />
             </button>
             <button
               onClick={nextImage}
-              className="absolute right-4 top-1/2 -translate-y-1/2 bg-white/90 hover:bg-white p-3 rounded-full shadow-lg transition-all"
+              className="absolute right-4 top-1/2 -translate-y-1/2 bg-white/90 hover:bg-white p-3 rounded-full shadow-lg transition-colors duration-150"
             >
               <ChevronRight className="h-6 w-6 text-gray-800" />
             </button>
@@ -621,7 +640,7 @@ const PropertyDetailsPage = () => {
             <div className="absolute top-4 right-4 flex gap-2">
               <button
                 onClick={handleSave}
-                className={`bg-white/90 hover:bg-white p-3 rounded-full shadow-lg transition-all ${
+                className={`bg-white/90 hover:bg-white p-3 rounded-full shadow-lg transition-colors duration-150 ${
                   isSaved ? "text-red-500" : "text-gray-700"
                 }`}
               >
@@ -629,7 +648,7 @@ const PropertyDetailsPage = () => {
               </button>
               <button
                 onClick={handleShare}
-                className="bg-white/90 hover:bg-white p-3 rounded-full shadow-lg transition-all text-gray-700"
+                className="bg-white/90 hover:bg-white p-3 rounded-full shadow-lg transition-colors duration-150 text-gray-700"
               >
                 <Share2 className="h-5 w-5" />
               </button>
@@ -646,8 +665,8 @@ const PropertyDetailsPage = () => {
                     setMainImageLoaded(false);
                     setCurrentImageIndex(index);
                   }}
-                  className={`flex-shrink-0 w-20 h-20 rounded-lg overflow-hidden border-2 transition-all ${
-                    currentImageIndex === index ? "border-blue-600 scale-105" : "border-gray-200"
+                  className={`flex-shrink-0 w-20 h-20 rounded-lg overflow-hidden border-2 transition-colors duration-150 ${
+                    currentImageIndex === index ? "border-blue-600 ring-2 ring-blue-600/30" : "border-gray-200"
                   }`}
                 >
                   <img

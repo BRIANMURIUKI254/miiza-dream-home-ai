@@ -62,10 +62,7 @@ const PropertyCard = ({
     navigate(getPropertyUrl(property));
   };
 
-  const handleBookNow = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    navigate(getPropertyUrl(property));
-  };
+  const propertyDetailUrl = getPropertyUrl(property);
 
   return (
     <motion.div
@@ -73,22 +70,20 @@ const PropertyCard = ({
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-50px" }}
       transition={{ duration: 0.5 }}
-      whileHover={{ y: -8 }}
+      className="h-full"
     >
       <Card 
-        className="group overflow-hidden shadow-md hover:shadow-xl transition-all duration-300 rounded-lg h-full flex flex-col cursor-pointer"
+        className="group overflow-hidden shadow-md hover:shadow-xl rounded-lg h-full flex flex-col cursor-pointer transition-[box-shadow,transform] duration-300 hover:-translate-y-1"
         onClick={handleCardClick}
       >
         <div className="relative overflow-hidden h-32 sm:h-36 bg-gray-200">
           {!imageLoaded && (
             <div className="absolute inset-0 bg-gray-200 animate-pulse" aria-hidden />
           )}
-          <motion.img
+          <img
             src={image || '/placeholder.svg'}
             alt={title}
-            className={`w-full h-full object-cover transition-opacity duration-200 ${imageLoaded ? "opacity-100" : "opacity-0"}`}
-            whileHover={{ scale: 1.1 }}
-            transition={{ duration: 0.3 }}
+            className={`w-full h-full object-cover transition-[opacity,transform] duration-300 ease-out ${imageLoaded ? "opacity-100" : "opacity-0"} group-hover:scale-105`}
             loading="lazy"
             decoding="async"
             onLoad={() => setImageLoaded(true)}
@@ -127,16 +122,18 @@ const PropertyCard = ({
         </div>
         
         <div className="flex items-center justify-between pt-2 border-t border-gray-100 mt-auto">
-          <motion.span
-            className="text-sm font-bold text-blue-600"
-            whileHover={{ scale: 1.05 }}
-          >
+          <span className="text-sm font-bold text-blue-600">
             {price}
-          </motion.span>
-          <Button 
-            size="sm" 
-            onClick={handleBookNow}
+          </span>
+          <Button
+            size="sm"
             className="text-xs h-8 px-3 bg-blue-600 hover:bg-blue-700"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              // Full navigation so the detail page always shows (avoids SPA routing issues)
+              window.location.href = propertyDetailUrl;
+            }}
           >
             Book Now
           </Button>

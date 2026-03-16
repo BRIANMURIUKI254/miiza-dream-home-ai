@@ -755,8 +755,9 @@ export const createSlug = (text: string): string => {
 };
 
 export const getPropertyUrl = (property: Property): string => {
-  // Prioritize slug-based URLs for SEO-friendly URLs
-  const slug = property.slug || createSlug(property.title);
-  return `/property/${slug}`;
+  // Prefer slug for SEO; fall back to id so detail page can load by id
+  const slug = property.slug || (property.title ? createSlug(property.title) : '');
+  const segment = slug || (property.id != null ? String(property.id) : '');
+  return `/property/${segment}`;
 };
 
