@@ -163,24 +163,16 @@ class FirebaseStorage(Storage):
         if name.startswith('http://') or name.startswith('https://'):
             return name
         
-        from .firebase_storage import file_exists_in_firebase
-        
         # Try the stored path first (for backward compatibility with old duplicated paths)
         name_normalized = name.replace('\\', '/').lstrip('/')
-        
-        # Check if file exists at stored path
-        if file_exists_in_firebase(name_normalized):
+
+        # Build URL directly to avoid per-item existence checks during list serialization.
+        # Firebase will handle not-found responses if the file path is invalid.
+        if name_normalized:
             return get_file_url(name_normalized)
-        
-        # If not found, try the normalized path (for new files)
+
         firebase_path = self._normalize_path(name)
-        if firebase_path != name_normalized:
-            if file_exists_in_firebase(firebase_path):
-                return get_file_url(firebase_path)
-        
-        # If neither exists, return URL for stored path (let Firebase return 404 if needed)
-        # This maintains backward compatibility
-        return get_file_url(name_normalized)
+        return get_file_url(firebase_path)
     
     def path(self, name):
         """

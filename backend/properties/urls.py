@@ -14,7 +14,7 @@ urlpatterns = [
     path('slug/<slug:slug>/', property_by_slug, name='property_by_slug'),
     path('suburbs/', suburbs_view, name='properties-suburbs'),
     path('cities/', cities_view, name='properties-cities'),
-    path('<slug:slug>/', property_by_slug_direct, name='property_by_slug_direct'),
     path('', include(router.urls)),
+    path('<slug:slug>/', property_by_slug_direct, name='property_by_slug_direct'),
     path('images/<path:image_path>', proxy_image, name='proxy_image'),
 ]

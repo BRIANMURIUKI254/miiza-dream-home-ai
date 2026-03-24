@@ -7,6 +7,8 @@ from django.http import HttpResponse
 from django.views.decorators.cache import cache_control
 from django.shortcuts import get_object_or_404
 from django.utils.text import slugify
+from django.utils.decorators import method_decorator
+from django.views.decorators.cache import cache_page
 import requests
 from .models import Property
 from .serializers import PropertySerializer, PropertyListSerializer
@@ -32,6 +34,9 @@ class PropertyViewSet(viewsets.ModelViewSet):
     
     def get_queryset(self):
         queryset = Property.objects.all()
+        # Optimize read queries: list uses lightweight serializer, retrieve needs images.
+        if self.action == 'retrieve':
+            queryset = queryset.prefetch_related('images')
         
         # Enhanced search filter - search across multiple fields
         search_query = self.request.query_params.get('search', None)
@@ -162,6 +167,7 @@ class PropertyViewSet(viewsets.ModelViewSet):
             return PropertyListSerializer
         return PropertySerializer
     
+    @method_decorator(cache_page(60 * 2))
     def list(self, request, *args, **kwargs):
         """Override list to handle limit parameter"""
         queryset = self.filter_queryset(self.get_queryset())
@@ -183,10 +189,17 @@ class PropertyViewSet(viewsets.ModelViewSet):
         serializer = self.get_serializer(queryset, many=True)
         return Response(serializer.data)
     
+    @method_decorator(cache_page(60 * 5))
     @action(detail=False, methods=['get'])
     def featured(self, request):
         """Get featured properties"""
-        featured_properties = self.get_queryset().filter(featured=True).order_by('-created_at')
+        featured_properties = Property.objects.filter(featured=True).order_by('-created_at')
+        limit = request.query_params.get('limit', None)
+        if limit:
+            try:
+                featured_properties = featured_properties[:int(limit)]
+            except ValueError:
+                pass
         serializer = PropertyListSerializer(featured_properties, many=True)
         return Response(serializer.data)
     
@@ -222,6 +235,7 @@ class PropertyViewSet(viewsets.ModelViewSet):
         serializer = PropertyListSerializer(properties, many=True)
         return Response(serializer.data)
     
+    @method_decorator(cache_page(60 * 10))
     @action(detail=False, methods=['get'])
     def cities(self, request):
         """Get unique cities from all properties"""
@@ -233,6 +247,7 @@ class PropertyViewSet(viewsets.ModelViewSet):
                       .order_by('city'))
         return Response(cities)
     
+    @method_decorator(cache_page(60 * 10))
     @action(detail=False, methods=['get'])
     def suburbs(self, request):
         """Get unique suburbs/neighbourhoods from all properties"""
@@ -302,6 +317,7 @@ def proxy_image(request, image_path):
 
 
 @api_view(['GET'])
+@cache_page(60 * 5)
 def property_by_slug(request, slug):
     """
     Get property by slug (DB slug field, with fallback to slugified title match).
@@ -329,6 +345,7 @@ def property_by_slug(request, slug):
 
 
 @api_view(['GET'])
+@cache_page(60 * 5)
 def property_by_slug_direct(request, slug):
     """
     Get property by slug (DB slug field, with fallback to slugified title and numeric pk).
