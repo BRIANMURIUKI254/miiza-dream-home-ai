@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
@@ -26,16 +26,6 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Checkbox } from "@/components/ui/checkbox";
 import { propertiesApi, viewingRequestsApi, getPropertyImageUrl, formatPropertyPrice, getDisplayArea, getDisplayBedrooms, getDisplayBathrooms, getPropertyUrl, type Property } from "@/services/api";
 import { BACKEND_BASE_URL } from "@/config/api";
-
-// Utility function to generate slugs from titles (matches Django's slugify behavior)
-const generateSlug = (title: string): string => {
-  return title
-    .toLowerCase()
-    .trim() // Trim whitespace first
-    .replace(/[^\w\s-]/g, '') // Remove special characters
-    .replace(/\s+/g, '-') // Replace spaces with hyphens
-    .replace(/^-+|-+$/g, ''); // Remove leading/trailing hyphens
-};
 
 const propertyTypes = [
   { id: "apartment", label: "Apartment" },
@@ -189,71 +179,6 @@ const amenities = [
   "Pet-friendly", "Air Conditioning", "Furnished", "WiFi"
 ];
 
-// Function to deduplicate amenities by mapping similar terms to canonical forms
-const deduplicateAmenities = (amenities: string[]): string[] => {
-  const amenityMap: Record<string, string> = {
-    // Pool variations
-    'pool': 'Pool',
-    'swimming pool': 'Pool',
-    'swimming': 'Pool',
-    'swimming area': 'Pool',
-    
-    // Internet/WiFi variations
-    'wifi': 'WiFi',
-    'wi-fi': 'WiFi',
-    'internet': 'WiFi',
-    'high-speed internet': 'WiFi',
-    'broadband': 'WiFi',
-    'wireless': 'WiFi',
-    
-    // Gym variations
-    'gym': 'Gym',
-    'fitness': 'Gym',
-    'fitness center': 'Gym',
-    'gymnasium': 'Gym',
-    'workout': 'Gym',
-    'exercise': 'Gym',
-    
-    // Security variations
-    'security': 'Security',
-    '24/7 security': 'Security',
-    'security guard': 'Security',
-    'cctv': 'Security',
-    'surveillance': 'Security',
-    
-    // Parking variations
-    'parking': 'Parking',
-    'car park': 'Parking',
-    'garage': 'Parking',
-    'carport': 'Parking',
-    
-    // Other common duplicates
-    'air conditioning': 'Air Conditioning',
-    'ac': 'Air Conditioning',
-    'aircon': 'Air Conditioning',
-    'furnished': 'Furnished',
-    'fully furnished': 'Furnished',
-    'pet friendly': 'Pet-friendly',
-    'pet-friendly': 'Pet-friendly',
-    'pets allowed': 'Pet-friendly',
-  };
-
-  const normalizedAmenities: string[] = [];
-  const seen = new Set<string>();
-
-  amenities.forEach(amenity => {
-    const normalized = amenity.toLowerCase().trim();
-    const canonical = amenityMap[normalized] || amenity;
-    
-    if (!seen.has(canonical)) {
-      seen.add(canonical);
-      normalizedAmenities.push(canonical);
-    }
-  });
-
-  return normalizedAmenities;
-};
-
 const PropertiesPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -300,6 +225,10 @@ const PropertiesPage = () => {
   const [showPhotoGallery, setShowPhotoGallery] = useState<number | null>(null);
   const [galleryImageIndex, setGalleryImageIndex] = useState(0);
   const [loadedImageIds, setLoadedImageIds] = useState<Set<number>>(new Set());
+  const [nextPageUrl, setNextPageUrl] = useState<string | null>(null);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [totalCount, setTotalCount] = useState(0);
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
   // Dynamic cities and suburbs state - fetched from API
   const [cities, setCities] = useState<string[]>([]);
@@ -421,68 +350,20 @@ const PropertiesPage = () => {
     fetchSuburbs();
   }, []);
 
-  // Fetch properties from API
+  // Fetch dynamic cities once on mount
   useEffect(() => {
-    const fetchProperties = async () => {
+    const fetchCities = async () => {
       try {
-        setLoading(true);
-        
-        // Check if we should show only featured properties
-        const featuredParam = searchParams.get("featured");
-        let fetchedProperties;
-        
-        if (featuredParam === "true") {
-          // Fetch only featured properties
-          fetchedProperties = await propertiesApi.getFeatured();
-        } else {
-          // Fetch all properties
-          fetchedProperties = await propertiesApi.getAll();
-        }
-        
-        // Debug: Check first property's image data
-        if (fetchedProperties.length > 0 && process.env.NODE_ENV === 'development') {
-          const firstProp = fetchedProperties[0];
-          const imageUrl = getPropertyImageUrl(firstProp);
-          console.log('First property image data:', {
-            id: firstProp.id,
-            title: firstProp.title,
-            image: firstProp.image,
-            main_image: firstProp.main_image,
-            images: firstProp.images,
-            imageUrl: imageUrl,
-            imageUrlLength: imageUrl.length,
-            isValidUrl: imageUrl.startsWith('http'),
-          });
-
-          // Test if image URL is accessible
-          if (imageUrl.startsWith('http')) {
-            const testImg = new Image();
-            testImg.onload = () => console.log('✅ Image URL is valid and accessible:', imageUrl);
-            testImg.onerror = () => console.error('❌ Image URL failed to load:', imageUrl);
-            testImg.src = imageUrl;
-          }
-        }
-        setProperties(fetchedProperties);
-        setFilteredProperties(fetchedProperties);
-
-        // Fetch dynamic cities and suburbs from properties
         const fetchedCities = await propertiesApi.getCities();
         setCities(fetchedCities);
         setAvailableCities(fetchedCities);
-
-        const fetchedSuburbs = await propertiesApi.getSuburbs();
-        setSuburbs(fetchedSuburbs);
       } catch (error) {
-        console.error("Error fetching properties:", error);
-        toast.error("Failed to load properties. Please try again later.");
-      } finally {
-        setLoading(false);
-        setInitialLoad(false);
+        console.error("Error fetching cities:", error);
+        setCities([]);
       }
     };
-
-    fetchProperties();
-  }, [searchParams]);
+    fetchCities();
+  }, []);
 
   // Handle image carousel
   const nextImage = (propertyId: number) => {
@@ -632,17 +513,6 @@ const PropertiesPage = () => {
     toast.success(`Price range set to ${range}`);
   };
 
-  const handleLoadMore = async () => {
-    try {
-      toast.info("Loading more properties...");
-      // For now, we'll just show a message since pagination is handled by the API
-      // In the future, you can implement pagination with offset/limit
-      toast.success("All available properties are displayed.");
-    } catch (error) {
-      toast.error("Failed to load more properties.");
-    }
-  };
-
   const handleMobileSearch = () => {
     toast.info("Opening search...");
     setShowFilters(true);
@@ -682,130 +552,100 @@ const PropertiesPage = () => {
     setGalleryImageIndex(0);
   };
 
+  const fetchPage = useCallback(async (page: number, append: boolean, apiParams: Record<string, any>) => {
+    const response = await propertiesApi.getAllPaginated({ ...apiParams, page });
+    setTotalCount(response.count || 0);
+    setNextPageUrl(response.next);
+    setProperties((prev) => (append ? [...prev, ...response.results] : response.results));
+    return response.results;
+  }, []);
+
+  const activeApiParams = useMemo(() => {
+    const apiParams: Record<string, any> = {};
+    if (filters.search) apiParams.search = filters.search;
+    if (filters.country.length === 1) apiParams.country = filters.country[0];
+    if (filters.propertyType.length === 1) {
+      const propertyTypeMap: Record<string, string> = {
+        apartment: "apartment",
+        house: "house",
+        commercial: "commercial",
+        office: "office",
+        airbnb: "airbnb",
+        traditional_home: "traditional_home",
+      };
+      apiParams.property_type = propertyTypeMap[filters.propertyType[0]] || filters.propertyType[0];
+    }
+    if (filters.status.length === 1) apiParams.status = filters.status[0];
+    if (filters.buySell === "buy" || filters.buySell === "sell") apiParams.is_for_sale = true;
+    if (filters.buySell === "rent") apiParams.is_for_rent = true;
+    if (filters.priceRange[0] > 0) apiParams.min_price = filters.priceRange[0];
+    if (filters.priceRange[1] < 100000000) apiParams.max_price = filters.priceRange[1];
+    if (filters.bedrooms.length > 0) apiParams.bedrooms = filters.bedrooms[0];
+    if (filters.bathrooms.length > 0) apiParams.min_bathrooms = filters.bathrooms[0];
+    const orderingMap: Record<string, string> = {
+      "price-low": "price",
+      "price-high": "-price",
+      newest: "-created_at",
+      featured: "-featured",
+    };
+    apiParams.ordering = orderingMap[filters.sortBy] || "-created_at";
+    return apiParams;
+  }, [filters]);
+
+  const handleLoadMore = useCallback(async () => {
+    if (!nextPageUrl || isLoadingMore) return;
+    try {
+      setIsLoadingMore(true);
+      const response = await propertiesApi.getAllPaginatedByUrl(nextPageUrl);
+      setTotalCount(response.count || 0);
+      setNextPageUrl(response.next);
+      setProperties((prev) => [...prev, ...response.results]);
+      setFilteredProperties((prev) => [...prev, ...response.results]);
+    } catch (error) {
+      toast.error("Failed to load more properties.");
+    } finally {
+      setIsLoadingMore(false);
+    }
+  }, [nextPageUrl, isLoadingMore]);
+
+  // Infinite scroll trigger (with manual button fallback below)
+  useEffect(() => {
+    if (!loadMoreRef.current) return;
+    const target = loadMoreRef.current;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const first = entries[0];
+        if (first.isIntersecting && nextPageUrl && !loading && !isLoadingMore) {
+          handleLoadMore();
+        }
+      },
+      { rootMargin: "240px" }
+    );
+    observer.observe(target);
+    return () => observer.unobserve(target);
+  }, [nextPageUrl, loading, isLoadingMore, handleLoadMore]);
+
   // Apply filters and fetch from API
   useEffect(() => {
-    if (initialLoad) return; // Wait for initial load
-
     const applyFilters = async () => {
       try {
         setLoading(true);
-
-        // Build API params from filters
-        const apiParams: Record<string, any> = {};
-
-        if (filters.search) {
-          apiParams.search = filters.search;
+        const featuredOnly = searchParams.get("featured") === "true";
+        let filtered: Property[] = [];
+        if (featuredOnly) {
+          filtered = await propertiesApi.getFeatured();
+          setProperties(filtered);
+          setTotalCount(filtered.length);
+          setNextPageUrl(null);
+        } else {
+          filtered = await fetchPage(1, false, activeApiParams);
         }
-
-        // Only use API filters for single selections (backend doesn't support multi-select)
-        // For multi-select, we'll filter client-side after fetching
-
-        if (filters.country.length === 1) {
-          apiParams.country = filters.country[0];
-        }
-
-        // City filtering is always done client-side to handle data inconsistencies
-        // (e.g., "Nirobi" vs "Nairobi" in the database)
-        // This ensures consistent filtering regardless of backend data quality
-
-        // Only send property_type to API if exactly 1 type is selected
-        // For multiple types, we'll filter client-side
-        if (filters.propertyType.length === 1) {
-          const propertyTypeMap: Record<string, string> = {
-            'apartment': 'apartment',
-            'house': 'house',
-            'commercial': 'commercial',
-            'office': 'office',
-            'airbnb': 'airbnb',
-            'traditional_home': 'traditional_home',
-          };
-          apiParams.property_type = propertyTypeMap[filters.propertyType[0]] || filters.propertyType[0];
-        }
-
-        // Only send status to API if exactly 1 status is selected
-        // For multiple statuses, we'll filter client-side
-        if (filters.status.length === 1) {
-          apiParams.status = filters.status[0];
-        }
-
-        // Buy/Sell filter
-        if (filters.buySell === "buy" || filters.buySell === "sell") {
-          apiParams.is_for_sale = true;
-        } else if (filters.buySell === "rent") {
-          apiParams.is_for_rent = true;
-        }
-
-        // Note: Neighbourhood and Development filters are handled client-side
-        // to avoid conflicts with the main search query
-
-        // Price range filters - convert to numbers for API
-        if (filters.priceRange[0] > 0) {
-          apiParams.min_price = filters.priceRange[0];
-        }
-
-        if (filters.priceRange[1] < 100000000) {
-          apiParams.max_price = filters.priceRange[1];
-        }
-
-        if (filters.bedrooms.length > 0) {
-          apiParams.bedrooms = filters.bedrooms[0];
-        }
-
-        if (filters.bathrooms.length > 0) {
-          apiParams.min_bathrooms = filters.bathrooms[0];
-        }
-
-        // Add ordering
-        const orderingMap: Record<string, string> = {
-          'price-low': 'price',
-          'price-high': '-price',
-          'newest': '-created_at',
-          'featured': '-featured',
-        };
-        apiParams.ordering = orderingMap[filters.sortBy] || '-created_at';
-
-        // Fetch filtered properties
-        const filtered = await propertiesApi.getAll(apiParams);
+        setInitialLoad(false);
 
         // Apply client-side filters that aren't supported by API
         let finalFiltered = filtered;
 
-        // Enhanced search filter - if search query exists, filter by multiple fields
-        if (filters.search && filters.search.trim()) {
-          const searchLower = filters.search.toLowerCase().trim();
-          finalFiltered = finalFiltered.filter(property => {
-            // Search in title
-            const titleMatch = property.title?.toLowerCase().includes(searchLower) || false;
-
-            // Search in description
-            const descMatch = property.description?.toLowerCase().includes(searchLower) || false;
-
-            // Search in location fields
-            const locationMatch =
-              property.location?.toLowerCase().includes(searchLower) ||
-              property.city?.toLowerCase().includes(searchLower) ||
-              property.address?.toLowerCase().includes(searchLower) || false;
-
-            // Search in status
-            const statusMatch = property.status?.toLowerCase().includes(searchLower) || false;
-
-            // Search in development_type
-            const developmentTypeMatch = property.development_type?.toLowerCase().includes(searchLower) || false;
-
-            // Search in amenities (array of strings) - use deduplicated amenities for better matching
-            const amenitiesMatch = property.amenities && Array.isArray(property.amenities)
-              ? deduplicateAmenities(property.amenities).some((amenity: string) =>
-                amenity.toLowerCase().includes(searchLower)
-              )
-              : false;
-
-            // Search in property_type
-            const propertyTypeMatch = property.property_type?.toLowerCase().includes(searchLower) || false;
-
-            return titleMatch || descMatch || locationMatch || statusMatch ||
-              developmentTypeMatch || amenitiesMatch || propertyTypeMatch;
-          });
-        }
+        // Search is already handled server-side via apiParams.search.
 
         // Property Type filter (client-side for multiple selections)
         if (filters.propertyType.length > 0) {
@@ -931,7 +771,7 @@ const PropertiesPage = () => {
     };
 
     applyFilters();
-  }, [filters, initialLoad]);
+  }, [activeApiParams, fetchPage, filters.city, filters.region, filters.neighbourhood, filters.development, filters.propertyType, filters.status, filters.buySell, filters.search]);
 
   const PropertyCard = ({ property, index = 0 }: { property: Property; index?: number }) => {
     const currentImage = currentImageIndex[property.id] || 0;
@@ -1063,8 +903,7 @@ const PropertiesPage = () => {
               onClick={(e) => {
                 e.stopPropagation();
                 e.preventDefault();
-                // Full navigation so the detail page always shows (matches featured properties behavior)
-                window.location.href = propertyDetailUrl;
+                navigate(propertyDetailUrl);
               }}
               className="text-xs h-8 px-3 bg-blue-600 hover:bg-blue-700"
             >
@@ -1568,7 +1407,7 @@ const PropertiesPage = () => {
                 Clear All Filters
               </Button>
               <span className="text-sm text-gray-600">
-                Showing {filteredProperties.length} of {properties.length} properties
+                Showing {filteredProperties.length} of {totalCount || filteredProperties.length} properties
               </span>
             </div>
           </div>
@@ -1649,7 +1488,7 @@ const PropertiesPage = () => {
                   <Card
                     key={property.id}
                     className="overflow-hidden bg-white shadow-sm hover:shadow-md transition-shadow duration-200 cursor-pointer"
-                    onClick={() => navigate(`/property/${property.slug ?? generateSlug(property.title)}`)}
+                    onClick={() => navigate(getPropertyUrl(property))}
                   >
                     <div className="flex flex-col md:flex-row">
                       <div className="relative w-full md:w-64 h-40 md:h-44 flex-shrink-0 bg-gray-200">
@@ -1725,7 +1564,7 @@ const PropertiesPage = () => {
                             size="sm"
                             onClick={(e) => {
                               e.stopPropagation();
-                              navigate(`/property/${property.slug ?? generateSlug(property.title)}`);
+                              navigate(getPropertyUrl(property));
                             }}
                             className="text-xs h-8 px-3 bg-blue-600 hover:bg-blue-700"
                           >
@@ -1832,12 +1671,23 @@ const PropertiesPage = () => {
         {/* Load More Button */}
         {filteredProperties.length > 0 && (
           <div className="text-center mt-12">
+            <div ref={loadMoreRef} className="h-1" />
             <Button
               variant="outline"
               size="lg"
               onClick={handleLoadMore}
+              disabled={!nextPageUrl || isLoadingMore}
             >
-              Load More Properties
+              {isLoadingMore ? (
+                <span className="inline-flex items-center gap-2">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Loading...
+                </span>
+              ) : nextPageUrl ? (
+                "Load More Properties"
+              ) : (
+                "All Properties Loaded"
+              )}
             </Button>
           </div>
         )}

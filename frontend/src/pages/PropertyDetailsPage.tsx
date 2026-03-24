@@ -85,6 +85,7 @@ const getDisplayBedBath = (value: number | string | null | undefined): string =>
 interface BackendProperty {
   id: number;
   title: string;
+  slug?: string;
   description: string;
   property_type: string;
   status: string;
@@ -92,13 +93,17 @@ interface BackendProperty {
   address: string;
   city: string;
   state: string;
+  zip_code?: string;
   country: string;
   location: string;
   bedrooms: number | string; // single number or comma-separated e.g. "6,5,6"
   bathrooms: number | string; // single number or comma-separated e.g. "2,4,7"
+  display_bedrooms?: number | string;
+  display_bathrooms?: number | string;
   square_feet: number | null;
   area: string;
   max_guests: number;
+  guests?: number;
   price: string;
   rental_price_per_night: string | null;
   currency: string;
@@ -116,6 +121,7 @@ interface BackendProperty {
   }>;
   featured: boolean;
   created_at: string;
+  updated_at?: string;
 }
 
 // Generate property description based on property data
@@ -778,6 +784,63 @@ const PropertyDetailsPage = () => {
               <h2 className="text-2xl font-bold mb-4">About This Property</h2>
               <div className="text-gray-700 leading-relaxed whitespace-pre-line">
                 {property.description || generateDescription(property)}
+              </div>
+            </Card>
+
+            {/* Full property payload details */}
+            <Card className="p-6">
+              <h2 className="text-2xl font-bold mb-6">Property Information</h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="p-4 bg-gray-50 rounded-lg">
+                  <div className="text-xs uppercase tracking-wide text-gray-500">Address</div>
+                  <div className="text-base font-semibold text-gray-900">{property.address || "—"}</div>
+                </div>
+                <div className="p-4 bg-gray-50 rounded-lg">
+                  <div className="text-xs uppercase tracking-wide text-gray-500">City / State</div>
+                  <div className="text-base font-semibold text-gray-900">{property.city || "—"} / {property.state || "—"}</div>
+                </div>
+                <div className="p-4 bg-gray-50 rounded-lg">
+                  <div className="text-xs uppercase tracking-wide text-gray-500">ZIP Code</div>
+                  <div className="text-base font-semibold text-gray-900">{property.zip_code || "—"}</div>
+                </div>
+                <div className="p-4 bg-gray-50 rounded-lg">
+                  <div className="text-xs uppercase tracking-wide text-gray-500">Country</div>
+                  <div className="text-base font-semibold text-gray-900">{property.country || "—"}</div>
+                </div>
+                <div className="p-4 bg-gray-50 rounded-lg">
+                  <div className="text-xs uppercase tracking-wide text-gray-500">Display Bedrooms / Bathrooms</div>
+                  <div className="text-base font-semibold text-gray-900">
+                    {property.display_bedrooms ?? getDisplayBedBath(property.bedrooms)} / {property.display_bathrooms ?? getDisplayBedBath(property.bathrooms)}
+                  </div>
+                </div>
+                <div className="p-4 bg-gray-50 rounded-lg">
+                  <div className="text-xs uppercase tracking-wide text-gray-500">Guests / Max Guests</div>
+                  <div className="text-base font-semibold text-gray-900">{property.guests ?? "—"} / {property.max_guests ?? "—"}</div>
+                </div>
+                <div className="p-4 bg-gray-50 rounded-lg">
+                  <div className="text-xs uppercase tracking-wide text-gray-500">Raw Price</div>
+                  <div className="text-base font-semibold text-gray-900">{property.currency} {property.price}</div>
+                </div>
+                <div className="p-4 bg-gray-50 rounded-lg">
+                  <div className="text-xs uppercase tracking-wide text-gray-500">Display Price</div>
+                  <div className="text-base font-semibold text-gray-900">{property.display_price || "—"}</div>
+                </div>
+                <div className="p-4 bg-gray-50 rounded-lg">
+                  <div className="text-xs uppercase tracking-wide text-gray-500">Rental Price Per Night</div>
+                  <div className="text-base font-semibold text-gray-900">{property.currency} {property.rental_price_per_night ?? "0.00"}</div>
+                </div>
+                <div className="p-4 bg-gray-50 rounded-lg">
+                  <div className="text-xs uppercase tracking-wide text-gray-500">Listing Type</div>
+                  <div className="text-base font-semibold text-gray-900 capitalize">{property.type || "—"}</div>
+                </div>
+                <div className="p-4 bg-gray-50 rounded-lg">
+                  <div className="text-xs uppercase tracking-wide text-gray-500">For Sale</div>
+                  <div className="text-base font-semibold text-gray-900">{property.is_for_sale ? "Yes" : "No"}</div>
+                </div>
+                <div className="p-4 bg-gray-50 rounded-lg">
+                  <div className="text-xs uppercase tracking-wide text-gray-500">For Rent</div>
+                  <div className="text-base font-semibold text-gray-900">{property.is_for_rent ? "Yes" : "No"}</div>
+                </div>
               </div>
             </Card>
 

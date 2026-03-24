@@ -15,7 +15,7 @@ const PropertiesSection = () => {
     queryFn: () => propertiesApi.getFeatured(8), // Limit to 8 properties
     staleTime: 5 * 60 * 1000, // 5 minutes
     refetchOnWindowFocus: false,
-    refetchOnMount: true, // Refetch when component mounts
+    refetchOnMount: false,
   });
   const containerVariants = {
     hidden: { opacity: 0 },

@@ -3,6 +3,19 @@
  */
 
 import { API_BASE_URL, BACKEND_BASE_URL } from '../config/api';
+const API_DEBUG = Boolean(import.meta.env.DEV);
+
+type FetchApiOptions = RequestInit & {
+  cacheTTLms?: number;
+};
+
+type CacheEntry = {
+  expiresAt: number;
+  value: unknown;
+};
+
+const responseCache = new Map<string, CacheEntry>();
+const inFlightRequests = new Map<string, Promise<unknown>>();
 
 export interface Property {
   id: number;
@@ -85,6 +98,13 @@ export interface ApiResponse<T> {
   results?: T[];
 }
 
+export interface PaginatedResponse<T> {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: T[];
+}
+
 /** Display area from API in square feet (area string or square_feet); for use in cards and lists. */
 export function getDisplayArea(p: Property): string {
   if (p.area && p.area !== 'N/A') return p.area;
@@ -114,68 +134,109 @@ export function getDisplayBathrooms(p: Property): string {
  */
 async function fetchAPI<T>(
   endpoint: string,
-  options: RequestInit = {}
+  options: FetchApiOptions = {}
 ): Promise<T> {
   const url = `${API_BASE_URL}${endpoint}`;
+  const method = (options.method || 'GET').toUpperCase();
+  const cacheTTLms = options.cacheTTLms ?? 0;
+  const cacheKey = method === 'GET' ? url : '';
+  const now = Date.now();
+
+  if (cacheKey && cacheTTLms > 0) {
+    const cached = responseCache.get(cacheKey);
+    if (cached && cached.expiresAt > now) {
+      return cached.value as T;
+    }
+    responseCache.delete(cacheKey);
+  }
+
+  if (cacheKey && inFlightRequests.has(cacheKey)) {
+    return (await inFlightRequests.get(cacheKey)) as T;
+  }
 
   const defaultHeaders: HeadersInit = {
     'Content-Type': 'application/json',
   };
 
+  const { cacheTTLms: _cacheTTLms, ...requestOptions } = options;
+  void _cacheTTLms;
+
   const config: RequestInit = {
-    ...options,
+    ...requestOptions,
     headers: {
       ...defaultHeaders,
-      ...options.headers,
+      ...requestOptions.headers,
     },
     credentials: 'include', // Include cookies for session-based auth
+    cache: method === 'GET' ? 'default' : 'no-store',
   };
 
   try {
-    console.log(`[API] Making request to: ${url}`);
-    console.log(`[API] Request config:`, { method: config.method || 'GET', headers: config.headers });
-    const response = await fetch(url, config);
-    console.log(`[API] Response status: ${response.status} ${response.statusText}`);
-    console.log(`[API] Response headers:`, Object.fromEntries(response.headers.entries()));
-
-    if (!response.ok) {
-      // Check if response is HTML (error page) instead of JSON
-      const contentType = response.headers.get('content-type');
-      if (contentType && contentType.includes('text/html')) {
-        const text = await response.text();
-        console.error(`[API] Server returned HTML error page (status ${response.status}):`, text.substring(0, 500));
-        throw new Error(
-          `Server error (${response.status}): The backend returned an HTML error page. ` +
-          `This usually means: 1) CORS is not configured correctly, 2) ALLOWED_HOSTS is missing your domain, ` +
-          `or 3) The endpoint doesn't exist. Check backend logs for details.`
-        );
+    if (API_DEBUG) {
+      console.log(`[API] Making request to: ${url}`);
+    }
+    const requestPromise = fetch(url, config).then(async (response) => {
+      if (API_DEBUG) {
+        console.log(`[API] Response status: ${response.status} ${response.statusText}`);
       }
 
-      // Try to parse JSON error response
-      const errorData = await response.json().catch(() => ({
-        error: `HTTP error! status: ${response.status}`,
-      }));
-      console.error(`[API] Request failed:`, errorData);
-      throw new Error(errorData.error || errorData.detail || errorData.message || `HTTP error! status: ${response.status}`);
-    }
+      if (!response.ok) {
+        // Check if response is HTML (error page) instead of JSON
+        const contentType = response.headers.get('content-type');
+        if (contentType && contentType.includes('text/html')) {
+          const text = await response.text();
+          console.error(`[API] Server returned HTML error page (status ${response.status}):`, text.substring(0, 500));
+          throw new Error(
+            `Server error (${response.status}): The backend returned an HTML error page. ` +
+            `This usually means: 1) CORS is not configured correctly, 2) ALLOWED_HOSTS is missing your domain, ` +
+            `or 3) The endpoint doesn't exist. Check backend logs for details.`
+          );
+        }
 
-    // Handle empty responses
-    const contentType = response.headers.get('content-type');
-    console.log(`[API] Response content-type: ${contentType}`);
-    if (contentType && contentType.includes('application/json')) {
-      const data = await response.json();
-      console.log(`[API] Response data:`, data);
+        // Try to parse JSON error response
+        const errorData = await response.json().catch(() => ({
+          error: `HTTP error! status: ${response.status}`,
+        }));
+        console.error(`[API] Request failed:`, errorData);
+        throw new Error(errorData.error || errorData.detail || errorData.message || `HTTP error! status: ${response.status}`);
+      }
+
+      // Handle empty responses
+      const contentType = response.headers.get('content-type');
+      if (API_DEBUG) {
+        console.log(`[API] Response content-type: ${contentType}`);
+      }
+      let data: T;
+      if (contentType && contentType.includes('application/json')) {
+        data = await response.json();
+      } else {
+        data = {} as T;
+      }
+
+      if (cacheKey && cacheTTLms > 0) {
+        responseCache.set(cacheKey, {
+          value: data,
+          expiresAt: Date.now() + cacheTTLms,
+        });
+      }
+
       return data;
-    }
+    });
 
-    console.warn(`[API] Non-JSON response, returning empty object`);
-    return {} as T;
+    if (cacheKey) {
+      inFlightRequests.set(cacheKey, requestPromise);
+    }
+    return await requestPromise;
   } catch (error) {
     console.error(`[API] Request error for ${url}:`, error);
     if (error instanceof Error) {
       throw error;
     }
     throw new Error('An unexpected error occurred');
+  } finally {
+    if (cacheKey) {
+      inFlightRequests.delete(cacheKey);
+    }
   }
 }
 
@@ -213,13 +274,113 @@ export const propertiesApi = {
     }
 
     const endpoint = `/properties/${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
-    const response = await fetchAPI<ApiResponse<Property> | Property[]>(endpoint);
+    const response = await fetchAPI<ApiResponse<Property> | Property[]>(endpoint, {
+      cacheTTLms: 30_000,
+    });
 
     // Handle both paginated and non-paginated responses
     if (Array.isArray(response)) {
       return response;
     }
     return response.results || [];
+  },
+
+  /**
+   * Get paginated properties response
+   */
+  getAllPaginated: async (params?: {
+    property_type?: string;
+    city?: string;
+    country?: string;
+    featured?: boolean;
+    is_for_sale?: boolean;
+    is_for_rent?: boolean;
+    min_price?: number;
+    max_price?: number;
+    bedrooms?: number;
+    min_bedrooms?: number;
+    min_bathrooms?: number;
+    search?: string;
+    limit?: number;
+    ordering?: string;
+    page?: number;
+  }): Promise<PaginatedResponse<Property>> => {
+    const queryParams = new URLSearchParams();
+
+    if (params) {
+      Object.entries(params).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== '') {
+          queryParams.append(key, String(value));
+        }
+      });
+    }
+
+    const endpoint = `/properties/${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
+    const response = await fetchAPI<ApiResponse<Property> | Property[]>(endpoint, {
+      cacheTTLms: 30_000,
+    });
+
+    if (Array.isArray(response)) {
+      return {
+        count: response.length,
+        next: null,
+        previous: null,
+        results: response,
+      };
+    }
+
+    return {
+      count: response.count || 0,
+      next: response.next ?? null,
+      previous: response.previous ?? null,
+      results: response.results || [],
+    };
+  },
+
+  /**
+   * Follow backend-provided pagination URL directly
+   */
+  getAllPaginatedByUrl: async (nextUrl: string): Promise<PaginatedResponse<Property>> => {
+    try {
+      const parsedUrl = new URL(nextUrl);
+      const apiBase = new URL(API_BASE_URL);
+      let endpoint = `${parsedUrl.pathname}${parsedUrl.search}`;
+
+      // Convert absolute API URL into fetchAPI endpoint path
+      if (endpoint.startsWith(apiBase.pathname)) {
+        endpoint = endpoint.slice(apiBase.pathname.length) || '/';
+      }
+      if (!endpoint.startsWith('/')) {
+        endpoint = `/${endpoint}`;
+      }
+
+      const response = await fetchAPI<ApiResponse<Property> | Property[]>(endpoint, {
+        cacheTTLms: 30_000,
+      });
+      if (Array.isArray(response)) {
+        return {
+          count: response.length,
+          next: null,
+          previous: null,
+          results: response,
+        };
+      }
+
+      return {
+        count: response.count || 0,
+        next: response.next ?? null,
+        previous: response.previous ?? null,
+        results: response.results || [],
+      };
+    } catch (error) {
+      console.error('Error following paginated URL:', error);
+      return {
+        count: 0,
+        next: null,
+        previous: null,
+        results: [],
+      };
+    }
   },
 
   /**
@@ -233,38 +394,21 @@ export const propertiesApi = {
    * Get featured properties
    */
   getFeatured: async (limit?: number): Promise<Property[]> => {
-    // Try fetching with filter first
-    const params: Record<string, any> = { featured: true };
-    if (limit) {
-      params.limit = limit;
-    }
-
     try {
-      let properties = await propertiesApi.getAll(params);
-
-      // If no properties found with filter, try fetching all and filtering client-side
-      // This is a fallback in case backend filtering "featured=true" is not working as expected
-      if (properties.length === 0) {
-        // Fetch a larger batch to search for featured properties manually
-        const allProperties = await propertiesApi.getAll({ limit: 100 });
-
-        // Filter manually based on the boolean flag or string "true"
-        const clientFiltered = allProperties.filter(p => p.featured === true || String(p.featured) === 'true');
-
-        if (clientFiltered.length > 0) {
-          properties = clientFiltered;
-
-          // Apply limit if specified
-          if (limit && properties.length > limit) {
-            properties = properties.slice(0, limit);
-          }
-        }
+      const queryParams = new URLSearchParams();
+      if (limit) {
+        queryParams.append('limit', String(limit));
       }
-
-      return properties;
+      const endpoint = `/properties/featured/${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
+      const response = await fetchAPI<Property[] | ApiResponse<Property>>(endpoint, {
+        cacheTTLms: 5 * 60_000,
+      });
+      if (Array.isArray(response)) {
+        return response;
+      }
+      return response.results || [];
     } catch (error) {
       console.error('Error in getFeatured:', error);
-      // Fallback empty array
       return [];
     }
   },
@@ -274,7 +418,9 @@ export const propertiesApi = {
    */
   getCities: async (): Promise<string[]> => {
     try {
-      const cities = await fetchAPI<string[]>('/properties/cities/');
+      const cities = await fetchAPI<string[]>('/properties/cities/', {
+        cacheTTLms: 30 * 60_000,
+      });
       return Array.isArray(cities) ? cities : [];
     } catch (error) {
       console.error('Error fetching cities:', error);
@@ -295,7 +441,9 @@ export const propertiesApi = {
    */
   getSuburbs: async (): Promise<string[]> => {
     try {
-      const suburbs = await fetchAPI<string[]>('/properties/suburbs/');
+      const suburbs = await fetchAPI<string[]>('/properties/suburbs/', {
+        cacheTTLms: 30 * 60_000,
+      });
       return Array.isArray(suburbs) ? suburbs : [];
     } catch (error) {
       console.error('Error fetching suburbs:', error);

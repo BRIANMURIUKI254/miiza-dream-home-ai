@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Menu, X, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { AnnouncementBanner } from "./AnnouncementBanner";
 
@@ -16,6 +16,7 @@ const Navigation = () => {
   const [isServicesOpen, setIsServicesOpen] = useState(false);
   const [isPropertiesOpen, setIsPropertiesOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -57,6 +58,15 @@ const Navigation = () => {
 
   const isAdminRoute = location.pathname.startsWith('/admin');
 
+  const handleLogoClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    setIsMobileMenuOpen(false);
+    setIsServicesOpen(false);
+    setIsPropertiesOpen(false);
+    navigate("/");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   return (
     <>
     <motion.nav
@@ -69,18 +79,18 @@ const Navigation = () => {
           : "bg-white/90 dark:bg-gray-900/90"
       }`}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 -my-4">
-        <div className="flex items-center justify-between gap-4">
-          <Link to="/" className="flex items-center flex-shrink-0">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-[70px]">
+        <div className="flex h-full items-center justify-between gap-2">
+          <Link to="/" onClick={handleLogoClick} className="flex h-full items-center flex-shrink-0">
             <img
-              src="/Miiza-01.png"
+              src="/logo.png"
               alt="MIIZA REALTORS"
-              className={`w-auto transition-all object-contain ${
+              className={`h-10 w-auto transition-all object-contain ${
                 location.pathname === "/" 
-                  ? "h-6 sm:h-8" 
-                  : "h-3.5 sm:h-4.5"
+                  ? "sm:h-11" 
+                  : "sm:h-10"
               }`}
-              style={{ maxWidth: '150px', height: 'auto' }}
+              style={{ maxWidth: "120px" }}
             />
           </Link>
 
@@ -93,7 +103,7 @@ const Navigation = () => {
                 <Link
                   key={link.path}
                   to={link.path}
-                  className={`flex items-center px-4 py-1 rounded-md text-sm font-medium transition-all whitespace-nowrap ${
+                  className={`flex items-center px-4 py-0 rounded-md text-sm font-medium transition-all whitespace-nowrap ${
                     location.pathname === link.path
                       ? "text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30"
                       : "text-gray-800 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800"
@@ -110,7 +120,7 @@ const Navigation = () => {
                 <Link
                   key={link.path}
                   to={link.path}
-                  className={`flex items-center px-4 py-1 rounded-md text-sm font-medium transition-all whitespace-nowrap ${
+                  className={`flex items-center px-4 py-0 rounded-md text-sm font-medium transition-all whitespace-nowrap ${
                     location.pathname === link.path
                       ? "text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30"
                       : "text-gray-800 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800"
@@ -127,7 +137,7 @@ const Navigation = () => {
               onMouseLeave={() => setIsServicesOpen(false)}
             >
               <button
-                className={`flex items-center px-4 py-1 rounded-md text-sm font-medium transition-all whitespace-nowrap ${
+                className={`flex items-center px-4 py-0 rounded-md text-sm font-medium transition-all whitespace-nowrap ${
                   isServicesOpen || location.pathname.startsWith("/services")
                     ? "text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30"
                     : "text-gray-800 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800"
@@ -179,7 +189,7 @@ const Navigation = () => {
             >
               <Link
                 to="/properties"
-                className={`flex items-center px-4 py-1 rounded-md text-sm font-medium transition-all whitespace-nowrap ${
+                className={`flex items-center px-4 py-0 rounded-md text-sm font-medium transition-all whitespace-nowrap ${
                   isPropertiesOpen || location.pathname.startsWith("/properties")
                     ? "text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30"
                     : "text-gray-800 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800"
@@ -230,7 +240,7 @@ const Navigation = () => {
                 <Link
                   key={link.path}
                   to={link.path}
-                  className={`flex items-center px-4 py-1 rounded-md text-sm font-medium transition-all whitespace-nowrap ${
+                  className={`flex items-center px-4 py-0 rounded-md text-sm font-medium transition-all whitespace-nowrap ${
                     location.pathname === link.path
                       ? "text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30"
                       : "text-gray-800 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800"
@@ -244,7 +254,7 @@ const Navigation = () => {
           {/* Mobile Menu Button */}
           <button
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="lg:hidden p-1 rounded-lg text-gray-800 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+            className="lg:hidden p-0.5 rounded-lg text-gray-800 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
           >
             {isMobileMenuOpen ? (
               <X className="h-5 w-5" />
@@ -422,6 +432,8 @@ const Navigation = () => {
         </AnimatePresence>
       </div>
     </motion.nav>
+    {/* Global offset so page content starts below fixed nav/banner */}
+    {!isAdminRoute ? <div className="h-[70px]" /> : <div className="h-[70px]" />}
     {!isAdminRoute && <AnnouncementBanner />}
     </>
   );

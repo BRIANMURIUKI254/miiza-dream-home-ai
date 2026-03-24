@@ -77,7 +77,7 @@ export const AnnouncementBanner: React.FC = () => {
       `}</style>
       <div
         className="fixed left-0 right-0 z-40 bg-gradient-to-r from-blue-600 via-blue-700 via-indigo-700 to-purple-700 shadow-lg"
-        style={{ top: '64px' }}
+        style={{ top: '18px' }}
       >
         <div className="relative overflow-hidden h-12 flex items-center">
           <div
