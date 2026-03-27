@@ -18,6 +18,8 @@ const CATEGORIES = [
   { value: 'other', label: 'Other' },
 ];
 
+const containsHtml = (content: string): boolean => /<\/?[a-z][\s\S]*>/i.test(content);
+
 const SingleArticle = () => {
   const { slug } = useParams<{ slug: string }>();
   const [article, setArticle] = useState<Article | null>(null);
@@ -176,14 +178,26 @@ const SingleArticle = () => {
             </div>
 
             {/* Article Content */}
-            <div
-              className="prose prose-lg max-w-none mb-12"
-              dangerouslySetInnerHTML={{ __html: article.content }}
-              style={{
-                lineHeight: '1.8',
-                color: '#374151',
-              }}
-            />
+            {containsHtml(article.content) ? (
+              <div
+                className="prose prose-lg max-w-none mb-12"
+                dangerouslySetInnerHTML={{ __html: article.content }}
+                style={{
+                  lineHeight: '1.8',
+                  color: '#374151',
+                }}
+              />
+            ) : (
+              <div
+                className="prose prose-lg max-w-none mb-12 whitespace-pre-wrap break-words"
+                style={{
+                  lineHeight: '1.8',
+                  color: '#374151',
+                }}
+              >
+                {article.content}
+              </div>
+            )}
 
             {/* Tags */}
             {article.tags_list && article.tags_list.length > 0 && (
