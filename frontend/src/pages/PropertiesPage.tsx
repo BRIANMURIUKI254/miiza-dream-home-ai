@@ -780,7 +780,10 @@ const PropertiesPage = () => {
     const propertyDetailUrl = getPropertyUrl(property);
 
     return (
-      <Card className="group overflow-hidden shadow-md hover:shadow-lg transition-all duration-300 cursor-pointer transform hover:-translate-y-1 rounded-lg">
+      <Card 
+        className="group overflow-hidden shadow-md hover:shadow-lg transition-all duration-300 cursor-pointer transform hover:-translate-y-1 rounded-lg"
+        onClick={() => { window.location.href = propertyDetailUrl; }}
+      >
         <div className="relative overflow-hidden h-32 sm:h-36 bg-gray-200">
           {!loadedImageIds.has(property.id) && (
             <div className="absolute inset-0 bg-gray-200 animate-pulse z-[0]" aria-hidden />
@@ -903,7 +906,7 @@ const PropertiesPage = () => {
               onClick={(e) => {
                 e.stopPropagation();
                 e.preventDefault();
-                navigate(propertyDetailUrl);
+                window.location.href = propertyDetailUrl;
               }}
               className="text-xs h-8 px-3 bg-blue-600 hover:bg-blue-700"
             >
@@ -1488,7 +1491,7 @@ const PropertiesPage = () => {
                   <Card
                     key={property.id}
                     className="overflow-hidden bg-white shadow-sm hover:shadow-md transition-shadow duration-200 cursor-pointer"
-                    onClick={() => navigate(getPropertyUrl(property))}
+                    onClick={() => { window.location.href = getPropertyUrl(property); }}
                   >
                     <div className="flex flex-col md:flex-row">
                       <div className="relative w-full md:w-64 h-40 md:h-44 flex-shrink-0 bg-gray-200">
@@ -1564,7 +1567,7 @@ const PropertiesPage = () => {
                             size="sm"
                             onClick={(e) => {
                               e.stopPropagation();
-                              navigate(getPropertyUrl(property));
+                              window.location.href = getPropertyUrl(property);
                             }}
                             className="text-xs h-8 px-3 bg-blue-600 hover:bg-blue-700"
                           >

@@ -572,7 +572,7 @@ const PropertyDetailsPage = () => {
   })) || [];
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-white pb-20 lg:pb-0">
       <Navigation />
 
       {/* Back Button */}
@@ -864,6 +864,27 @@ const PropertyDetailsPage = () => {
           {/* Right Column - Contact Form */}
           <div className="lg:col-span-1">
             <div className="sticky top-24 space-y-6">
+              {/* Primary CTA Card */}
+              <Card className="p-6 hidden lg:block">
+                <Button 
+                  className="w-full mb-3 bg-blue-600 hover:bg-blue-700" 
+                  size="lg" 
+                  onClick={() => document.getElementById('inquiry-form')?.scrollIntoView({ behavior: 'smooth' })}
+                >
+                  <Calendar className="mr-2 h-5 w-5" />
+                  Schedule Viewing
+                </Button>
+                <Button 
+                  variant="outline" 
+                  className="w-full" 
+                  size="lg" 
+                  onClick={handleSave}
+                >
+                  <Heart className={`mr-2 h-5 w-5 ${isSaved ? "text-red-500 fill-red-500" : "text-gray-500"}`} />
+                  {isSaved ? "Property Saved" : "Save Property"}
+                </Button>
+              </Card>
+
               {/* Agent Card */}
               <Card className="p-6">
                 <div className="text-center mb-4">
@@ -890,7 +911,7 @@ const PropertyDetailsPage = () => {
               </Card>
 
               {/* Inquiry Form */}
-              <Card className="p-6">
+              <Card id="inquiry-form" className="p-6">
                 <h3 className="text-xl font-bold mb-4">Request Information</h3>
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div>
@@ -953,6 +974,27 @@ const PropertyDetailsPage = () => {
       </div>
 
       <Footer />
+
+      {/* Mobile Fixed CTA */}
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t p-4 flex gap-3 z-[100] shadow-[0_-10px_20px_-10px_rgba(0,0,0,0.15)]">
+        <Button 
+          className="flex-1 bg-blue-600 hover:bg-blue-700" 
+          size="lg" 
+          onClick={() => document.getElementById('inquiry-form')?.scrollIntoView({ behavior: 'smooth' })}
+        >
+          <Calendar className="mr-2 h-4 w-4" />
+          Schedule Viewing
+        </Button>
+        <Button 
+          variant="outline" 
+          className="px-4" 
+          size="lg" 
+          onClick={handleSave}
+          aria-label="Save Property"
+        >
+          <Heart className={`h-5 w-5 ${isSaved ? "text-red-500 fill-red-500" : "text-gray-600"}`} />
+        </Button>
+      </div>
     </div>
   );
 };
